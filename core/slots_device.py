@@ -44,7 +44,7 @@ def check_replaceable(ctx, volumes):
         kind_seen = (getattr(ctx, "slice_kinds", None) or {}).get(index)
         why = blocked_volume(name, volume_role(present[index]), kind_seen, own=own)
         if why:
-            log.die(f"s{index} 是{why}，不是 System / Data，拒绝覆盖")
+            log.die(f"s{index} is{why}, is not System / Data, refusing to overwrite")
 
 
 def validate_slot_volume_names(ctx, volumes):
@@ -58,7 +58,7 @@ def validate_slot_volume_names(ctx, volumes):
         name = volume_name(present[index])
         expected = slot_volume_name(slot, kind)
         if name != expected and name != NATIVE_NAMES_BY_SLICE.get(index):
-            log.die(f"s{index} 的卷名为 {name}，与槽位 {expected} 不符；拒绝使用")
+            log.die(f"s{index} volume name is {name}, and the slot {expected} does not match; refusing to use")
 
 
 def rename_volumes(ctx, record, names):
@@ -80,10 +80,10 @@ def rename_volumes(ctx, record, names):
         if name == NATIVE_NAMES_BY_SLICE.get(index) != record["names"][kind]:   # 原机分区还是原机卷名：不改
             continue
         if name != record["names"][kind]:
-            log.die(f"s{index} 的卷名为 {name}，与记录 {record['names'][kind]} 不符；拒绝改名")
+            log.die(f"s{index} volume name is {name}, and the record {record['names'][kind]} does not match; refusing to rename")
         holder = others.get(names[kind].casefold())
         if holder not in (None, index):
-            log.die(f"容器里 s{holder} 已叫 {names[kind]}")
+            log.die(f"in the container s{holder} is already called {names[kind]}")
         if name != names[kind]:
             changes[index] = {"name": names[kind]}
     if changes:
@@ -91,7 +91,7 @@ def rename_volumes(ctx, record, names):
         after = {v[0]: volume_name(v) for v in Apfs(ctx).volumes()}
         for index, change in changes.items():
             if after.get(index) != change["name"]:
-                log.die(f"s{index} 改名后读回 {after.get(index)}")
+                log.die(f"s{index} after renaming, read back {after.get(index)}")
     return sorted(changes)
 
 
@@ -125,7 +125,7 @@ def delete_preboot(ctx, rd, record):
     if volume is None:
         return None
     if volume_name(volume) != preboot_name(record):
-        log.die(f"s{index} 的卷名为 {volume_name(volume)}，不是 {preboot_name(record)}；拒绝删除")
+        log.die(f"s{index} volume name is {volume_name(volume)}, is not {preboot_name(record)}; refusing to delete")
     delete_slice(ctx, rd, index)
     return index
 
@@ -136,7 +136,7 @@ def create_preboot(ctx, state, on_index):
     apfs = Apfs(ctx)
     present = {v[0]: v for v in apfs.volumes()}
     if other := next((n for n, v in present.items() if volume_role(v) == PREBOOT_ROLE), None):
-        log.log(f"容器里已有 Preboot 卷 s{other}，cryptex 放在 System 的 /private/preboot 目录")
+        log.log(f"the container already has Preboot volume s{other}, cryptex placed in System /private/preboot directory")
         return None
     index, = free_slices(state, present, 1, exclude=(ctx.slot["system"], ctx.slot["data"]))
     on_index(index)
@@ -167,7 +167,7 @@ def wipe_slice(ctx, rd, slice_no, encrypted=False, on_deleted=None):
     apfs = Apfs(ctx)
     volume = next((v for v in apfs.volumes() if v[0] == slice_no), None)
     if volume is None:
-        log.log(f"s{slice_no} 不存在，无需清空")
+        log.log(f"s{slice_no} does not exist, no need to clear")
         return 0
     sb = volume[2]
     name = sb[NAME_OFF:NAME_OFF + 256].split(b"\0")[0].decode()
@@ -182,19 +182,19 @@ def wipe_slice(ctx, rd, slice_no, encrypted=False, on_deleted=None):
             on_deleted()
         except BaseException as exc:      # 含 Ctrl-C：卷已删，先把它建回来再响应
             bookkeeping_error = exc
-            log.warn(f"s{slice_no} 已删除，但记账失败（{exc!r}）：先重建空卷，之后再报错")
+            log.warn(f"s{slice_no} deleted, but the bookkeeping failed ({exc!r}): rebuild the empty volume first, then raise the error")
     try:
         Apfs(ctx).append_volume(name, encrypted=encrypted, index=slice_no)
         if role:
             Apfs(ctx).update_superblocks({slice_no: {"role": role}}, write=True)
     except BaseException:
-        log.warn(f"s{slice_no}（{name}）已删除，但重建空卷没有完成：设备上可能缺这个卷"
-                 f"（encrypted={encrypted}，role={role}），需要按这些参数重建")
+        log.warn(f"s{slice_no} ({name})deleted, but rebuilding the empty volume did not complete: this volume may be missing on the device"
+                 f" (encrypted={encrypted}, role={role}), needs to be rebuilt with these parameters")
         if bookkeeping_error is not None:
-            log.warn(f"另外，删卷后的记账也失败了（{bookkeeping_error!r}）：系统记录可能仍说 s{slice_no} 是原内容，"
-                     f"处理完设备后先跑 slots identify 核对")
+            log.warn(f"also, the bookkeeping after deleting the volume also failed ({bookkeeping_error!r}): the system record may still say s{slice_no} is the original content, "
+                     f"after handling the device, first run slots identify verify")
         raise
-    log.log(f"s{slice_no} 已删卷重建为空卷 {name}")
+    log.log(f"s{slice_no} deleted and rebuilt as an empty volume {name}")
     if bookkeeping_error is not None:
         raise bookkeeping_error
     return 0
@@ -212,18 +212,18 @@ def delete_slice(ctx, rd, slice_no):
         rd.umount(point)
     out = rd.sh(f"{DELETE_TOOL} /dev/disk0s1s{slice_no} 2>&1", check=False).decode(errors="replace")
     if "Successfully deleted" not in out:
-        raise RuntimeError(f"apfs_deletefs 未成功删除 s{slice_no}: {out.strip()[:300]}")
+        raise RuntimeError(f"apfs_deletefs did not successfully delete s{slice_no}: {out.strip()[:300]}")
     still = [v for v in Apfs(ctx).volumes() if v[0] == slice_no]
     if still:
-        raise RuntimeError(f"s{slice_no} 仍在容器中，删除未生效")
-    log.log(f"s{slice_no} 已删除")
+        raise RuntimeError(f"s{slice_no} is still in the container, the delete did not take effect")
+    log.log(f"s{slice_no} deleted")
     return True
 
 
 def write_data_marker(ssh, data, system_id):
     """安装收尾时在 Data 卷（挂在 data）写入系统编号，供之后识别。"""
     if not ID_RE.fullmatch(str(system_id)):
-        raise ValueError(f"系统编号非法: {system_id}")
+        raise ValueError(f"invalid system number: {system_id}")
     ssh.sh(f"rm -f {data}{DATA_MARKER}; echo {system_id} > {data}{DATA_MARKER} && sync")          # 有锁屏密码时旧文件改不了，只能删了重建
 
 
@@ -246,7 +246,7 @@ def adopt_slice(ctx, rd, slice_no, kind, system_id, encrypted):
         finally:
             rd.umount(MOUNT)
         if plist is None:
-            raise RuntimeError(f"s{slice_no} 没有 SystemVersion.plist，不是系统卷")
+            raise RuntimeError(f"s{slice_no} no SystemVersion.plist, is not a system volume")
         build = plist.get("ProductBuildVersion")
         return {"build": build, "version": VERSION_BY_BUILD.get(build)}
     if encrypted:
@@ -256,11 +256,11 @@ def adopt_slice(ctx, rd, slice_no, kind, system_id, encrypted):
         rd.mount(slice_no, MOUNT, ro=False)
     try:
         if not ID_RE.fullmatch(str(system_id)):
-            raise ValueError(f"系统编号非法: {system_id}")
+            raise ValueError(f"invalid system number: {system_id}")
         rd.sh(f"echo {system_id} > {MOUNT}{DATA_MARKER} && sync")
         marker = rd.sh(f"cat {MOUNT}{DATA_MARKER}", check=False).decode(errors="replace").strip()
     finally:
         rd.umount(MOUNT)
     if marker != str(system_id):
-        raise RuntimeError(f"s{slice_no} 写入的标记读回为 {marker!r}，不是 {system_id}")
+        raise RuntimeError(f"s{slice_no} the written marker read back as {marker!r}, is not {system_id}")
     return {"marker": marker}

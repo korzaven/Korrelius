@@ -109,7 +109,7 @@ class Carry:
             if callable(new):
                 new = new(old)
             if self.code.word(a) != old:
-                raise ValueError(f"{a:#x}: WORDS 登记的原指令 {old:#010x} 不对")
+                raise ValueError(f"{a:#x}: WORDS the registered original instruction {old:#010x} wrong")
             self.plan.append(rewrite.Rewrite(a, old, None, "words", "WORDS", "high", tramp=list(new)) if isinstance(new, tuple) else rewrite.Rewrite(a, old, new, "words", "WORDS", "high"))
 
     # ---- 类
@@ -145,7 +145,7 @@ class Carry:
             return old[1], self._elsewhere(up)
         new = self.reg.vt13(up)
         if not old or not new:
-            raise ValueError(f"{name}: 父类 {up} 的虚表没找到")
+            raise ValueError(f"{name}: parent class {up} the vtable was not found")
         return old[1], [("new", x) for x in new[1]]
 
     def _elsewhere(self, name):
@@ -175,13 +175,13 @@ class Carry:
             if i not in mapping and i in gone:
                 continue
             if i not in mapping:
-                raise ValueError(f"{name}: 自己实现的槽 {i}（{f:#x}）没有新槽号")
+                raise ValueError(f"{name}: a slot it implements itself {i} ({f:#x})no new slot number")
             out[mapping[i][0]] = ("own", f) if self._own(f) or self._ported(f) else ("new", self.pairs[f])
         for c in self.reg.chain(name):
             for j, to in PORT.NEW_SLOTS.get(c, {}).items():
                 out[j] = to if isinstance(to, tuple) else ("new", to)
         if None in out:
-            raise ValueError(f"{name}: 新虚表有空槽 {[i for i, x in enumerate(out) if x is None]}")
+            raise ValueError(f"{name}: the new vtable has an empty slot {[i for i, x in enumerate(out) if x is None]}")
         return out
 
     def _embedded(self, name):
@@ -211,13 +211,13 @@ class Carry:
             out[at] = table
         missed = {(at, i) for at, t in wanted.items() for i in t} - {(at, i) for at, t in out.items() for i, x in enumerate(t) if x[0] == "thunk"}
         if any(self._own(old[wanted[at][i]]) for at, i in missed):
-            raise ValueError(f"{name}: 登记的接口方法没接上 {sorted(missed)}")
+            raise ValueError(f"{name}: the registered interface method is not hooked up {sorted(missed)}")
         if not any(x[0] == "thunk" for t in out.values() for x in t):
             out = {}
         pure = self.k13.symbols["___cxa_pure_virtual"]
         left = [i for i, x in enumerate(self.tables[name]) if x == ("new", pure)] + [f"{at:#x}/{i}" for at, t in out.items() for i, x in enumerate(t) if x == ("new", pure)]
         if left:
-            raise ValueError(f"{name}: 新基类的纯虚函数没有实现，槽 {left}")
+            raise ValueError(f"{name}: the new base class pure virtual function has no implementation, slot {left}")
         return out
 
     def _new_class(self, name):
@@ -330,7 +330,7 @@ class Carry:
         """元类虚表的槽：构造元类时写进去的那张。抽象类的也算。"""
         head = self._meta_heads().get(self.reg.info12[name]["meta"])
         if head is None:
-            raise ValueError(f"{name}: 没找到元类虚表")
+            raise ValueError(f"{name}: metaclass vtable not found")
         n = self.reg.vts12[head]
         return struct.unpack(f"<{n}Q", self.k12.kernel.read(head + 16, 8 * n))
 
@@ -411,7 +411,7 @@ class Carry:
     def _check(self):
         lost = [r for r in self.plan if r.changed and r.new is None and not r.tramp and r.address in self.live]
         if lost:
-            raise ValueError(f"{self.bundle}: 该改却没有新指令 {[hex(r.address) for r in lost]}")
+            raise ValueError(f"{self.bundle}: should change but has no new instruction {[hex(r.address) for r in lost]}")
         wrong, self.compared = disagreements(self.reg, self.ctx.twin(self.bundle), [r for r in self.plan if r.address in self.live])
         self.differs = [x for x in wrong if x[0] not in PORT.SETTLED]
         self.direct = {}                                                             # 虚调用的 blr/br → 新内核函数
@@ -423,7 +423,7 @@ class Carry:
         bad = [u if isinstance(u, dict) else vars(u) for u in [*self.plan.unknown, *self.plan.failures, *self.plan.field_unknown]]
         self.open = [u for u in bad if u["address"] in self.live and u["address"] not in PORT.SETTLED and u.get("reason", u) is not None]
         if self.open:
-            raise ValueError(f"{self.bundle}: 还有没定论的地方\n" + "\n".join(f"  {u['address']:#x} {u.get('reason') or u.get('detail')}" for u in self.open))
+            raise ValueError(f"{self.bundle}: there are still undecided spots\n" + "\n".join(f"  {u['address']:#x} {u.get('reason') or u.get('detail')}" for u in self.open))
 
     # ---- 搬之前
     def edits(self):
@@ -440,7 +440,7 @@ class Carry:
         for address, (old, new) in self.edits().items():
             at = self.k12.kernel.offset(address, 4)
             if struct.unpack_from("<I", data, at)[0] != old:
-                raise ValueError(f"{address:#x}: 不是 {old:#010x}")
+                raise ValueError(f"{address:#x}: is not {old:#010x}")
             struct.pack_into("<I", data, at, new)
         return kc.patched(bytes(data))
 
@@ -534,7 +534,7 @@ class Carry:
             pc = move(site)
             word = struct.unpack("<I", kernel.read(pc, 4))[0]
             if word >> 26 != 0x25 or not 19 <= reg <= 28:
-                raise ValueError(f"{site:#x}: 不是 bl，或 x{reg} 过了调用就不在了")
+                raise ValueError(f"{site:#x}: is not bl, or x{reg} gone once the call passes")
             at = allocate(32, True)
             put(at, struct.pack("<8I", 0xa9bf7bfd, 0x910003fd, isa.bl(at + 8, isa.branch_target(word, pc)),       # stp x29, x30, [sp, #-16]!; mov x29, sp; bl 原来的
                                 0xaa0003e0 | reg << 16, 0xf9400008, 0xf9400108 | slot << 10,                      # mov x0, x<reg>; ldr x8, [x0]; ldr x8, [x8, #槽]
@@ -576,7 +576,7 @@ class Carry:
                 reg = self.code.word(a) & 31
                 site = next((x for x in range(a + 8, a + 28, 4) if self.code.word(x) & 0xfffffc1f == 0xf9000000 | reg), None)      # str x<reg>, [对象]
                 if site is None:
-                    raise ValueError(f"{a:#x}: {name} 的虚表地址没有填进对象")
+                    raise ValueError(f"{a:#x}: {name} the vtable address was not filled into the object")
                 this = self.code.word(site) >> 5 & 31
                 here = allocate(4 * (2 + 3 * len(heads)), True)
                 put(here, struct.pack("<I", self.code.word(site)))
@@ -587,7 +587,7 @@ class Carry:
                 put(move(site), struct.pack("<I", isa.b(move(site), here)))
                 out[name] += 1
             if not out[name]:
-                raise ValueError(f"{name}: 没找到填虚表的构造函数")
+                raise ValueError(f"{name}: no constructor found to fill the vtable")
         return out
 
     def finish(self, kernel, layout, allocate):
@@ -597,7 +597,7 @@ class Carry:
             if p is None:
                 if self._relocated(va):
                     return self._relocated(va)
-                raise ValueError(f"{va:#x} 不在搬过去的段里")
+                raise ValueError(f"{va:#x} not in the transplanted segment")
             return p["new"] + va - p["old"]
         data, added, moved = bytearray(kernel.data), [], {}
         put = lambda va, raw: data.__setitem__(slice(kernel.offset(va, len(raw)), kernel.offset(va, len(raw)) + len(raw)), raw)
@@ -618,7 +618,7 @@ class Carry:
         for site, to in self.direct.items():
             word = struct.unpack("<I", kernel.read(move(site), 4))[0]
             if word & 0xffdffc1f != 0xd61f0000:
-                raise ValueError(f"{site:#x}: 不是 blr/br")
+                raise ValueError(f"{site:#x}: is not blr/br")
             to = move(to[1]) if isinstance(to, tuple) else self.rebase(to, kernel)
             put(move(site), struct.pack("<I", (isa.bl if word & 0x200000 else isa.b)(move(site), to)))
         refs = 0
@@ -647,7 +647,7 @@ class Carry:
             for i, f in enumerate(functions):
                 used = self._registers(f)
                 if used & gone and used & keep:
-                    raise ValueError(f"{f:#x}: 同一个函数既注册旧类又注册自己的类")
+                    raise ValueError(f"{f:#x}: the same function registers both the old class and its own class")
                 if used & gone:
                     put(move(base + 8 * i), struct.pack("<Q", move(ret)))
                     out.append(hex(f))
@@ -663,7 +663,7 @@ class Carry:
             old = words[at + 5] >> 32
             if size and size != old:
                 if old != self.reg.size12(name):
-                    raise ValueError(f"{name}: kalloc_type 里的大小 {old:#x} 与类大小 {self.reg.size12(name):#x} 不同")
+                    raise ValueError(f"{name}: kalloc_type the size inside {old:#x} with the class size {self.reg.size12(name):#x} differs")
                 put(move(base + 8 * at) + 0x2c, struct.pack("<I", size))
                 out[name] = [hex(old), hex(size)]
         return out

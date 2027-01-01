@@ -34,7 +34,7 @@ def ports(baseband, tested):
             "userland": userland,
             "jetsam_base": board,
             "source_profiles": {
-                userland: donor(userland, build), "j42d": parts("j42d", tvos, "内核"), "j97": parts("j97", "19H422", "设备树"),
+                userland: donor(userland, build), "j42d": parts("j42d", tvos, "kernel"), "j97": parts("j97", "19H422", "device tree"),
                 "j96": donor("j96", "19H422"),
             },
             "derived": {"kernel": f"j42d-{tvos}/KernelCache", "fstab_dt": "j97-19H422/DeviceTree.jsonc"},

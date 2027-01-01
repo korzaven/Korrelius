@@ -6,7 +6,7 @@ class Kextport(KernelStep):
     id = "kc.kextport"
     feature = "macos"
     after = ("kc.lse_emul", "kc.syscalls")
-    note = "macOS kext 移植：IOHIDSystem、Sandbox 等"
+    note = "macOS kext port: IOHIDSystem, Sandbox etc."
 
     def build(self, ctx, source, work):
         from patches.system.macos12.kc.kextport.build import build

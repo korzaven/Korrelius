@@ -13,7 +13,7 @@ class Kernelcache(Patch):
     versions = ("ios13", "ios14", "ios15", "ios16", "ios17")
     last = True      # all 里 KC 在后台并行构建，尽量晚跑
     resumable = False      # 内核重编后要跟着换
-    note = "System 放本次启动用的 KC，供用户态解析内核符号"
+    note = "System place the one used for this boot KC, for userland to resolve kernel symbols"
 
     def apply(self, ctx, art=None):
         source = ctx.final_kernel()

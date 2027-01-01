@@ -8,7 +8,7 @@ OLD, NEW = 0x528005A0, 0x52800000          # mov w0, #0x2d → mov w0, #0
 class IopolicyDarwinBg(KernelStep):
     id = "kc.iopolicy_darwin_bg"
     feature = "macos"
-    note = "setiopolicy_np 的 DARWIN_BG scope 返回成功（xpcproxy 设置失败会断言）"
+    note = "setiopolicy_np DARWIN_BG scope returns success (xpcproxy a failed set will assert)"
 
     def edit(self, ctx, ed):
         site = _sites.load(ctx, "IOPOLICY_DARWIN_BG")

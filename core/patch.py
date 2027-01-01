@@ -56,7 +56,7 @@ class Patch:
             _DEFINED.append(cls)
 
     def apply(self, ctx, art=None):
-        raise NotImplementedError(f"{self.id} 未实现 apply")
+        raise NotImplementedError(f"{self.id} does not implement apply")
 
     def prepare(self, ctx):
         """提前准备需要 DFU 的构建输入。"""
@@ -195,7 +195,7 @@ def _topo(patches):
         if p.id in seen:
             return
         if p.id in temp:
-            log.die(f"patch 依赖成环: {p.id}")
+            log.die(f"patch dependency cycle: {p.id}")
         temp.add(p.id)
         for dep in (*p.requires, *p.after):
             if dep in by_id:
@@ -258,15 +258,15 @@ def select(target):
 
     unknown = (want_ids | exclude) - inst.keys()
     if unknown:
-        log.die(f"未知 patch: {', '.join(sorted(unknown))}")
+        log.die(f"unknown patch: {', '.join(sorted(unknown))}")
     if kc_picks is not None:
         invalid = [pid for pid in kc_picks if inst[pid].layer != "kc" or inst[pid].role == "base"]
         if invalid:
-            log.die(f"--patches 请选择 KC transform: {', '.join(invalid)}")
+            log.die(f"--patches please choose KC transform: {', '.join(invalid)}")
     known_features = {p.feature for p in inst.values()}
     unknown_features = features - known_features
     if unknown_features:
-        log.die(f"未知 feature: {', '.join(sorted(unknown_features))}")
+        log.die(f"unknown feature: {', '.join(sorted(unknown_features))}")
 
     chosen = []
     for p in inst.values():
@@ -292,10 +292,10 @@ def select(target):
             if dep in selected:
                 continue
             if dep in exclude or dep not in inst:
-                log.die(f"{patch.id} 需要 {dep}，请调整 patches/exclude")
+                log.die(f"{patch.id} needs {dep}, please adjust patches/exclude")
             required = inst[dep]
             if required.role == "base" and bases.get(required.layer) != dep:
-                log.die(f"{patch.id} 需要基底 {dep}")
+                log.die(f"{patch.id} needs base {dep}")
             selected.add(dep)
             chosen.append(required)
             pending.append(required)
@@ -307,8 +307,8 @@ def select(target):
         bases_in = [p for p in group if p.role == "base"]
         if layer in ("dt", "kc") and len(bases_in) != 1:
             names = [b.id for b in bases_in]
-            log.die(f"{layer} 层需要且仅需要一个 base（当前: {names or '无'}；"
-                    f"在清单 bases['{layer}'] 指定）")
+            log.die(f"{layer} layer needs exactly one base (current: {names or 'none'}; "
+                    f"on the manifest bases['{layer}'] specify)")
         group.sort(key=lambda p: (ROLE_ORDER.get(p.role, 9),))
         group = _topo(group)
         group.sort(key=lambda p: (ROLE_ORDER.get(p.role, 9), p.last))

@@ -17,7 +17,7 @@ def populate_data(ctx):
         if ctx.keep_data:
             keep_data.merge(ctx)
         else:
-            log.log(f'初始化 Data → s{ctx.t["mounts"]["data_b"]}…')
+            log.log(f'initialize Data → s{ctx.t["mounts"]["data_b"]}…')
             session.copy_tree("/mnt6/private/var", data, exclude=("./keybags",))
         session.sh(f"mkdir -p {data}/keybags && touch {data}/.refract-{ctx.t['version']}-data")
 
@@ -70,7 +70,7 @@ class Finish(Patch):
     role = "finalize"
     versions = ("ios14", "ios15", "ios16")
     requires = ("rootfs.base_stream", "rootfs.model_files")
-    note = "原机 SEP、Preboot 与 Data 初始化"
+    note = "stock SEP, Preboot and Data initialize"
 
     def apply(self, ctx, art=None):
         finish(ctx)

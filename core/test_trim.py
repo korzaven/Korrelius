@@ -77,7 +77,7 @@ class ScriptTests(unittest.TestCase):
         # bash 3.2：变量后紧跟中文要写成 ${var}
         self.assertNotRegex(script, r"\$[A-Za-z_][A-Za-z_0-9]*[^\x00-\x7f]")
 
-    @unittest.skipUnless(shutil.which("sh"), "需要 sh 做语法检查")
+    @unittest.skipUnless(shutil.which("sh"), "needs sh for a syntax check")
     def test_scripts_parse(self):
         flags = {name: True for name in trim.SETTINGS}
         for text in (trim.trim_script(flags), trim.firstlogin_script(flags, "/x.png")):

@@ -19,10 +19,10 @@ def set_rootdev(data, part):
     buf = bytearray(data)
     loc = buf.find(_OLD_DICT)
     if loc < 0:
-        raise ValueError("iBEC 里找不到 root-matching 字典字符串")
+        raise ValueError("iBEC cannot find in root-matching dictionary string")
     ref = pf.xref64(buf, 0, len(buf), loc)
     if not ref:
-        raise ValueError("iBEC 里找不到 root-matching 字典的 xref")
+        raise ValueError("iBEC cannot find in root-matching of the dictionary xref")
 
     # 重写匹配字典：snprintf(loc, 146, 模板, part)，即最多 145 字符 + 1 个 NUL，
     # 其余旧字节原样保留（新串更短，尾部旧内容被 NUL 截断，不影响 C 字符串）。

@@ -31,7 +31,7 @@ class LaunchdCache(Patch):
     versions = ("ios13", "ios14", "ios15", "ios16")
     requires = ("rootfs.base_stream",)
     resumable = False            # 别的步骤改了内容也要重写
-    note = "launchd 任务缓存：写入各步骤增删的任务"
+    note = "launchd task cache: write the tasks added or removed by each step"
     file, owner = "System/Library/xpc/launchd.plist", "0:0"         # 13 的位置和属主不同，见 system/ios13
 
     def signing_inputs(self, ctx):

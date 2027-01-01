@@ -10,12 +10,12 @@ FILES = 32
 class SwapFiles(KernelStep):
     id = "kc.swap_files"
     feature = "macos"
-    note = "交换文件上限 5 → 32 个（640 MB → 4 GB）"
+    note = "swap-file cap 5 → 32 (640 MB → 4 GB)"
 
     def edit(self, ctx, ed):
         kernel, data = ed.kernel, ed.data
         for va, old, rd in _sites.load(ctx, "SWAP_FILES"):
             off = kernel.offset(va, 8)
             if struct.unpack_from("<II", data, off) != old:
-                raise ValueError(f"swap 文件上限指令变化 {va:#x}")
+                raise ValueError(f"swap file-cap instruction changed {va:#x}")
             struct.pack_into("<I", data, off, 0x52800000 | (FILES << 5) | rd)     # mov w<rd>, #FILES

@@ -31,7 +31,7 @@ def get(spec):
     out = ROOT / spec
     if not out.exists():
         source, name = spec.split("/")
-        log.log(f"从 IPSW 生成 {spec}…")
+        log.log(f"from IPSW generate {spec}…")
         out.parent.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(dir=out.parent) as work:
             made = Path(work) / name
@@ -100,7 +100,7 @@ def member(archive, board, key, build=None):
     """BuildManifest 里这台机型的某个组件在 IPSW 里的路径。"""
     manifest = plistlib.loads(archive.read("BuildManifest.plist"))
     if build and manifest["ProductBuildVersion"] != build:
-        log.die(f"{board} 需要 {build}，IPSW 是 {manifest['ProductBuildVersion']}")
+        log.die(f"{board} needs {build}, IPSW is {manifest['ProductBuildVersion']}")
     identity = next(i for i in manifest["BuildIdentities"] if i["Info"].get("DeviceClass", "").lower().removesuffix("ap") == board)
     return identity["Manifest"][key]["Info"]["Path"]
 
@@ -127,8 +127,8 @@ def whole_ipsw(name):
         if ipsw_download.confirmed(name, source["size"]):
             ipsw_download.fetch(path, **source)
     if not os.path.isfile(path):
-        hint = "（自己放进去，或设 REFRACT_DOWNLOAD_IPSW=1 让它下载）" if source else ""
-        log.die(f"找不到 IPSW: {path}{hint}")
+        hint = " (put it in yourself, or set REFRACT_DOWNLOAD_IPSW=1 let it download)" if source else ""
+        log.die(f"cannot find IPSW: {path}{hint}")
     return path
 
 
@@ -138,7 +138,7 @@ def open_ipsw(name):
     if os.path.exists(path) or custom_ipsw(name):
         return zipfile.ZipFile(path)
     from . import ipsw_download
-    log.log(f"本地没有 {name}，只从 Apple 取要用的文件…")
+    log.log(f"not present locally {name}, only from Apple fetch only the needed files…")
     return ipsw_download.open_remote(SOURCES[name]["url"], SOURCES[name]["size"])
 
 
@@ -154,7 +154,7 @@ def iboot_path(ctx, key):
 def iboot(ctx, key):
     path = iboot_path(ctx, key)
     if not path.exists():
-        log.log("解密 iBSS/iBEC：设备需处于 DFU…")
+        log.log("decrypt iBSS/iBEC: the device must be in DFU…")
         decrypt_iboot(ctx.ipsw_input(ctx.native), ctx.tool("gaster"), ctx.tool("iBoot64Patcher"), ctx.t["device"]["model"],
                       *(iboot_path(ctx, k) for k in IBOOT))
     return path
@@ -186,4 +186,4 @@ def decrypt_iboot(ipsw, gaster, patcher, model, ibss_out, ibec_out):
         subprocess.run([str(c) for c in (gaster, "decrypt", ibec, ibec_out)], check=True)
         subprocess.run([str(patcher), str(work / "iBSS.dec"), str(ibss_out)], check=False)
         if not ibss_out.exists():
-            raise SystemExit("iBoot64Patcher 未生成 iBSS")
+            raise SystemExit("iBoot64Patcher did not generate iBSS")

@@ -58,13 +58,13 @@ dark_ret:
 class TimerWakeDark(KernelStep):
     id = "kc.timer_wake_dark"
     feature = "macos"
-    note = "定时器、充电结束叫醒时保持黑屏（iOS 内核默认每次唤醒都亮屏）"
+    note = "timer, keep the screen black when woken at charge end (iOS kernel default lights the screen on every wake)"
 
     def edit(self, ctx, ed):
         kernel, data = ed.kernel, ed.data
         site, old = SITE
         if struct.unpack_from("<I", kernel.read(site, 4))[0] != old:
-            raise ValueError(f"唤醒提升站点 {site:#x} 原指令不符")
+            raise ValueError(f"the wake-promotion site {site:#x} the original instruction does not match")
         source = Path(ctx.wk("timer_wake_dark.S"))
         source.write_text(SOURCE)
         code, labels = assemble(source, Path(ctx.wk("timer_wake_dark.o")))
@@ -76,7 +76,7 @@ class TimerWakeDark(KernelStep):
 
         def put(label, word):
             if struct.unpack_from("<I", code, labels[label])[0] != NOP:
-                raise ValueError(f"占位 {label} 不是 NOP")
+                raise ValueError(f"placeholder {label} is not NOP")
             struct.pack_into("<I", code, labels[label], word)
 
         put("reason_adrp", isa.adrp(base + labels["reason_adrp"], REASON, 9))
@@ -85,6 +85,6 @@ class TimerWakeDark(KernelStep):
         put("dark_ret", isa.b(base + labels["dark_ret"], SKIP))
         offset = kernel.offset(base, len(code))
         if any(data[offset:offset + len(code)]):
-            raise ValueError("cave 区域不是全零")
+            raise ValueError("cave the region is not all zero")
         data[offset:offset + len(code)] = code
         struct.pack_into("<I", data, kernel.offset(site, 4), isa.b(site, base + labels["hook"]))

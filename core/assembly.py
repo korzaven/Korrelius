@@ -14,7 +14,7 @@ def _compiler():
         return "cc"
     clang = shutil.which("clang")
     if not clang:
-        log.die("缺少 clang：Linux 构建 ARM64 汇编需要 clang（cc 通常是 GCC）")
+        log.die("missing clang: Linux build ARM64 the assembly needs clang (cc is usually GCC)")
     return clang
 
 
@@ -32,7 +32,7 @@ def assemble(source, output, defines=None):
     text_index, text = next((index, section) for index, section in enumerate(sections)
                             if names[section[0]:].split(b"\0")[0] == b".text")
     if any(section[1] == 4 and section[7] == text_index and section[5] for section in sections):
-        raise ValueError("ARM64 汇编包含未解析的重定位")
+        raise ValueError("ARM64 the assembly contains unresolved relocations")
     code = bytearray(obj[text[4]:text[4] + text[5]])
     table = next(section for section in sections if section[1] == 2)
     strings_section = sections[table[6]]

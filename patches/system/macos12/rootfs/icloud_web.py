@@ -29,11 +29,11 @@ def apply(paths):
     cache = lse_tramp.Cache(paths, write=True)
     site, offset = cache.loc(SITE)
     if struct.unpack_from("<I", site, offset)[0] != SITE_WORD:
-        raise ValueError(f"{SITE:#x} 原指令不符（缓存版本不对）")
+        raise ValueError(f"{SITE:#x} the original instruction does not match (the cache version is wrong)")
     for name, text in SELECTORS.items():
         f, at = cache.loc(SYMBOLS[name])
         if f[at:at + len(text)] != text:
-            raise ValueError(f"{SYMBOLS[name]:#x} 处不是 {text[:-1].decode()}")
+            raise ValueError(f"{SYMBOLS[name]:#x} this site is not {text[:-1].decode()}")
     with tempfile.TemporaryDirectory() as work:
         source = Path(work, "icloud_web.c")
         source.write_text(SOURCE, encoding="utf-8")

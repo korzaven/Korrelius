@@ -59,7 +59,7 @@ def quiet_launchd(script):
     }
     for line, step in steps.items():
         if script.count(line) != 1:
-            log.die("sshrd.sh 改版了，找不到解包 ssh.tar 的那一行")
+            log.die("sshrd.sh changed, cannot find the line that unpacks ssh.tar the line for")
         script = script.replace(line, f"{line}\n{step}")
     return script
 
@@ -98,7 +98,7 @@ class Ramdisk:
     # ---- 设备状态 ----
     def dfu_wait(self):
         irecovery = self.ctx.tool("irecovery")
-        log.log("等待设备进入 DFU（关机后按住 Home+电源）…")
+        log.log("waiting for the device to enter DFU (after powering off, hold Home+Power)…")
         while True:
             r = run([irecovery, "-q"], check=False, timeout=10)
             if b"MODE: DFU" in (r.stdout or b""):
@@ -125,9 +125,9 @@ class Ramdisk:
         sshrd = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools", "SSHRD_Script")
         script = os.path.join(sshrd, "sshrd.sh")
         if not os.path.isfile(script):
-            log.die(f"缺少 SSHRD 构建脚本: {script}")
+            log.die(f"missing SSHRD build script: {script}")
         version = self.ctx.t["ramdisk_version"]
-        log.log(f"SSH ramdisk 镜像不存在或不完整，正在生成 iOS {version} 镜像（需要网络和 DFU）…")
+        log.log(f"SSH ramdisk the image is missing or incomplete, generating iOS {version} image (needs network and DFU)…")
         default_dir = os.path.join(sshrd, "sshramdisk")
         parked = default_dir + ".parked"
         if os.path.exists(default_dir):
@@ -144,7 +144,7 @@ class Ramdisk:
         local = self._local_ipsw(version)
         if local:
             # 本机 IPSW 版本对得上时从本地解包，不再用 pzb 远程取（12.0 的 12rd 仍走网络）
-            log.log(f"SSHRD 从本地 IPSW 取文件: {os.path.basename(local)}")
+            log.log(f"SSHRD from the local IPSW fetch files: {os.path.basename(local)}")
             contents = re.sub(r'\.\./"\$oscheck"/pzb -g (.+) "\$ipswurl"$',
                               lambda m: f"unzip -o -j -q {shlex.quote(local)} {m.group(1)}",
                               contents, flags=re.M)
@@ -182,10 +182,10 @@ class Ramdisk:
             if os.path.exists(parked):
                 os.rename(parked, default_dir)
         if result.returncode != 0:
-            log.die(f"SSHRD 镜像生成失败，退出码 {result.returncode}")
+            log.die(f"SSHRD image generation failed, exit code {result.returncode}")
         still_missing = missing()
         if still_missing:
-            log.die("SSHRD 镜像生成后仍缺少: " +
+            log.die("SSHRD still missing after the image was generated: " +
                     ", ".join(f"{name}.img4" for name in still_missing))
 
     def _local_ipsw(self, version):
@@ -212,11 +212,11 @@ class Ramdisk:
         from . import bootchain
         bootchain.launch(self.ctx, images, "iOS 12.5.8 SSH ramdisk", lambda last: self.wait_ssh(boot=True, back_to_dfu=not last))
         if getattr(self.ctx, "generation_switched", False) and only:
-            log.log("设备代次已切换（另一台设备或刷过机），以前的系统记录不再使用")
+            log.log("the device generation has changed (another device, or it was re-flashed), the previous system records are no longer used")
         elif getattr(self.ctx, "generation_switched", False):
             # 本进程之前读到的系统/分区记录属于另一代（另一台同型号设备或刷机前），不能接着用
-            log.die("设备代次已切换（另一台设备或刷过机），本次读到的记录已过时；"
-                    "ramdisk 已就绪，请重新运行同一命令")
+            log.die("the device generation has changed (another device, or it was re-flashed), the record read this time is stale; "
+                    "ramdisk ready, please re-run the same command")
 
     def _signed_trustcache(self, path):
         """SSHRD 自带的 A7 票据不含 rtsc，iBEC 会拒收信任缓存，改读 s1 上原机系统的
@@ -275,12 +275,12 @@ class Ramdisk:
             self.port = candidate
             break
         else:
-            log.die(f"本地端口 {configured_port} 起连续 101 个端口均不可用")
+            log.die(f"local port {configured_port} consecutive from 101 ports are all unavailable")
         if self.port != configured_port:
             port_index = self._ssh_base.index("-p", 3) + 1
             self._ssh_base[port_index] = str(self.port)
             self.bulk_port = self.port + 100
-            log.warn(f"本地端口 {configured_port} 已占用，SSH 代理改用 {self.port}")
+            log.warn(f"local port {configured_port} already in use, SSH proxy switches to {self.port}")
         self._proxy = subprocess.Popen(
             [sys.executable, IPROXY, f"{self.port}:22"],
             stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
@@ -320,8 +320,8 @@ class Ramdisk:
             except ProcessLookupError:
                 continue  # 刚好已经退出
             except PermissionError:
-                log.die(f"上次残留的 iproxy（PID {pid}）属于 root，需要管理员权限结束：请在网页端输入密码，或用 sudo 运行")
-            log.log(f"清掉上次中断留下的 iproxy（PID {pid}）")
+                log.die(f"leftover from last time iproxy (PID {pid})belongs to root, killing it needs administrator privileges: enter the password in the web UI, or use sudo run")
+            log.log(f"clearing what the last interruption left behind iproxy (PID {pid})")
         if stale:
             time.sleep(0.5)
 
@@ -344,20 +344,20 @@ class Ramdisk:
         release = self.sh("/usr/sbin/sysctl -n kern.osrelease").decode().strip()
         mounts = self.sh("/sbin/mount").decode()
         if model != self.ctx.t["device"]["model"]:
-            log.die(f"安装目标需要 {self.ctx.t['device']['name']}（{self.ctx.t['device']['model']}），当前为 {model}")
+            log.die(f"the install target needs {self.ctx.t['device']['name']} ({self.ctx.t['device']['model']}), current is {model}")
         if not any(("/dev/md" in line and " on / " in line)
                    or line.startswith("root_device on / (hfs,")
                    for line in mounts.splitlines()):
-            log.die("请先启动 SSH ramdisk")
+            log.die("start first SSH ramdisk")
         # systembag 只在认识其 MobileKeyBag 的 ramdisk 上建（patches/lib/keys/systembag.PROFILES）：12.5.8、15.8.8
         if self.ctx.t.get("data_protection", "encrypted") == "encrypted" and not release.startswith(("18.", "21.")):
-            log.die(f"systembag 创建需要 iOS 12.5.8 或 15.8.8 的 ramdisk，当前内核为 {release}")
+            log.die(f"systembag creation needs iOS 12.5.8 or 15.8.8 ramdisk, the current kernel is {release}")
 
     def check_mountpoint(self, device, mountpoint):
         mounts = self.sh("/sbin/mount").decode()
         line = next((line for line in mounts.splitlines() if f" on {mountpoint} " in line), "")
         if line and not line.startswith(device + " "):
-            log.die(f"{mountpoint} 当前挂载 {line.split()[0]}")
+            log.die(f"{mountpoint} currently mounts {line.split()[0]}")
 
     def mount_install_volume(self, slice_no, mountpoint, ro=False, protected=False):
         device = f"/dev/disk0s1s{slice_no}"
@@ -369,7 +369,7 @@ class Ramdisk:
         # protect 是调用方要求的挂载条件。只读探测失败时不能退回普通读写挂载。
         mounts = self.sh("/sbin/mount").decode().splitlines()
         if not mounts:
-            log.die("挂载表为空，无法核对受保护的 Data 卷")
+            log.die("the mount table is empty, cannot verify the protected Data volume")
         found = False
         for line in mounts:
             source, _, rest = line.partition(" on ")
@@ -379,7 +379,7 @@ class Ramdisk:
             flags = [flag.strip() for flag in options.rstrip(")").split(",")]
             if (found or source != device or point != mountpoint or flags[0] != "apfs"
                     or "protect" not in flags or ro != bool({"read-only", "ro"}.intersection(flags))):
-                log.die(f"{mountpoint} 已有挂载与要求不符，保留现状")
+                log.die(f"{mountpoint} the existing mount does not match what is required, keep as is")
             found = True
         if found:
             return
@@ -397,10 +397,10 @@ class Ramdisk:
             result = self.sh("/usr/libexec/seputil --ping 2>&1", check=False)
             if b"ping failed" not in result.lower():
                 if attempt:
-                    log.log(f"SEP 第 {attempt + 1} 次 ping 有应答：{result.decode(errors='replace').strip() or '(空)'}")
+                    log.log(f"SEP the {attempt + 1} times ping got a reply: {result.decode(errors='replace').strip() or '(empty)'}")
                 return
             time.sleep(1)
-        log.die("SEP 未响应（ping failed 连续 6 次），先完成 SEP 加载")
+        log.die("SEP no response (ping failed consecutive 6 times), complete first SEP load")
 
     def copy_tree(self, source, dest, exclude=()):
         """设备内复制目录：两个 tar 在设备上直接接管道，数据不绕经电脑。"""
@@ -415,7 +415,7 @@ class Ramdisk:
         for i in range(tries):
             if self._alive():
                 self.ctx._ssh = self
-                log.log("ramdisk SSH 已连通。")
+                log.log("ramdisk SSH connected. ")
                 return True
             if back_to_dfu and i % 5 == 4:
                 try:      # 不在 DFU 时 irecovery -q 会一直等设备
@@ -424,7 +424,7 @@ class Ramdisk:
                 except subprocess.TimeoutExpired:
                     pass
             time.sleep(1)
-        log.die("ramdisk SSH 不通" + ("（ramdisk 可能未起来）" if boot else "，先执行 ramdisk 阶段"))
+        log.die("ramdisk SSH not reachable" + (" (ramdisk may not have come up)" if boot else ", run first ramdisk stage"))
 
     def _alive(self):
         r = subprocess.run(self._ssh_base + ["true"], capture_output=True, timeout=15)
@@ -458,7 +458,7 @@ class Ramdisk:
         if not self._alive():
             q = run([self.ctx.tool("irecovery"), "-q"], check=False, timeout=10).stdout or b""
             if b"MODE: DFU" in q:
-                log.log("设备在 DFU，先引导 SSH ramdisk…")
+                log.log("the device is in DFU, boot first SSH ramdisk…")
                 self.boot()
             else:
                 self.wait_ssh()
@@ -483,7 +483,7 @@ class Ramdisk:
             return r.returncode, r.stderr, r
         r = self._login_retry(launch)
         if check and r.returncode != 0:
-            log.die(f"远端命令失败({r.returncode}): {cmd}\n"
+            log.die(f"remote command failed({r.returncode}): {cmd}\n"
                     f"{(r.stderr or b'').decode(errors='replace')}")
         return r.stdout or b""
 
@@ -495,8 +495,8 @@ class Ramdisk:
             if r.returncode == 0:
                 return r.stdout or b""
             if r.returncode != 255 or attempt == self.TRIES:
-                log.die(f"远端命令失败({r.returncode}): {cmd}\n{(r.stderr or b'').decode(errors='replace')}")
-            log.warn(f"{what}：断开，重来 {attempt}/{self.TRIES - 1}")
+                log.die(f"remote command failed({r.returncode}): {cmd}\n{(r.stderr or b'').decode(errors='replace')}")
+            log.warn(f"{what}: disconnected, retry {attempt}/{self.TRIES - 1}")
             time.sleep(1)
 
     def ssh_argv(self):
@@ -549,11 +549,11 @@ class Ramdisk:
                 if sep_member:
                     break
             if not sep_member:
-                log.die("原机 IPSW 中找不到本机型的 SEP firmware component")
+                log.die("stock IPSW cannot find, for this model, the SEP firmware component")
             os.makedirs(os.path.dirname(im4p), exist_ok=True)
             with archive.open(sep_member) as source, open(im4p, "wb") as target:
                 shutil.copyfileobj(source, target)
-        log.log(f"从原机 IPSW 个性化 SEP firmware: {sep_member} (sepi)…")
+        log.log(f"from the stock IPSW personalize SEP firmware: {sep_member} (sepi)…")
         Path(output).write_bytes(img4.personalize(Path(im4p).read_bytes(), Path(im4m).read_bytes(), "sepi"))
         return output
 
@@ -564,7 +564,7 @@ class Ramdisk:
         ping = "/usr/libexec/seputil --ping 2>&1"
         if b"ping failed" not in self.sh(ping, check=False).lower():
             return
-        log.log("加载原生 SEP 固件…")
+        log.log("load the native SEP firmware…")
         # 优先 s1 上的固件；s1 已清空时用 donor 快照；都没有就从 IPSW 个性化生成。
         # 覆盖 s1s2 安装后 s1 是目标系统卷、可能已读写挂在 /mnt6（再挂 busy）：挂着就不碰，固件走下面两条
         native = self.ctx.t["mounts"]["native"]
@@ -593,18 +593,18 @@ class Ramdisk:
         elif self._bound_system() is None and self._load_native_sep_from_preboot():
             pass        # 没有绑定系统的设备会话：直接从只读挂载的原机 Preboot 加载，什么都不暂存
         elif donor_firmware and os.path.isfile(donor_firmware):
-            log.log("s1 上没有 SEP 固件，改用 donor 快照")
+            log.log("s1 has no SEP firmware, switch to donor snapshot")
             local = donor_firmware
         else:
-            log.log("s1 / donor 均无 SEP 固件，改从 IPSW 个性化加载。")
+            log.log("s1 / donor neither has SEP firmware, switch to loading from IPSW personalize and load. ")
             local = self.build_sep_firmware()
         if local:
             self._load_sep_from(local)
         result = self.sh(ping, check=False)
         if b"ping failed" in result.lower():
-            log.warn("SEP 加载后仍无响应，后续加密操作可能卡住。")
+            log.warn("SEP still no response after loading, later encryption operations may hang. ")
         else:
-            log.log("SEP ping 已响应: " + result.decode(errors="replace").strip())
+            log.log("SEP ping responded: " + result.decode(errors="replace").strip())
 
     def _bound_system(self):
         """本次会话绑定的 System 分区号（系统记录或 --system 给出）；slots identify/delete/format 这类设备会话为 None。"""
@@ -644,23 +644,23 @@ class Ramdisk:
             mounts = self.sh("/sbin/mount", check=False).decode(errors="replace").splitlines()
             line = next((m for m in mounts if m.startswith(f"/dev/disk0s1s{preboot} on {PREBOOT_MOUNT} (")), "")
             if not line or "read-only" not in line:
-                log.warn(f"原机 Preboot（s{preboot}）没能只读挂到 {PREBOOT_MOUNT}，不从这里加载 SEP 固件")
+                log.warn(f"stock Preboot (s{preboot})could not be read-only mounted at {PREBOOT_MOUNT}, does not load from here SEP firmware")
                 return False
             try:
                 name = donors._preboot_dir(self, donors.SEP_FIRMWARE)
             except donors.DonorError as exc:
-                log.warn(f"不从 Preboot 加载 SEP 固件：{exc}")
+                log.warn(f"does not load from Preboot load SEP firmware: {exc}")
                 return False
             if not name:
                 return False
             path = f"{PREBOOT_MOUNT}/{name}/{donors.SEP_FIRMWARE}"
-            log.log(f"从原机 Preboot（s{preboot}，只读）加载 SEP 固件：{name}/{donors.SEP_FIRMWARE}")
+            log.log(f"from the stock Preboot (s{preboot}, read-only)load SEP firmware: {name}/{donors.SEP_FIRMWARE}")
             self.sh(f'/usr/libexec/seputil --load "{path}"', check=False)
             # 发出 --load 不等于加载成功（固件和这次的 ticket 对不上时 seputil 也照样返回）：
             # 和 require_sep 一样以 ping 有没有应答为准，没应答就交给后面的 donor / IPSW 方案
             if self._sep_responds():
                 return True
-            log.warn("从原机 Preboot 加载 SEP 固件后 SEP 仍无应答，改用下一个方案（donor 快照或 IPSW 个性化）")
+            log.warn("from the stock Preboot load SEP after the firmware SEP still no response, switch to the next approach (donor snapshot or IPSW personalize)")
             return False
         finally:
             self.sh(f"/sbin/umount {PREBOOT_MOUNT}", check=False)
@@ -688,7 +688,7 @@ class Ramdisk:
         # 这里只拦"绑定到了原机的非 System 卷"（Data、Preboot、Hardware 等）这种配置错误
         slices = self.ctx.t.get("slices", {})
         if system in {number for role, number in slices.items() if role != "system"}:
-            log.die(f"SEP 固件不能暂存到原机卷 s{system}（它不是 System 卷）")
+            log.die(f"SEP firmware cannot be staged on a stock volume s{system} (it is not System volume)")
         self.mount(system, "/mnt6")
         return "/mnt6", lambda: self.sh("/sbin/umount /mnt6", check=False)
 
@@ -708,13 +708,13 @@ class Ramdisk:
                 point = candidate
                 break
         if missing or point is None:
-            reason = (f"ramdisk 上缺少 {' '.join(missing)}" if missing
-                      else f"{' / '.join(SEP_RAM_MOUNTS)} 都不存在或已被占用")
-            log.die("要加载的 SEP 固件需要先暂存到设备上，但这次会话没有绑定系统，"
-                    f"只能用 ramdisk 内存盘暂存，而{reason}。\n"
-                    "为了不改动原机 iPadOS 的卷，已停止（没有挂载或写入任何卷）。可以：\n"
-                    "  1. 确认原机 Preboot 上有 SEP 固件（iOS 15 起在 Preboot 的 <hash>/usr/standalone/firmware/）；\n"
-                    "  2. 或者带上 --system <编号> 在该系统自己的 System 卷上暂存。")
+            reason = (f"ramdisk missing on {' '.join(missing)}" if missing
+                      else f"{' / '.join(SEP_RAM_MOUNTS)} all missing or already in use")
+            log.die("the one to load SEP the firmware must first be staged on the device, but this session has no bound system, "
+                    f"can only use ramdisk stage on the RAM disk, while{reason}. \n"
+                    "to avoid changing the stock iPadOS volume, stopped (mounted or wrote no volumes). can: \n"
+                    " 1. confirm the stock Preboot has on it SEP firmware (iOS 15 starting at Preboot <hash>/usr/standalone/firmware/); \n"
+                    " 2. or bring along --system <number> in that system own System stage on the volume. ")
         # 512 字节扇区：两倍固件大小再留 2 MB 给 HFS 元数据，最少 4 MB
         sectors = max(8192, -(-size * 2 // 512) + 4096)
         created = self.sh(f'd=$(/usr/sbin/hdik -nomount ram://{sectors} | grep -o "/dev/disk[0-9]*" | head -1); '
@@ -729,8 +729,8 @@ class Ramdisk:
             if line and not line.startswith("/dev/disk0"):
                 self.sh(f"/sbin/umount {point}", check=False)
             self._detach_ram_disk(disk)
-            log.die(f"在 {point} 建 ramdisk 内存盘失败（挂载表：{line or '没有'}）；"
-                    "为了不改动原机 iPadOS 的卷，已停止，没有写入任何卷")
+            log.die(f"in {point} create ramdisk RAM disk failed (mount table: {line or 'no'}); "
+                    "to avoid changing the stock iPadOS volume, stopped, wrote no volumes")
 
         def release():
             self.sh(f"/sbin/umount {point}", check=False)
@@ -747,14 +747,14 @@ class Ramdisk:
                       f'elif [ -x /usr/sbin/diskutil ]; then /usr/sbin/diskutil eject {disk} >/dev/null 2>&1 && echo detached; '
                       f'fi; true', check=False)
         if b"detached" not in out:
-            log.log(f"内存盘 {disk} 已卸载，但 ramdisk 上没有能 detach 的工具，留到 ramdisk 重启时释放（只占几 MB 内存）")
+            log.log(f"RAM disk {disk} unmounted, but ramdisk has no detach tool for, kept until ramdisk freed on restart (uses only a few MB memory)")
 
     def _load_sep_from(self, local):
         """ramdisk 的根（含 /tmp）只读，主机上的固件（donor 快照或 IPSW 个性化）要先放到可写的地方才能加载。
         绑定了系统时暂存在它自己的 System 卷（或已读写挂载的 Data）；没有绑定系统的设备会话
         （slots identify/delete/format）暂存在 ramdisk 内存盘里。原机的卷（s1 等）一律不读写挂载。"""
         if not os.path.isfile(local):
-            log.die(f"donor 快照里没有 SEP 固件: {local}")
+            log.die(f"donor not in the snapshot SEP firmware: {local}")
         system = self._bound_system()
         if system is not None:
             directory, release = self._sep_stage_on_system(system)
@@ -880,10 +880,10 @@ class Ramdisk:
                 "-r /private/etc/dropbear/dropbear_rsa_host_key </dev/null >/dev/null 2>&1", check=False)
         for _ in range(10):
             if self._bulk_alive():
-                log.log(f"快速通道已就绪（dropbear -W {self.BULK_WINDOW // 1024}KB，端口 {self.bulk_port}）")
+                log.log(f"fast path ready (dropbear -W {self.BULK_WINDOW // 1024}KB, port {self.bulk_port})")
                 return True
             time.sleep(0.5)
-        log.warn("快速通道起不来，改用普通 SSH（约 4 MB/s）")
+        log.warn("the fast path would not start, fall back to plain SSH (about 4 MB/s)")
         return False
 
     def _send(self, cmd, feed, what, benign=None):
@@ -908,7 +908,7 @@ class Ramdisk:
             out, err = proc.communicate()
             if proc.returncode == 0:
                 if feed_error:
-                    log.die(f"{what}：本地读取失败\n{feed_error}")
+                    log.die(f"{what}: local read failed\n{feed_error}")
                 return out
             lines = [line for line in (err or b"").decode(errors="replace").splitlines() if line.strip()]
             if proc.returncode != 255 and benign and lines and all(benign.search(line) for line in lines):
@@ -916,12 +916,12 @@ class Ramdisk:
                 self.last_unwritten = [m.group(1) for m in map(TAR_CANNOT_OPEN.search, lines) if m]
                 return out
             if proc.returncode != 255:
-                log.die(f"{what}：设备端失败({proc.returncode})\n{(err or b'').decode(errors='replace')}")
+                log.die(f"{what}: device-side failure({proc.returncode})\n{(err or b'').decode(errors='replace')}")
             if fallback:
-                log.die(f"{what}：重发 {self.TRIES} 次仍断开\n{(err or b'').decode(errors='replace')}")
+                log.die(f"{what}: resend {self.TRIES} times still disconnected\n{(err or b'').decode(errors='replace')}")
             if not self._bulk_alive():
                 self._bulk_ok = None          # 通道整个没了：下次重新起
-            log.warn(f"{what}：断开，重发 {attempt}/{self.TRIES - 1}")
+            log.warn(f"{what}: disconnected, resend {attempt}/{self.TRIES - 1}")
             time.sleep(1)                     # 让设备上被断开的那个进程把已收到的数据处理完再重发
 
     def _tar_stream(self, root, entries, dest, uid, gid, recursive):
@@ -950,7 +950,7 @@ class Ramdisk:
             total += size
         total += sum(st.st_size for _, st in big)
         sent = 0
-        label = "写入 " + self._volume_name(dest)
+        label = "write " + self._volume_name(dest)
         for batch in batches:
             closed = {rel for rel in batch if rootread.denied(os.path.join(root, rel))}
             self._tar_batch(root, [rel for rel in batch if rel not in closed], dest, uid, gid, recursive=False, bulk=True)
@@ -982,7 +982,7 @@ class Ramdisk:
                 for rel in entries:
                     rootread.add_to_tar(archive, root, rel, uid, gid)
         self._send(f'umask 022; /usr/bin/tar --numeric-owner --overwrite -xpf - -C "{dest}"', feed,
-                   f"写入 → {dest}", benign=TAR_DIR_META)
+                   f"write → {dest}", benign=TAR_DIR_META)
 
     def _tar_batch(self, root, entries, dest, uid, gid, recursive, bulk):
         if not entries:
@@ -1008,7 +1008,7 @@ class Ramdisk:
         try:
             if bulk:
                 self.last_unwritten = []
-                self._send(remote, feed, f"写入 → {dest}", benign=TAR_DIR_META)
+                self._send(remote, feed, f"write → {dest}", benign=TAR_DIR_META)
                 for rel in self.last_unwritten:
                     self._check_unwritten(root, rel, dest)
             else:
@@ -1022,7 +1022,7 @@ class Ramdisk:
                 proc.stdin = None
                 _, err = proc.communicate()
                 if proc.returncode or problem:
-                    log.die(f"流式写入失败: {root} → {dest}\n" + (problem or err.decode(errors="replace")))
+                    log.die(f"streaming write failed: {root} → {dest}\n" + (problem or err.decode(errors="replace")))
         finally:
             os.unlink(listing.name)
 
@@ -1030,7 +1030,7 @@ class Ramdisk:
         """tar 打不开的 restricted 文件：设备上的旧文件和要写的大小一致才放过（多为同一版本），否则中止。"""
         local = os.path.join(root, rel)
         if os.path.isdir(local) and not os.path.islink(local):
-            log.warn(f"写入 → {dest}：目录 {rel} 打不开（restricted），保留设备上的原目录")
+            log.warn(f"write → {dest}: directory {rel} cannot be opened (restricted), keep the original directory on the device")
             return
         try:
             want = os.lstat(local).st_size
@@ -1041,11 +1041,11 @@ class Ramdisk:
             try:
                 message = self._restricted_mismatch_message(dest, rel, have, want)
             except (Exception, SystemExit):   # 拼报错时再出错（如连接已断）不能盖住真正的原因
-                message = (f"写入 → {dest}：{rel} 没写进去（Operation not permitted，restricted 文件），"
-                           f"设备上的旧文件大小 {have} 与要写的 {want} 不一致；干净重装 System（slots install），"
-                           "或在 ramdisk 里 chflags norestricted 后删掉该文件再重跑")
+                message = (f"write → {dest}: {rel} did not get written (Operation not permitted, restricted file), "
+                           f"the old file size on the device {have} and the one to write {want} mismatch; clean reinstall System (slots install), "
+                           "or at ramdisk in chflags norestricted then delete the file and re-run")
             log.die(message)
-        log.warn(f"写入 → {dest}：{rel} 没写进去（restricted），设备上已有同大小的旧文件，保留")
+        log.warn(f"write → {dest}: {rel} did not get written (restricted), an old file of the same size already exists on the device, kept")
 
     def _restricted_mismatch_message(self, dest, rel, have, want):
         """restricted 文件写不进、旧文件又和要写的不一样时的报错：说明原因和两种处理办法。"""
@@ -1061,22 +1061,22 @@ class Ramdisk:
                     (mountpoint is None or len(point) > len(mountpoint)):
                 device, mountpoint = dev, point
         slot = getattr(self.ctx, "slot", None)
-        sid = slot["id"] if slot else "<编号>"
+        sid = slot["id"] if slot else "<number>"
         system = slot["system"] if slot else "N"
         cli = shlex.quote(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "refract.py"))
         python = shlex.quote(sys.executable or "python3")       # 要用同一个解释器（.venv），不能退回系统 Python
         lines = [
-            f"写入 → {dest}：{rel} 没写进去（Operation not permitted），设备上的旧文件大小 {have} 与要写的 {want} 不一致，中止。",
-            "原因：这个 System 卷以前启动过，系统给系统文件打了 restricted（SIP）标志；ramdisk 内核同样拦这类文件的写入，"
-            "tar 覆盖不了，旧文件又和这次要写的版本不同，留着它系统会不完整。",
-            "处理办法（任选其一）：",
-            f"  1. 干净重装（推荐）：删卷重建 s{system}（System）后重写，旧文件和标志随卷一起清掉。",
+            f"write → {dest}: {rel} did not get written (Operation not permitted), the old file size on the device {have} and the one to write {want} mismatch, aborting. ",
+            "reason: this System the volume has booted before, the system tagged the system files with restricted (SIP)flag; ramdisk the kernel likewise blocks writing this kind of file, "
+            "tar cannot overwrite, and the old file differs from the version being written this time, keeping it would leave the system incomplete. ",
+            "how to handle (choose one): ",
+            f" 1. clean reinstall (recommended): delete the volume and rebuild s{system} (System)then rewrite, the old files and flags are cleared along with the volume. ",
             f"       {python} {cli} slots install {sid}",
-            "     注意：这会连 Data 一起重建（用户数据清空）；要保留 Data 可加 --keep-data。",
-            "  2. 在 ramdisk 里清掉这个文件的标志并删掉它，再重跑本阶段。ramdisk 内核没放行 rootless 时 chflags 也会被拒"
-            "（Operation not permitted），那就只能用办法 1。",
-            f"     设备要在 ramdisk 里（不在就先跑 {python} {cli} ramdisk）；本机另开终端执行 "
-            f"{shlex.quote(sys.executable)} {shlex.quote(IPROXY)} {self.port}:22 转发端口，再执行：",
+            " note: this also Data rebuild together (user data is wiped); to keep Data can add --keep-data. ",
+            " 2. in ramdisk clear this file flags and delete it, then re-run this stage. ramdisk the kernel did not allow rootless when chflags is also denied"
+            " (Operation not permitted), then the only way is 1. ",
+            f" the device must be in ramdisk in (if not, run first {python} {cli} ramdisk); in another terminal on this host, run "
+            f"{shlex.quote(sys.executable)} {shlex.quote(IPROXY)} {self.port}:22 forward the port, then run: ",
         ]
         quoted = shlex.quote(path)
         if device and mountpoint:
@@ -1084,8 +1084,8 @@ class Ramdisk:
                       f"chflags norestricted,noschg,nouchg {quoted} && rm -f {quoted}; /sbin/umount {mountpoint}")
         else:
             remote = f"chflags norestricted,noschg,nouchg {quoted} && rm -f {quoted}"
-            lines.append("     （没认出 System 的挂载点：先把它读写挂回原来的位置）")
-        lines.append(f"       ssh -p {self.port} root@127.0.0.1 {shlex.quote(remote)}   # 口令 {self.password}")
+            lines.append(" (did not recognize System mount point: first remount it read-write at its original location)")
+        lines.append(f"       ssh -p {self.port} root@127.0.0.1 {shlex.quote(remote)} # password {self.password}")
         return "\n".join(lines)
 
     def _send_big(self, root, rel, st, dest, uid, gid, tool, progress=None):
@@ -1100,17 +1100,17 @@ class Ramdisk:
                 data = stream.read(self.CHUNK)
                 digest.update(data)
                 self._send(f'dd of="{target}" bs=1048576 seek={offset >> 20} conv=notrunc 2>/dev/null',
-                           lambda stdin, data=data: stdin.write(data) and None, f"写入 {os.path.basename(rel)} @{offset >> 20}MiB")
+                           lambda stdin, data=data: stdin.write(data) and None, f"write {os.path.basename(rel)} @{offset >> 20}MiB")
                 if progress:
                     progress(offset + len(data))
         stamp = time.strftime("%Y%m%d%H%M.%S", time.gmtime(st.st_mtime))
         owner = f"{st.st_uid if uid is None else uid}:{st.st_gid if gid is None else gid}"
         # 这两步可重复执行：连接断了（ssh 255）就重来，不让一次断线白费整个大文件
         self._sh_retry(f'/usr/sbin/chown {owner} "{target}" && chmod {st.st_mode & 0o7777:o} "{target}" && '
-                       f'TZ=UTC touch -t {stamp} "{target}"', what=f"设置 {rel} 属主")
-        got = self._sh_retry(f'"{tool}" --sha256 "{target}"', what=f"核对 {rel}", timeout=600).decode().strip()
+                       f'TZ=UTC touch -t {stamp} "{target}"', what=f"set {rel} owner")
+        got = self._sh_retry(f'"{tool}" --sha256 "{target}"', what=f"verify {rel}", timeout=600).decode().strip()
         if got != digest.hexdigest():
-            log.die(f"{rel} 写入后内容与镜像不符（设备 {got[:16]}…，本地 {digest.hexdigest()[:16]}…）")
+            log.die(f"{rel} after writing, the content does not match the image (device {got[:16]}…, local {digest.hexdigest()[:16]}…)")
 
     def _decmpfs_stream(self, root, rels, dest, uid, gid):
         """压缩文件按原始压缩数据写入，分批发送；设备端写完逐个读回核对 sha256。
@@ -1129,7 +1129,7 @@ class Ramdisk:
             batch = rels[start:start + self.BATCH_FILES]
             out = self._send(f'"{tool}" "{dest}"',
                              lambda stdin: decmpfs.write_stream(stdin, root, batch, uid, gid) and None,
-                             f"写入 → {dest}")
+                             f"write → {dest}")
             numbers = [int(word) for word in out.decode(errors="replace").replace(",", " ").split()
                        if word.isdigit()]
             with lock:
@@ -1137,7 +1137,7 @@ class Ramdisk:
                     for key, n in zip(("files", "logical", "stored"), numbers):
                         totals[key] += n
                 totals["done"] += sum(sizes[start:start + self.BATCH_FILES])
-                log.progress(f"写入 {self._volume_name(dest)}（压缩文件）", totals["done"], total)
+                log.progress(f"write {self._volume_name(dest)} (compressed files)", totals["done"], total)
 
         self._bulk_argv()                 # 先把快速通道起好，别让几个线程同时去起
         pool = ThreadPoolExecutor(self.DECMPFS_PARALLEL)
@@ -1161,7 +1161,7 @@ class Ramdisk:
             return r.returncode, r.stderr, r
         proc = self._login_retry(launch)
         if proc.returncode:
-            log.die(f"读取设备文件失败: {source}\n"
+            log.die(f"failed to read the device file: {source}\n"
                     f"{(proc.stderr or b'').decode(errors='replace')}")
         return dest
 
@@ -1178,10 +1178,10 @@ class Ramdisk:
             proc, err = self._login_retry(launch)
             if proc.returncode != 255 or attempt == self.TRIES:
                 break
-            log.warn(f"写入 {dest}：断开，重来 {attempt}/{self.TRIES - 1}")
+            log.warn(f"write {dest}: disconnected, retry {attempt}/{self.TRIES - 1}")
             time.sleep(1)
         if proc.returncode:
-            log.die(f"文件流式写入失败: {source} → {dest}\n"
+            log.die(f"streaming file write failed: {source} → {dest}\n"
                     f"{(err or b'').decode(errors='replace')}")
 
     def container_uuid(self):

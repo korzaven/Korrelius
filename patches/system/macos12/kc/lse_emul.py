@@ -24,7 +24,7 @@ def _allocate(kernel, size, hook):
 class LseEmul(KernelStep):
     id = "kc.lse_emul"
     feature = "macos"
-    note = "LSE/CAS/CASP/RCPC2/LDRAA/标量 FP16/SHA3/SHA-512 陷入模拟"
+    note = "LSE/CAS/CASP/RCPC2/LDRAA/scalar FP16/SHA3/SHA-512 trap into emulation"
 
     def edit(self, ctx, ed):
         hook = lse_emul.locate(ed.kernel)["hook"]

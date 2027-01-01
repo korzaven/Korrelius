@@ -51,7 +51,7 @@ def parse(data):
 
     root, end = node(0)
     if end != len(data):
-        raise ValueError(f"设备树应有 {end:#x} 字节，实际 {len(data):#x}")
+        raise ValueError(f"the devicetree should have {end:#x} bytes, actual {len(data):#x}")
     return {node_name(root): root}
 
 
@@ -161,7 +161,7 @@ class DeviceTreeStep(Patch):
     requires = ("dt.base",)
 
     def edit(self, ctx, tree):
-        raise NotImplementedError(f"{self.id} 未实现 edit")
+        raise NotImplementedError(f"{self.id} does not implement edit")
 
     def apply(self, ctx, art=None):
         source = ctx.wk("DeviceTree.jsonc")

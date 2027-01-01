@@ -153,7 +153,7 @@ class Checkra1nBootstrap(Patch):
     feature = "checkra1n"
     requires = ("rootfs.base_stream", "rootfs.launchd_cache")
     settings = ssh_access.SETTINGS
-    note = "checkra1n Loader、binpack 工具、USB SSH（端口 44）与 Cydia"
+    note = "checkra1n Loader, binpack tool, USB SSH (port 44)and Cydia"
     # 各系统填
     cydia_script = ""           # 首次开机完成 Cydia 安装的命令
     loader_script = ""          # 首次开机登记 Loader 图标的命令

@@ -72,7 +72,7 @@ def donor_ready(state):
 
 def _parse_slice(text):
     if not text.startswith("s") or not text[1:].isdigit():
-        raise slots.SlotError(f"分区号格式应为 sN: {text}")
+        raise slots.SlotError(f"partition number format should be sN: {text}")
     return int(text[1:])
 
 
@@ -80,7 +80,7 @@ def parse_pair(text):
     try:
         system, data = (int(x.strip().lstrip("s")) for x in text.split("/"))
     except ValueError:
-        raise slots.SlotError(f"分区格式应为 4/5: {text}")
+        raise slots.SlotError(f"partition format should be 4/5: {text}")
     return system, data
 
 
@@ -102,7 +102,7 @@ def bind_identity(rd, rebind=False):
     """读取设备 ECID、APFS 容器 UUID 并与记录对齐。首次读到时写入；不是这台则拒绝（除非 rebind），刷过机则作废旧记录并抛 Reflashed。返回 ECID。"""
     ecid = rd.device_ecid or rd.read_ecid_ramdisk()
     if not ecid:
-        raise slots.SlotError("无法读取设备 ECID：请确认设备已进入 DFU 并能启动 ramdisk")
+        raise slots.SlotError("cannot read the device ECID: make sure the device has entered DFU and can start ramdisk")
     container = rd.container_uuid()
     state = _state()
     flashed = not rebind and state.get("device_id") in (None, ecid) and _reflashed(state, rd, container)
@@ -121,7 +121,7 @@ def bind_identity(rd, rebind=False):
         return new
     _update(apply)
     if flashed:
-        raise Reflashed("这台设备刷过机，刷机前的系统记录已作废：请重新读取设备")
+        raise Reflashed("this device was re-flashed, the pre-flash system records are void: please re-read the device")
     return ecid
 
 
@@ -148,7 +148,7 @@ def _device_flow(workdir="device", rebind=False, follow=False, writes=False):
         except Reflashed:
             if not follow:
                 raise
-            print("[*] 设备刷过机，刷机前的系统记录已作废")
+            print("[*] the device was re-flashed, the pre-flash system records are void")
             flow.close()
             return _device_flow(workdir)
         # 设备会话也可能要加载 SEP（识别加密卷等）：s1 已清空时固件只能从 donor 快照取
@@ -190,16 +190,16 @@ def describe(sid, record):
     mode = config.get("jailbreak_mode")
     boot = record.get("boot")
     status = record.get("install_status", "unverified" if record["installed"] else "planned")
-    state = {"installed": "已装", "planned": "未装", "unverified": "待识别"}[status]
+    state = {"installed": "installed", "planned": "not installed", "unverified": "to be identified"}[status]
     if record.get("adopted"):
-        state += "（认领）"
-    boot_text = "未构建" if not boot else ("过期" if boot.get("stale") else "已构建")
+        state += " (claim)"
+    boot_text = "not built" if not boot else ("expired" if boot.get("stale") else "built")
     overrides = config.get("settings") or {}
-    extra = f"  开关覆盖 {len(overrides)} 项" if overrides else ""
+    extra = f" toggle overrides {len(overrides)} items" if overrides else ""
     if record.get("settings_pending_rootfs"):
-        extra += "（待 patch-rootfs）"
+        extra += " (pending patch-rootfs)"
     return (f"{sid:<9} {record['names']['system']}  s{record['system']}/s{record['data']}  {state}  "
-            f"Data {config['data_protection']}{'  ' + mode if mode else ''}  启动包 {boot_text}{extra}")
+            f"Data {config['data_protection']}{'  ' + mode if mode else ''} boot bundle {boot_text}{extra}")
 
 
 def cmd_list(args):
@@ -216,14 +216,14 @@ def cmd_list(args):
                           "device_id": state.get("device_id"), "donor_ready": donor_ready(state)},
                          ensure_ascii=False, indent=2))
         return 0
-    print(f"设备（ECID，自动读取）: {state.get('device_id') or '未绑定（连接设备后会自动绑定）'}")
-    print(f"原机快照: {'可用' if donor_ready(state) else '不可用'}")
-    print("系统:" if systems else "系统: 无")
+    print(f"device (ECID, auto-read): {state.get('device_id') or 'not bound (binds automatically once a device is connected)'}")
+    print(f"stock snapshot: {'available' if donor_ready(state) else 'unavailable'}")
+    print("system:" if systems else "system: none")
     for sid in sorted(systems, key=lambda x: [(0, int(n), "") if n.isdigit() else (1, 0, n) for n in x.split("-")]):
         print("  " + describe(sid, systems[sid]))
-    print("分区:")
+    print("partition:")
     for row in slices:
-        print(f"  s{row['slice']:<3} {row['belongs'] or '—':<12} 内容 {row['content'] or '（空）'}")
+        print(f"  s{row['slice']:<3} {row['belongs'] or '—':<12} content {row['content'] or ' (empty)'}")
     return 0
 
 
@@ -239,7 +239,7 @@ def _config_from(args, base):
         # 先查引号与长度，免得存下一个每个阶段都会被拒的值（必需项合并后的总长在各阶段开始时再查）
         try:
             target.split_bootargs(args.bootargs)
-            target.check_bootargs_length(args.bootargs, reserve=target.BOOTARGS_RESERVE, what="自定义 boot-args")
+            target.check_bootargs_length(args.bootargs, reserve=target.BOOTARGS_RESERVE, what="custom boot-args")
         except target.BootArgsError as exc:
             raise slots.SlotError(str(exc))
         config["bootargs"] = args.bootargs
@@ -265,7 +265,7 @@ def cmd_new(args):
                                              replaces=args.replace)
         return new
     state = _update(apply)
-    print("新建 " + describe(holder["id"], state["systems"][holder["id"]]))
+    print("create " + describe(holder["id"], state["systems"][holder["id"]]))
     return 0
 
 
@@ -280,11 +280,11 @@ def cmd_rename(args):
         ctx, flow = _device_flow("device", writes=True)
         try:
             for index in slots_device.rename_volumes(ctx, record, names):
-                print(f"s{index} 已改名")
+                print(f"s{index} renamed")
         finally:
             flow.close()
     _update(lambda s: slots.set_name(s, args.id, args.name))
-    print(f"{args.id} 改名为「{names['system']}」（Data 卷「{names['data']}」）")
+    print(f"{args.id} renamed to{names['system']} (Data volume{names['data']})")
     return 0
 
 
@@ -311,7 +311,7 @@ def setting_table(version):
     from . import patch
     from .context import load_target
     table = patch.declared_settings(load_target(slots.VERSION_TARGETS[version]))
-    table.update({key: (value, ["启动链"]) for key, value in bootlogo.SETTINGS.items()})
+    table.update({key: (value, ["boot chain"]) for key, value in bootlogo.SETTINGS.items()})
     return table
 
 
@@ -322,17 +322,17 @@ def parse_setting_changes(items, table):
         key, sep, text = item.partition("=")
         key = key.strip()
         if not sep or not key:
-            raise slots.SlotError(f"--setting 要写成 键=值（去掉覆盖写 键=）：{item}")
+            raise slots.SlotError(f"--setting must be written as key=value (to remove an override, write key=): {item}")
         if key not in table:
-            known = "、".join(sorted(table)) or "（这个系统的补丁没有声明任何开关）"
-            raise slots.SlotError(f"不认识的开关 {key}。可改的：{known}")
+            known = ", ".join(sorted(table)) or " (this system patches declare no toggles)"
+            raise slots.SlotError(f"unrecognized toggle {key}. changeable: {known}")
         value = parse_setting_value(text)
         default = table[key][0]
         if value is not None and isinstance(default, bool) and not isinstance(value, bool):
-            raise slots.SlotError(f"{key} 是开关，值只能是 true/false：{text}")
+            raise slots.SlotError(f"{key} is a toggle, the value can only be true/false: {text}")
         if (value is not None and isinstance(default, (int, float)) and not isinstance(default, bool)
                 and (isinstance(value, bool) or not isinstance(value, (int, float)))):
-            raise slots.SlotError(f"{key} 要填数字：{text}")
+            raise slots.SlotError(f"{key} must be a number: {text}")
         changes[key] = value
     return changes
 
@@ -352,7 +352,7 @@ def cmd_set(args):
     record = state["systems"][args.id]
     print(describe(args.id, record))
     if changes and record.get("settings_pending_rootfs"):
-        print(f"{args.id} 已装：开关要在设备上生效，需要重跑 patch-rootfs 再 build（不用重装、不清数据）：\n"
+        print(f"{args.id} installed: for the toggle to take effect on the device, needs to re-run patch-rootfs then build (no need to reinstall, does not wipe data): \n"
               f"  .venv/bin/python refract.py patch-rootfs --system {args.id}\n"
               f"  .venv/bin/python refract.py build --system {args.id}")
     return 0
@@ -376,12 +376,12 @@ def cmd_settings(args):
                           "pending_rootfs": bool(sid and state["systems"][sid].get("settings_pending_rootfs"))},
                          ensure_ascii=False, indent=2))
         return 0
-    print(f"{sid or version} 的开关（端口默认值 → 实际值；* 为记录里的覆盖）：")
+    print(f"{sid or version} toggles of (port default → actual value; * is an override in the record): ")
     for key, row in rows.items():
         mark = "*" if row["overridden"] else " "
         print(f"  {mark} {key:<34} {row['default']!s:<6} → {row['value']!s:<6} {', '.join(row['patches'])}")
     for key in unknown:
-        print(f"  ! {key}：记录里有覆盖，但现在的补丁没有声明它（不生效；slots set {sid} --setting {key}= 去掉）")
+        print(f"  ! {key}: the record has an override, but the current patches do not declare it (no effect; slots set {sid} --setting {key}= remove)")
     return 0
 
 
@@ -389,13 +389,13 @@ def cmd_verify(args):
     state = _state()
     path = _donor_dir(state)
     if not path or not os.path.isdir(path):
-        print("原机快照不存在")
+        print("the stock snapshot does not exist")
         return 1
     problems = donors.verify(path)
     if problems:
         print("\n".join(problems))
         return 1
-    print("原机快照完整")
+    print("the stock snapshot is complete")
     return 0
 
 
@@ -403,7 +403,7 @@ def cmd_rebind_device(args):
     """显式改绑到当前连接的设备。原设备的 donor 快照目录保留，不会被覆盖。"""
     ctx, flow = _device_flow("device", rebind=True)
     try:
-        print(f"记录已改绑到设备 {_state()['device_id']}")
+        print(f"the record has been rebound to device {_state()['device_id']}")
     finally:
         flow.close()
     return 0
@@ -421,7 +421,7 @@ def cmd_sep(args):
         flow.rd.require_sep()
         if b" on /mnt1 " not in before:
             flow.rd.umount("/mnt1")
-        print("SEP 已应答：" + flow.rd.sh("/usr/libexec/seputil --ping 2>&1", check=False)
+        print("SEP responded: " + flow.rd.sh("/usr/libexec/seputil --ping 2>&1", check=False)
               .decode(errors="replace").strip())
     finally:
         flow.close()
@@ -435,7 +435,7 @@ def cmd_snapshot(args):
         device_id = _state()["device_id"]
         dest = os.path.join(donor_root(), device_id)
         manifest = slots_device.snapshot_device(ctx, flow.rd, dest, device_id, SOURCE_BUILD)
-        print(f"快照完成：{len(manifest['files'])} 个文件 → {dest}")
+        print(f"snapshot complete: {len(manifest['files'])} files → {dest}")
     finally:
         flow.close()
     return 0
@@ -460,7 +460,7 @@ def cmd_format(args):
     finally:
         flow.close()
     _update(lambda s: slots.mark_formatted(s, slice_no))
-    print(f"s{slice_no} 已清空（剩余 {left} 项）；用到它的系统已记为未装")
+    print(f"s{slice_no} cleared (remaining {left} items); the system using it is now marked not installed")
     return 0
 
 
@@ -483,10 +483,10 @@ def cmd_identify(args):
         if state["systems"][sid]["installed"]:
             status, note = slots.pair_status(state, sid, {k: v.to_dict() for k, v in results.items()})
             print(f"[{status}] {note}")
-    print("分区识别结果:")
+    print("partition identification result:")
     for index in sorted(results):
         info = results[index]
-        print(f"  s{index}: {info.name or '?'} kind={info.kind or '未知'} build={info.build} version={info.version} "
+        print(f"  s{index}: {info.name or '?'} kind={info.kind or 'unknown'} build={info.build} version={info.version} "
               f"marker={info.marker} encrypted={info.encrypted} | {info.note}")
     return 0
 
@@ -517,7 +517,7 @@ def cmd_delete(args):
                     continue
                 name = volume_name(present[index])
                 if name != names[kind]:
-                    raise slots.SlotError(f"s{index} 上的卷是 {name}，不是 {names[kind]}；拒绝删除")
+                    raise slots.SlotError(f"s{index} the volume on it is {name}, is not {names[kind]}; refusing to delete")
             for index, kind in plan:
                 if index in slots.ORIGINAL_SLICES:
                     # 原机分区不删除，清空并改回原机卷名（覆盖 s1s2 安装时卷名是系统名）
@@ -527,12 +527,12 @@ def cmd_delete(args):
                     if volume_name(next(v for v in Apfs(ctx).volumes() if v[0] == index)) != native:
                         Apfs(ctx).update_superblocks({index: {"name": native}}, write=True)
                     _update(lambda s, n=index: slots.mark_formatted(s, n))
-                    print(f"s{index} 已清空（原机分区不删除）")
+                    print(f"s{index} cleared (stock partitions are not deleted)")
                     continue
                 name = volume_name(present[index])
                 slots_device.delete_slice(ctx, flow.rd, index)
                 _update(lambda s, n=index: slots.mark_formatted(s, n))
-                print(f"s{index}（{name}）已删除")
+                print(f"s{index} ({name})deleted")
             from patches.lib.keys import bagkey
             bagkey.sweep(ctx, flow.rd, leaving=args.id)
         finally:
@@ -544,7 +544,7 @@ def cmd_delete(args):
         return s
     _update(apply)
     shutil.rmtree(workdir_of(args.id), ignore_errors=True)
-    print(f"系统 {args.id} 已删除")
+    print(f"system {args.id} deleted")
     return 0
 
 
@@ -555,7 +555,7 @@ def cmd_adopt(args):
     from .apfs import Apfs
     version = args.version
     if version not in slots.VERSION_TARGETS:
-        raise slots.SlotError(f"版本 {version} 不可安装")
+        raise slots.SlotError(f"version {version} not installable")
     system, data = _parse_slice(args.system), _parse_slice(args.data)
     state = _state()
     config = slots.default_config(version)
@@ -566,12 +566,12 @@ def cmd_adopt(args):
         present = {v[0]: v for v in Apfs(ctx).volumes()}
         missing = [n for n in (system, data) if n not in present]
         if missing:
-            raise slots.SlotError(f"设备上没有 s{missing[0]}")
+            raise slots.SlotError(f"not on the device s{missing[0]}")
         names = {"system": volume_name(present[system]), "data": volume_name(present[data])}
         config["data_protection"] = "encrypted" if Apfs(ctx).enc_state(present[data][2]) == "encrypted" else "none"
         info = slots_device.adopt_slice(ctx, flow.rd, system, "Sys", sid, encrypted=False)
         if info["version"] != version:
-            raise slots.SlotError(f"s{system} 的版本为 {info['build']}，不是 iOS {version}，拒绝认领")
+            raise slots.SlotError(f"s{system} version is {info['build']}, is not iOS {version}, refusing to claim")
         slots_device.adopt_slice(ctx, flow.rd, data, "Data", sid,
                                  encrypted=config["data_protection"] == "encrypted")
     finally:
@@ -582,7 +582,7 @@ def cmd_adopt(args):
         new, holder["id"] = slots.adopt_system(s, version, system, data, names, config)
         return new
     _update(apply)
-    print(f"已认领为 {holder['id']}：s{system} / s{data}（配置按目标默认，启动前会重建启动包）")
+    print(f"claimed as {holder['id']}: s{system} / s{data} (config follows the target default, the boot bundle is rebuilt before starting)")
     return 0
 
 
@@ -602,7 +602,7 @@ def cmd_install(args):
 def cmd_rebuild(args):
     record = slots.get_system(_state(), args.id)
     if not record["installed"]:
-        raise slots.SlotError(f"{args.id} 未装，没有可重建的启动包")
+        raise slots.SlotError(f"{args.id} not installed, no boot bundle to rebuild")
     return _patcher(["build", "--system", args.id])
 
 
@@ -612,40 +612,40 @@ def cmd_boot(args):
     if args.id == slots.NATIVE:
         # 原机 12 在 s1，不经系统记录；LLB 换成 logo 后靠它从 DFU 启动
         if slots.content_of(state, slots.ORIGINAL_SLICES[0]) != slots.purpose(slots.NATIVE, "Sys"):
-            raise slots.SlotError("s1 不是原机 12 的 System，不能按 12 启动")
+            raise slots.SlotError("s1 is not the stock 12 System, cannot boot as 12 boot")
         from core.boot12 import boot
         from core.log import Die
         try:
             return boot()
         except Die as exc:
-            raise slots.SlotError(f"启动失败：{exc}")
+            raise slots.SlotError(f"boot failed: {exc}")
     record = slots.get_system(state, args.id)
     if not record["installed"]:
-        raise slots.SlotError(f"{args.id} 未装，不能启动")
+        raise slots.SlotError(f"{args.id} not installed, cannot boot")
     return _patcher(["boot", "--system", args.id])
 
 
 # ---------------------------------------------------------------- 命令行
 
 def _config_args(parser):
-    parser.add_argument("--features", default=None, help="逗号分隔，整体替换 feature")
+    parser.add_argument("--features", default=None, help="comma-separated, wholesale-replace feature")
     parser.add_argument("--jailbreak-mode", choices=["rootless", "rootful"], default=None)
     parser.add_argument("--data-protection", choices=["encrypted", "none"], default=None)
     parser.add_argument("--bootargs", default=None)
 
 
 def _setting_arg(parser):
-    parser.add_argument("--setting", action="append", default=None, metavar="键=值",
-                        help="系统设置：覆盖补丁声明的开关（可重复；值 true/false/数字/字符串，键= 去掉覆盖），"
-                             "如 ssh_usb_only=true；可改的键见 slots settings")
+    parser.add_argument("--setting", action="append", default=None, metavar="key=value",
+                        help="system setting: override the toggles the patches declare (repeatable; value true/false/number/string, key= remove the override), "
+                             "e.g. ssh_usb_only=true; changeable keys, see slots settings")
 
 
 def build_parser():
     p = argparse.ArgumentParser(prog="refract.py slots", description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--target", choices=sorted(set(slots.VERSION_TARGETS.values())),
-                   help="设备操作（识别、删除、快照等）使用的目标，决定 ramdisk 端口；默认设备的第一个系统")
-    experimental_help = "安装、重建、启动实验性目标的系统（透传给 refract.py 各阶段）"
+                   help="device operations (identify, delete, snapshot, etc.)the target used, decides ramdisk port; defaults to the first system of the device")
+    experimental_help = "install, rebuild, boot the system of an experimental target (passed through to refract.py each stage)"
     p.add_argument("--allow-experimental", action="store_true", help=experimental_help)
     sub = p.add_subparsers(dest="action", required=True)
     ls = sub.add_parser("list")
@@ -654,36 +654,36 @@ def build_parser():
     sub.add_parser("status").set_defaults(fn=cmd_list, json=False)
     n = sub.add_parser("new")
     n.add_argument("version")
-    n.add_argument("--slices", default=None, help="分区号，如 4/5；缺省覆盖 s1s2 安装（1/2），s1/s2 被占时取最小空号")
-    n.add_argument("--replace", default=None, metavar="编号", help="覆盖这个系统（用它的分区）；开始清盘时它的记录和启动包一并删掉")
-    n.add_argument("--name", default=None, help="系统名称（System 卷名，Data 卷为「名称 - Data」）；缺省如 iOS 15")
+    n.add_argument("--slices", default=None, help="partition number, e.g. 4/5; by default overwrites s1s2 install (1/2), s1/s2 when taken, uses the smallest free number")
+    n.add_argument("--replace", default=None, metavar="number", help="overwrite this system (use its partitions); when wiping begins, its records and boot bundle are deleted along with it")
+    n.add_argument("--name", default=None, help="system name (System volume name, Data volume isname - Data); default e.g. iOS 15")
     _config_args(n)
     _setting_arg(n)
     n.set_defaults(fn=cmd_new)
     st = sub.add_parser("set")
     st.add_argument("id")
-    st.add_argument("--slices", default=None, help="改分区（仅未装时）")
+    st.add_argument("--slices", default=None, help="change partition (only when not installed)")
     _config_args(st)
     _setting_arg(st)
     st.set_defaults(fn=cmd_set)
-    sg = sub.add_parser("settings", help="列出能改的开关、端口默认值与记录里的覆盖")
-    sg.add_argument("id", help="系统编号，或版本（如 macos12，只看默认值）")
+    sg = sub.add_parser("settings", help="list the changeable toggles, port defaults and the overrides in the record")
+    sg.add_argument("id", help="system number, or version (e.g. macos12, only shows defaults)")
     sg.add_argument("--json", action="store_true")
     sg.set_defaults(fn=cmd_settings)
-    rn = sub.add_parser("rename", help="改系统名称；设备上已有的卷一起改名（需要 ramdisk）")
+    rn = sub.add_parser("rename", help="change the system name; the volumes already on the device are renamed too (needs ramdisk)")
     rn.add_argument("id")
     rn.add_argument("name")
     rn.set_defaults(fn=cmd_rename)
     sub.add_parser("identify").set_defaults(fn=cmd_identify)
     i = sub.add_parser("install")
     i.add_argument("id")
-    i.add_argument("--keep-data", action="store_true", help="保留 Data，只换 System")
+    i.add_argument("--keep-data", action="store_true", help="kept Data, only replaces System")
     i.set_defaults(fn=cmd_install)
     rb = sub.add_parser("rebuild")
     rb.add_argument("id")
     rb.set_defaults(fn=cmd_rebuild)
     bt = sub.add_parser("boot")
-    bt.add_argument("id", help="系统编号，或 12（原机）")
+    bt.add_argument("id", help="system number, or 12 (stock)")
     bt.set_defaults(fn=cmd_boot)
     for action in (i, rb, bt):
         # 写在动作后面也认（slots install X --allow-experimental）；SUPPRESS 让没写时不覆盖前面的值
@@ -694,14 +694,14 @@ def build_parser():
     dl.set_defaults(fn=cmd_delete)
     ad = sub.add_parser("adopt")
     ad.add_argument("version")
-    ad.add_argument("system", help="System 分区，如 s4")
-    ad.add_argument("data", help="Data 分区，如 s5")
+    ad.add_argument("system", help="System partition, e.g. s4")
+    ad.add_argument("data", help="Data partition, e.g. s5")
     ad.set_defaults(fn=cmd_adopt)
     f = sub.add_parser("format")
     f.add_argument("slice")
     f.set_defaults(fn=cmd_format)
     sub.add_parser("snapshot").set_defaults(fn=cmd_snapshot)
-    sub.add_parser("sep", help="只加载 SEP（只读，不写任何卷；需要 ramdisk）").set_defaults(fn=cmd_sep)
+    sub.add_parser("sep", help="load only SEP (read-only, writes no volumes; needs ramdisk)").set_defaults(fn=cmd_sep)
     sub.add_parser("verify").set_defaults(fn=cmd_verify)
     sub.add_parser("rebind-device").set_defaults(fn=cmd_rebind_device)
     return p

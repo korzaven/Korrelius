@@ -77,7 +77,7 @@ def fix(old_bytes, new_bytes, protected):
                     continue   # compact 已经改过
                 adjusted = value + target_delta - delta
                 if not -(1 << 31) <= adjusted < (1 << 31):
-                    raise ValueError(f"{origin:#x}: 相对偏移超出 int32")
+                    raise ValueError(f"{origin:#x}: the relative offset exceeds int32")
                 struct.pack_into("<i", new.data, position, adjusted)
                 key = f"{segment['name']}.{name}"
                 changed[key] = changed.get(key, 0) + 1

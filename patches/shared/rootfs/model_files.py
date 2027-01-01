@@ -15,7 +15,7 @@ IMAGES = "System/Library/ProductDocuments/RegulatoryImages"
 class ModelFiles(SourceOverlay):
     feature = "core"
     scope = "device"
-    note = "从本机 SystemA 补机型文件"
+    note = "from this device SystemA patch the model file"
 
     def items_for(self, ctx):
         model = device_model(ctx)

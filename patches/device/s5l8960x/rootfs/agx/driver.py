@@ -84,7 +84,7 @@ def ask_before_half_turn(address, *flag):
 def _adapt_driver(data, edits):
     for offset, old, new in edits:
         if struct.unpack_from("<I", data, offset)[0] != old:
-            log.die(f"AGXMetalA7+{offset:#x} 不是 12.5.8 的原指令")
+            log.die(f"AGXMetalA7+{offset:#x} is not 12.5.8 the original instruction of")
         struct.pack_into("<I", data, offset, new)
 
 
@@ -96,7 +96,7 @@ THREADS_PER_SIMDGROUP = (0x15bac, (0x4e080ea0, 0xf0000509, 0x91001529), (0x52800
 def _adapt_compiler(data):
     offset, old, new = THREADS_PER_SIMDGROUP
     if struct.unpack_from("<3I", data, offset) != old:
-        log.die(f"AGXCompilerCore+{offset:#x} 不是 12.5.8 的原指令")
+        log.die(f"AGXCompilerCore+{offset:#x} is not 12.5.8 the original instruction of")
     struct.pack_into("<3I", data, offset, *new)
 
 
@@ -156,7 +156,7 @@ def build(ctx, release):
             entry = derive.build_one(library, extracted, stage / "out", stage, source, target, derive.Resolver(source),
                                      skip_sections=skip)
             if entry["branches_skipped"] or entry["foreign_pages_skipped"]:
-                log.die(f"{library}: 还有没修的镜像外引用 {str(entry['branches_skipped'])[:300]}")
+                log.die(f"{library}: there are still unpatched out-of-image references {str(entry['branches_skipped'])[:300]}")
             data = bytearray((stage / "out" / library.lstrip("/")).read_bytes())
             if private:
                 _drop_weak(data)
@@ -168,7 +168,7 @@ def build(ctx, release):
                 _adapt_compiler(data)
             for (old, new), least in zip(RENAMES, renames + (0,) * len(RENAMES)):
                 if len(old) != len(new) or data.count(old) < least:
-                    log.die(f"{library}: 找不到要改的路径 {old.decode()}")
+                    log.die(f"{library}: cannot find the path to change {old.decode()}")
                 data = data.replace(old, new)
             if library.lstrip("/") in opengl.LIBRARIES:
                 data = data.replace(f"/{opengl.ACCELERATOR}\0".encode(), f"/{opengl.ACCELERATOR_SHIM}\0".encode())
@@ -220,7 +220,7 @@ def keep_shaders(cache):
                     keep = 0xd503201f if old >> 24 & 1 else 0x14000000 | offset & 0x3ffffff
                     found.append((text["vm"] + 4 * (at + 2), struct.pack("<I", old), struct.pack("<I", keep)))
     if len(found) != 1:
-        log.die("libCoreFSCache 里比较开机编号的地方不是恰好一处")
+        log.die("libCoreFSCache the place that compares the boot number is not exactly one site")
     return found
 
 
@@ -232,7 +232,7 @@ def cache_edits(cache, release):
         section = cache.images[COMPILER].sections[("__TEXT", "__cstring")]
         strings = cache.read(section["vm"], section["size"])
         if strings.count(old + b"\0") != 1:
-            log.die("MTLCompiler 里的插件路径不是恰好一处")
+            log.die("MTLCompiler plugin path inside is not exactly one place")
         edits.append((section["vm"] + strings.index(old + b"\0"), old, new))
     if release.runtime_compilation:
         switch = cache.images[QUARTZCORE].address + release.runtime_compilation

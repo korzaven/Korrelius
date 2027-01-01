@@ -18,7 +18,7 @@ class Prelinked:
         for i in range(0, n - 11, 12):
             w0, w1, w2 = struct.unpack_from("<III", raw, i)
             if w0 & 0x9f00001f != 0x90000010 or w1 & 0xffc003ff != 0xf9400210 or w2 != 0xd61f0200:
-                raise ValueError(f"{bundle} stub {a + i:#x} 形态不认识")
+                raise ValueError(f"{bundle} stub {a + i:#x} the form is unrecognized")
             got = isa.adr_target(w0, a + i) + ((w1 >> 10) & 0xfff) * 8
             self.stubs[a + i] = struct.unpack("<Q", kernel.read(got, 8))[0]
         self.words = struct.unpack(f"<{self.text[1] // 4}I", kernel.read(*self.text))

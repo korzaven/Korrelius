@@ -40,7 +40,7 @@ def mac_path(path, target, own):
             candidate = f"{directory}/Versions/{version}/{name}"
             if candidate in target:
                 return candidate
-    raise ValueError(f"macOS 没有 {path} 的对应库")
+    raise ValueError(f"macOS no {path} the matching library of")
 
 
 def retarget(binary, mapping, extra=()):
@@ -53,12 +53,12 @@ def retarget(binary, mapping, extra=()):
         cmd, size = struct.unpack_from("<II", data, off)
         if cmd == LC_BUILD_VERSION:
             if struct.unpack_from("<I", data, off + 8)[0] != PLATFORM_IOS:
-                raise ValueError(f"{binary.name} LC_BUILD_VERSION 不是 iOS")
+                raise ValueError(f"{binary.name} LC_BUILD_VERSION is not iOS")
             struct.pack_into("<III", data, off + 8, PLATFORM_MACOS, MACOS_MIN, MACOS_SDK)
             hits += 1
         off += size
     if hits != 1:
-        raise ValueError(f"{binary.name} LC_BUILD_VERSION 数量不对")
+        raise ValueError(f"{binary.name} LC_BUILD_VERSION count is wrong")
     binary.write_bytes(relink(data, mapping, extra))
 
 
@@ -92,7 +92,7 @@ def relink(data, mapping, extra=()):
         out += struct.pack("<IIIIII", 0xc, size, 24, 2, 0x10000, 0x10000) + name + bytes(size - 24 - len(name))
     struct.pack_into("<I", data, 16, ncmds + len(extra))
     if 32 + len(out) > first:
-        raise ValueError("Mach-O 头后零填充放不下新的依赖路径")
+        raise ValueError("Mach-O the zero padding after the header cannot fit the new dependency path")
     data[32:32 + max(len(out), sizeofcmds)] = out + bytes(max(0, sizeofcmds - len(out)))
     struct.pack_into("<I", data, 20, len(out))
     return data
@@ -102,7 +102,7 @@ def replace_cstring(binary, old, new):
     """原地换一个 C 串（新串不长于旧串，补 NUL）；必须恰好一处。"""
     data = binary.read_bytes()
     if data.count(old) != 1 or len(new) > len(old):
-        raise ValueError(f"{binary.name}: {old!r} 出现 {data.count(old)} 次")
+        raise ValueError(f"{binary.name}: {old!r} appears {data.count(old)} times")
     binary.write_bytes(data.replace(old, new.ljust(len(old), b"\0")))
 
 
@@ -140,7 +140,7 @@ def insert_weak_dylib(data, path, name):
     if path.encode() in data:
         return
     if struct.unpack_from("<I", data, 0)[0] != 0xFEEDFACF:
-        raise ValueError(f"{name} 不是 64 位薄 Mach-O")
+        raise ValueError(f"{name} is not 64 thin slice Mach-O")
     ncmds, sizeofcmds = struct.unpack_from("<II", data, 16)
     p, min_sect = 32, None
     for _ in range(ncmds):
@@ -158,7 +158,7 @@ def insert_weak_dylib(data, path, name):
     raw = path.encode() + b"\0"
     cmdsize = (24 + len(raw) + 7) & ~7
     if min_sect is None or min_sect - p < cmdsize:
-        raise ValueError(f"{name} 头部零填充不足（可用 {min_sect - p if min_sect else 0}，需 {cmdsize}）")
+        raise ValueError(f"{name} insufficient header zero padding (available {min_sect - p if min_sect else 0}, need {cmdsize})")
     data[p:p + cmdsize] = struct.pack("<IIIIII", LC_LOAD_WEAK_DYLIB, cmdsize, 24, 0, 0, 0) + \
         raw + b"\0" * (cmdsize - 24 - len(raw))
     struct.pack_into("<II", data, 16, ncmds + 1, sizeofcmds + cmdsize)
@@ -244,10 +244,10 @@ def add_exports(binary, names):
         elif cmd == 0x2:
             symtab = off
         elif cmd == 0x1d:
-            raise ValueError(f"{binary.name} 仍带签名，先去签名")
+            raise ValueError(f"{binary.name} still signed, strip the signature first")
         off += size
     if None in (text_vm, linkedit, trie, symtab):
-        raise ValueError(f"{binary.name} 缺 __TEXT / __LINKEDIT / 导出表 / 符号表")
+        raise ValueError(f"{binary.name} missing __TEXT / __LINKEDIT / export table / symbol table")
     symoff, nsyms, stroff, strsize = struct.unpack_from("<IIII", data, symtab + 8)
     wanted = {name: None for name in names}
     for i in range(nsyms):
@@ -260,13 +260,13 @@ def add_exports(binary, names):
             wanted[name] = value - text_vm
     missing = [n for n, v in wanted.items() if v is None]
     if missing:
-        raise ValueError(f"{binary.name} 符号表里没有 {missing}")
+        raise ValueError(f"{binary.name} not in the symbol table {missing}")
     blob = _export_trie(wanted)
     old_at, kind = trie
     old_off, old_size = struct.unpack_from("<II", data, old_at)
     seg_off, seg_size = struct.unpack_from("<QQ", data, linkedit + 40)
     if seg_off + seg_size != len(data):
-        raise ValueError(f"{binary.name} __LINKEDIT 不在文件末尾，不能追加导出表")
+        raise ValueError(f"{binary.name} __LINKEDIT not at the file end, cannot append to the export table")
     data += b"\0" * (-len(data) % 8)
     new_off = len(data)
     data += blob + b"\0" * (-len(blob) % 8)

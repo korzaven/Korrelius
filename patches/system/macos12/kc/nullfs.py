@@ -38,7 +38,7 @@ def _bindfs_getattr(kernel, symbols):
                     hits.append(entries[3])
             at = blob.find(struct.pack("<Q", want[0]), at + 1)
     if len(hits) != 1:
-        raise ValueError(f"bindfs 操作表找到 {len(hits)} 份")
+        raise ValueError(f"bindfs operation table found {len(hits)} copies")
     return hits[0]
 
 
@@ -56,14 +56,14 @@ def _allocate(kernel, size, near):
             return allocate(kernel, size)
         except ValueError:
             pass
-    raise ValueError("内核里没有放 nullfs 的地方")
+    raise ValueError("not placed in the kernel nullfs the place of")
 
 
 class Nullfs(KernelStep):
     id = "kc.nullfs"
     feature = "macos"
     after = ("kc.xnu", "kc.firmlinks", "kc.securetoken")          # 共用 __DATA 段尾
-    note = "nullfs：打开刚下载的应用（App Translocation）要挂它"
+    note = "nullfs: open the just-downloaded app (App Translocation)needs to mount it"
 
     def edit(self, ctx, ed):
         kernel, data = ed.kernel, ed.data
@@ -72,11 +72,11 @@ class Nullfs(KernelStep):
         fsadd, backing = symbols["vfs_fsadd"], symbols["vnode_getbackingvnode"]
         entry, = words(fsadd, 1)
         if entry & 0xffc003ff != 0xd10003ff:                      # sub sp, sp, #imm：和位置无关，可以挪走
-            raise ValueError(f"vfs_fsadd 开头变了：{entry:#x}")
+            raise ValueError(f"vfs_fsadd the beginning changed: {entry:#x}")
         if words(backing, 4) != BACKING:
-            raise ValueError("vnode_getbackingvnode 不是恒回 ENOENT 的空实现")
+            raise ValueError("vnode_getbackingvnode not a constant return ENOENT the empty implementation of")
         if (found := _v_op(kernel, _bindfs_getattr(kernel, symbols))) != {V_OP}:
-            raise ValueError(f"v_op 偏移变了：{sorted(map(hex, found))}")
+            raise ValueError(f"v_op the offset changed: {sorted(map(hex, found))}")
 
         objs = kcc.compile_sources([HERE / "nullfs.c", HERE / "nullfs.S"], Path(ctx.wk("nullfs")), defines={"V_OP": hex(V_OP)},
                                    cflags=("-Os", "-ffixed-x18", "-mno-outline-atomics"))
@@ -88,7 +88,7 @@ class Nullfs(KernelStep):
         low = int(xnu["data"], 16) + xnu["data_size"] if xnu else slack
         data_base = (high - size) & ~0xf
         if data_base < low:
-            raise ValueError(f"nullfs 状态 {size:#x} 字节放不进 __DATA 段尾（{low:#x}–{high:#x}）")
+            raise ValueError(f"nullfs state {size:#x} the bytes do not fit __DATA segment end ({low:#x}–{high:#x})")
         base = _allocate(kernel, len(code), fsadd)
         code, _, labels = kcc.link(objs, base, data_base, symbols)
         code = bytearray(code)
@@ -97,7 +97,7 @@ class Nullfs(KernelStep):
 
         offset = kernel.offset(base, len(code))
         if any(data[offset:offset + len(code)]):
-            raise ValueError("cave 区域不是全零")
+            raise ValueError("cave the region is not all zero")
         data[offset:offset + len(code)] = code
         struct.pack_into("<I", data, kernel.offset(fsadd, 4), isa.b(fsadd, labels["hk_fsadd"]))
         struct.pack_into("<I", data, kernel.offset(backing, 4), isa.b(backing, labels["refract_vnode_getbackingvnode"]))

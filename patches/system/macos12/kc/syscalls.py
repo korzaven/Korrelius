@@ -26,7 +26,7 @@ def sysent(kernel):
     """返回 (表地址, 读第 n 项 sy_call 的函数)。"""
     hits = [m.start() - ENTRY for m in SYSENT_TAIL.finditer(kernel.data) if (m.start() - ENTRY) % 8 == 0]
     if len(hits) != 1:
-        raise ValueError(f"sysent 定位到 {len(hits)} 处")
+        raise ValueError(f"sysent resolves to {len(hits)} places")
     off = hits[0]
     seg = next(g for g in kernel.segs if g["fo"] <= off < g["fo"] + g["fs"])
     table = seg["vm"] + off - seg["fo"]
@@ -55,9 +55,9 @@ def spawn_port_actions(kernel, call):
         table, base = isa.adr_target(at, pc + 8), isa.adr_target(bt, pc + 16)
         entry = struct.unpack_from("<i", kernel.data, kernel.offset(table + 4 * 2, 4))[0]
         if base + entry != default:
-            raise ValueError("PSPA_AU_SESSION 已不走 default")
+            raise ValueError("PSPA_AU_SESSION no longer goes through default")
         return dict(switch=pc, table=table, base=base, default=default)
-    raise ValueError("posix_spawn 端口动作 switch 没找到")
+    raise ValueError("posix_spawn port action switch not found")
 
 
 def quiet_nosys(kernel, data):
@@ -75,7 +75,7 @@ class Syscalls(KernelStep):
     id = "kc.syscalls"
     feature = "macos"
     after = ("kc.lse_emul",)
-    note = "nosys 不发 SIGSYS，只返回 ENOSYS"
+    note = "nosys does not send SIGSYS, only returns ENOSYS"
 
     def edit(self, ctx, ed):
         return dict(nosys=quiet_nosys(ed.kernel, ed.data))

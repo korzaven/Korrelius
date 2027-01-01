@@ -7,9 +7,9 @@ from patches.lib.devicetree import DeviceTreeStep, add_prop, find_node_by_path, 
 
 def validate_slices(system, data):
     if not 1 <= system <= 100 or not 1 <= data <= 100:
-        raise ValueError("卷号范围为 s1–s100")
+        raise ValueError("the volume-number range is s1–s100")
     if system == data:
-        raise ValueError("System 和 Data 需要不同的卷号")
+        raise ValueError("System and Data need different volume numbers")
 
 
 def bind_tree(root, system, data, device="disk0s1s"):
@@ -26,14 +26,14 @@ def bind_tree(root, system, data, device="disk0s1s"):
             continue
         add_prop(entry, "vol.fs_spec", spec, len(spec) + 1)
     if set(found) != set(slices):
-        raise ValueError("DeviceTree fstab 需要 System 和 Data 条目")
+        raise ValueError("DeviceTree fstab needs System and Data entry")
     return found
 
 
 class BootVolumes(DeviceTreeStep):
     id = "dt.boot_volumes"
     versions = ("ios13", "ios14", "ios15", "ios16")
-    note = "System/Data 的 vol.fs_spec"
+    note = "System/Data vol.fs_spec"
 
     def edit(self, ctx, tree):
         mounts = ctx.t["mounts"]

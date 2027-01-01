@@ -32,7 +32,7 @@ def allowed(url):
 
 def _check(url):
     if not allowed(url):
-        log.die(f"不是 Apple 的下载地址，拒绝下载：{url}")
+        log.die(f"is not Apple download URL, refusing to download: {url}")
 
 
 class _Redirect(urllib.request.HTTPRedirectHandler):
@@ -59,7 +59,7 @@ def confirmed(name, size):
         return answer
     if not sys.stdin.isatty():
         return False
-    return input(f"缺少 {name}，从 Apple 下载（{size / 1e9:.1f} GB）？[y/N] ").strip().lower() in ("y", "yes")
+    return input(f"missing {name}, from Apple download ({size / 1e9:.1f} GB)? [y/N] ").strip().lower() in ("y", "yes")
 
 
 def fetch(dest, url, sha256, size):
@@ -80,17 +80,17 @@ def fetch(dest, url, sha256, size):
         need = size - _length(out)
         free = shutil.disk_usage(os.path.dirname(dest)).free
         if free < need:
-            log.die(f"下载 {os.path.basename(dest)} 还需要 {need / 1e9:.1f} GB，"
-                    f"{os.path.dirname(dest)} 只剩 {free / 1e9:.1f} GB")
+            log.die(f"download {os.path.basename(dest)} also needs {need / 1e9:.1f} GB, "
+                    f"{os.path.dirname(dest)} only has {free / 1e9:.1f} GB")
         if need:
-            log.log(f"从 Apple 下载 {os.path.basename(dest)}（{size / 1e9:.1f} GB，已有 {_length(out) / 1e9:.1f} GB）…")
+            log.log(f"from Apple download {os.path.basename(dest)} ({size / 1e9:.1f} GB, already have {_length(out) / 1e9:.1f} GB)…")
             _download(out, url, size, os.path.basename(dest))
         out.flush()
         os.fsync(out.fileno())
-        log.log(f"核对 {os.path.basename(dest)} 的 sha256…")
+        log.log(f"verify {os.path.basename(dest)} sha256…")
         if _digest(part) != sha256:
             out.truncate(0)                   # 续传接不上好数据，下次从头来
-            log.die(f"{os.path.basename(dest)} 的 sha256 与官方的不一致，已丢弃下载内容，请重跑")
+            log.die(f"{os.path.basename(dest)} sha256 does not match the official one, the download was discarded, please re-run")
         os.replace(part, dest)
 
 
@@ -121,12 +121,12 @@ class _Remote(io.RawIOBase):
             try:
                 with self.opener.open(request, timeout=60) as response:
                     if response.status != 206:
-                        raise OSError("服务器不支持只取一段")
+                        raise OSError("the server does not support ranged requests")
                     data = response.read(want)
                 break
             except (OSError, http.client.HTTPException) as exc:
                 if not left:
-                    log.die(f"从 {os.path.basename(self.url)} 取文件失败：{exc}")
+                    log.die(f"from {os.path.basename(self.url)} failed to fetch the file: {exc}")
                 time.sleep(RETRY_DELAY)
         buffer[:len(data)] = data
         self.at += len(data)
@@ -166,13 +166,13 @@ def _download(out, url, size, label):
         start = _length(out)
         try:
             _transfer(opener, out, url, size, label)
-            error = "连接提前断开"
+            error = "the connection dropped early"
         except urllib.error.HTTPError as exc:
             exc.close()
             if exc.code == 416:               # 服务器不认这个续传位置
                 out.truncate(0)
             elif exc.code < 500 and exc.code != 429:
-                log.die(f"下载 {label} 失败：HTTP {exc.code}")
+                log.die(f"download {label} failed: HTTP {exc.code}")
             error = f"HTTP {exc.code}"
         except (OSError, http.client.HTTPException) as exc:
             if isinstance(exc, OSError) and exc.errno in _DISK_ERRORS:
@@ -182,8 +182,8 @@ def _download(out, url, size, label):
             return
         failures = 0 if _length(out) > start else failures + 1
         if failures >= RETRIES:
-            log.die(f"下载 {label} 失败：{error}。已下载的部分留着，重跑会接着下")
-        log.warn(f"下载中断（{error}），{RETRY_DELAY} 秒后接着下…")
+            log.die(f"download {label} failed: {error}. the downloaded part is kept, re-running continues the download")
+        log.warn(f"download interrupted ({error}), {RETRY_DELAY} s later, resume the download…")
         time.sleep(RETRY_DELAY)
 
 
@@ -195,15 +195,15 @@ def _transfer(opener, out, url, size, label):
             out.truncate(0)                   # 不支持续传，发来的是整个文件
             start = 0
         elif start and not (response.headers.get("Content-Range") or "").startswith(f"bytes {start}-"):
-            raise http.client.HTTPException("续传位置不对")
+            raise http.client.HTTPException("the resume position is wrong")
         done = start
         try:
             while chunk := response.read(CHUNK):
                 done += len(chunk)
                 if done > size:
                     out.truncate(0)
-                    log.die(f"{label} 比官方文件大，已丢弃下载内容")
+                    log.die(f"{label} is larger than the official file, the download was discarded")
                 out.write(chunk)
-                log.progress(f"下载 {label}", done, size)
+                log.progress(f"download {label}", done, size)
         finally:
             out.flush()                       # 中断时已收到的也要落进 .part，续传按文件长度算

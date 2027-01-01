@@ -28,18 +28,18 @@ from patches.lib.epitaxy import isa
 from patches.lib.epitaxy.emit import replace_slots, slot_table, store_plist
 
 REMOVE = {
-    "com.apple.driver.AppleANXDPTX": "tvOS HDMI/DP 发送器，personality 全是 displayport/lpdp-phy,*，N56 DT 无此节点",
-    "com.apple.iokit.IODisplayPortFamily": "只被 ANXDPTX/STDP2700 依赖，nub 类 IODPDevice 只有它们会创建",
-    "com.apple.driver.AppleSTDP2700": "tvOS HDMI 桥（DP 设备 pHDMIe / stdp2700-gpio），无依赖者",
-    "com.apple.driver.AppleTVIR": "Apple TV 红外，IONameMatch=mcu，N56 DT 无 mcu",
-    "com.apple.driver.AppleBluetoothRemote": "Siri Remote BT HID（VID 76 + 固定 PID），无依赖者",
-    "com.apple.driver.AppleHSICEthernet": "Apple TV HSIC 以太网（lan0/lan1），N56 DT 无，无依赖者",
-    "com.apple.driver.AppleExternalPowerMonitor": "pmon,1 经 OnboardSerial，N56 DT 无",
-    "com.apple.driver.TiSerialFlasherIOCtrl": "Apple TV MCU 刷写（mcu/mcu-nmi），N56 DT 无",
+    "com.apple.driver.AppleANXDPTX": "tvOS HDMI/DP transmitter, personality all are displayport/lpdp-phy,*, N56 DT no such node",
+    "com.apple.iokit.IODisplayPortFamily": "only ANXDPTX/STDP2700 dependencies, nub class IODPDevice only they will create",
+    "com.apple.driver.AppleSTDP2700": "tvOS HDMI bridge (DP device pHDMIe / stdp2700-gpio), no dependents",
+    "com.apple.driver.AppleTVIR": "Apple TV infrared, IONameMatch=mcu, N56 DT none mcu",
+    "com.apple.driver.AppleBluetoothRemote": "Siri Remote BT HID (VID 76 + fixed PID), no dependents",
+    "com.apple.driver.AppleHSICEthernet": "Apple TV HSIC Ethernet (lan0/lan1), N56 DT none, no dependents",
+    "com.apple.driver.AppleExternalPowerMonitor": "pmon,1 via OnboardSerial, N56 DT none",
+    "com.apple.driver.TiSerialFlasherIOCtrl": "Apple TV MCU flash (mcu/mcu-nmi), N56 DT none",
     # tvOS 的 AppleBCMWLAN* 保留：BCM4345 由 t7000/ios16/kc/wifi.py 补芯片管理器分派。
 }
 OPTIONAL = {
-    "com.apple.plugin.IOgPTPPlugin": "tvOS Wi-Fi TSN/gPTP 插件，只挂在 IO80211Controller / IOTimeSyncClockManager 之上，无依赖者",
+    "com.apple.plugin.IOgPTPPlugin": "tvOS Wi-Fi TSN/gPTP plugin, only mount on IO80211Controller / IOTimeSyncClockManager above, no dependents",
 }
 HOSTS = ("__PRELINK_TEXT", "__PLK_TEXT_EXEC", "__PRELINK_DATA", "__PLK_DATA_CONST")
 # FairPlayIOKit 的混淆代码里有 19 条 b 指向自身段外，其中一条落在 ANXDPTX 的 __TEXT_EXEC（跳距 5.6 MB，远超
@@ -59,18 +59,18 @@ def _libs(info):
 
 
 def select(k, optional=True, drop=()):
-    chosen = {**REMOVE, **dict.fromkeys(drop, '由搬进来的驱动顶替')}
+    chosen = {**REMOVE, **dict.fromkeys(drop, 'replaced by a transplanted driver')}
     if optional:
         chosen.update(OPTIONAL)
     missing = sorted(set(chosen) - set(k.kexts))
     if missing:
-        raise ValueError(f'KC 里没有这些 kext: {missing}')
+        raise ValueError(f'KC does not contain these inside kext: {missing}')
     for bundle, info in k.kexts.items():
         if bundle in chosen:
             continue
         hit = sorted(_libs(info) & set(chosen))
         if hit:
-            raise ValueError(f'{bundle} 依赖将被剥除的 {hit}')
+            raise ValueError(f'{bundle} depends on one to be stripped {hit}')
     return chosen
 
 
@@ -87,7 +87,7 @@ def _host(k, va):
     for seg in k.segs:
         if seg['name'] in HOSTS and seg['vm'] <= va < seg['vm'] + seg['vs']:
             return seg['name']
-    raise ValueError(f'{va:#x} 不在任何 prelink host 里')
+    raise ValueError(f'{va:#x} not in any prelink host in')
 
 
 class _Index:
@@ -98,7 +98,7 @@ class _Index:
         self.lo = np.array([r[0] for r in ranges], dtype=np.uint64)
         self.hi = np.array([r[1] for r in ranges], dtype=np.uint64)
         if any(self.lo[1:] < self.hi[:-1]):
-            raise ValueError('被剥除的段互相重叠')
+            raise ValueError('stripped segments overlap each other')
 
     def hit(self, values):
         values = np.asarray(values, dtype=np.uint64)
@@ -230,7 +230,7 @@ def _check_refs(refs):
     bad = {kind: [r for r in rows if r[0] not in IGNORED_SITES][:8] for kind, rows in refs.items() if kind in ('pointer', 'branch', 'adrp')}
     bad = {kind: rows for kind, rows in bad.items() if rows}
     if bad:
-        raise ValueError('保留区引用了被剥除的 kext: ' + json.dumps(bad, default=hex))
+        raise ValueError('the reserved region references a stripped one kext: ' + json.dumps(bad, default=hex))
 
 
 # ------------------------------------------------------------------ plist
@@ -260,7 +260,7 @@ def _definitions(xml):
             continue
         end = xml.index(b'</' + name + b'>', m.end())
         if b'<' in xml[m.end():end]:
-            raise ValueError('带 ID 的元素不是标量，无法搬运')
+            raise ValueError('carry ID the element is not a scalar, cannot be moved')
         defs[int(a.group(1))] = (name, xml[m.start():end + len(name) + 3])
     return defs
 
@@ -272,7 +272,7 @@ def rewrite_plist(k, removed):
     spans = _kext_spans(xml)
     order = [e['CFBundleIdentifier'] for e in k.info['_PrelinkInfoDictionary']]
     if len(spans) != len(order):
-        raise ValueError(f'plist 条目数 {len(spans)} != 解码条目数 {len(order)}')
+        raise ValueError(f'plist entry count {len(spans)}!= decoded entry count {len(order)}')
     defs = _definitions(xml)
     out, cursor = [], 0
     for (a, b), bundle in zip(spans, order):
@@ -330,7 +330,7 @@ def _stub(k, data, bundle):
             continue
         cmds.append((cmd, raw))
     if not text_fs or 0x1e not in {c for c, _ in cmds}:
-        raise ValueError(f'{bundle}: 头缺 __TEXT 或 LC_SEGMENT_SPLIT_INFO')
+        raise ValueError(f'{bundle}: the header is missing __TEXT or LC_SEGMENT_SPLIT_INFO')
     body = b''.join(raw for _, raw in cmds)
     head = bytearray(data[off:off + 32])
     struct.pack_into('<II', head, 16, len(cmds), len(body))
@@ -368,20 +368,20 @@ def verify(src, out_path, bundles, index, before_refs=None):
     from patches.lib.kernel.kext_layout import verify_header_chain
     new = Kernel(out_path)
     if set(new.kexts) != set(src.kexts) - set(bundles):
-        raise ValueError('输出的 kext 集合不对')
+        raise ValueError('the output one kext the set is wrong')
     for bundle, info in new.kexts.items():
         if info != src.kexts[bundle]:
-            raise ValueError(f'{bundle}: plist 条目在改写后与原版不一致')
+            raise ValueError(f'{bundle}: plist the entry differs from the original after rewriting')
     slots = new.slide_slots()
     if len(slots) != len(src.slide_slots()) - int(index.hit(src.slide_slots()).sum()):
-        raise ValueError('KASLR 槽数不一致')
+        raise ValueError('KASLR slot count inconsistent')
     if index.hit(slots).any():
-        raise ValueError('仍有 KASLR 槽落在被剥除范围内')
+        raise ValueError('still has KASLR the slot falls within the stripped range')
     chain = verify_header_chain(new)
     # 保留 kext 的段与原版逐字节一致；变化只允许出现在被剥除范围与 __PRELINK_INFO 内
     a, b = np.frombuffer(src.data, dtype=np.uint8), np.frombuffer(new.data, dtype=np.uint8)
     if len(a) != len(b):
-        raise ValueError('输出长度变了')
+        raise ValueError('output length changed')
     diff = np.nonzero(a != b)[0]
     allowed = [(s['fo'], s['fo'] + s['fs']) for s in src.segs if s['name'] == '__PRELINK_INFO']
     for lo, hi, _, _ in index.ranges:
@@ -392,7 +392,7 @@ def verify(src, out_path, bundles, index, before_refs=None):
     pos = np.searchsorted(starts, diff, side='right') - 1
     outside = diff[(pos < 0) | (diff >= ends[np.maximum(pos, 0)])]
     if len(outside):
-        raise ValueError(f'有 {len(outside)} 字节在允许范围外被改动，首个偏移 {int(outside[0]):#x}')
+        raise ValueError(f'there are {len(outside)} byte changed outside the allowed range, the first offset {int(outside[0]):#x}')
     refs = scan_refs(new, new.data, index)
     _check_refs(refs)
     return dict(kexts=len(new.kexts), slots=len(slots), chain_headers=len(chain),
@@ -410,7 +410,7 @@ def build(input_path, output_dir, optional=True, keep=(), drop=()):
     index = _Index(ranges)
     for lo, hi, owner in k.claims():
         if owner.split('/')[0] not in chosen and index.overlaps(lo, hi):
-            raise ValueError(f'{owner} 与被剥除范围相交')
+            raise ValueError(f'{owner} intersects the stripped range')
     refs = scan_refs(k, k.data, index)
     _check_refs(refs)
 

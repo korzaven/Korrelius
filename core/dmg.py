@@ -38,8 +38,8 @@ def apfs_fuse_binary():
             except vendor.VendorError as exc:
                 raise RuntimeError(str(exc))
             return str(candidate)
-    raise RuntimeError("Linux 读取 rootfs DMG 需要 apfs-fuse：运行 tools/setup.py，"
-                       "或安装 apfs-fuse / 设置 REFRACT_APFS_FUSE")
+    raise RuntimeError("Linux read rootfs DMG needs apfs-fuse: run tools/setup.py, "
+                       "or install apfs-fuse / set REFRACT_APFS_FUSE")
 
 
 def _info():
@@ -140,13 +140,13 @@ def attach(dmg, mountpoint, owners=True, verify=False):
                 result = subprocess.run([apfs_fuse_binary(), os.path.abspath(str(dmg)), mountpoint],
                                         capture_output=True, text=True)
                 if result.returncode:
-                    raise RuntimeError(f"apfs-fuse 挂载 {dmg} 失败：{(result.stderr or result.stdout).strip()[-400:]}")
+                    raise RuntimeError(f"apfs-fuse mount {dmg} failed: {(result.stderr or result.stdout).strip()[-400:]}")
             return _linux_root(mountpoint)
     os.makedirs(mountpoint, exist_ok=True)
     for device, points in attachments(dmg):
         if any(_same(p, mountpoint) for p in points) and (not owners or owners_on(mountpoint)):
             return mountpoint
-        print(f"[*] 卸掉残留挂载 {device}（{', '.join(points) or '未挂载'}）", flush=True)
+        print(f"[*] unmounting leftover mounts {device} ({', '.join(points) or 'not mounted'})", flush=True)
         subprocess.run(["hdiutil", "detach", "-force", device], check=True, capture_output=True)
     cmd = ["hdiutil", "attach", "-readonly", "-nobrowse"]
     if owners:
@@ -167,4 +167,4 @@ def detach(mountpoint):
     for command in commands:
         if shutil.which(command[0]) and subprocess.run([*command, mountpoint], capture_output=True).returncode == 0:
             return
-    raise RuntimeError(f"无法卸载 {mountpoint}；可手动运行 fusermount -u")
+    raise RuntimeError(f"cannot unmount {mountpoint}; can run manually fusermount -u")

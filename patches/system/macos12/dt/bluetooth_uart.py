@@ -14,11 +14,11 @@ COMPATIBLE = ("bluetooth,n88", "BLTH")
 class BluetoothUART(DeviceTreeStep):
     id = "dt.bluetooth_uart"
     feature = "macos"
-    note = "蓝牙节点 compatible 加 BLTH（macOS bluetoothd 走 UART）"
+    note = "Bluetooth node compatible add BLTH (macOS bluetoothd over UART)"
 
     def edit(self, ctx, tree):
         path = ["arm-io", hw(ctx)["bluetooth_uart"], "bluetooth"]
         node = find_node_by_path(tree, path)
         if node is None or props(node)["compatible"] != COMPATIBLE[0]:
-            raise ValueError("DeviceTree 里 /" + "/".join(path) + f" 没有或不是 {COMPATIBLE[0]}")
+            raise ValueError("DeviceTree in /" + "/".join(path) + f" absent or not {COMPATIBLE[0]}")
         set_compatible(node, *COMPATIBLE)

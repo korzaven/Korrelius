@@ -18,17 +18,17 @@ class SocIdentity(DeviceTreeStep):
     id = "dt.soc_identity"
     feature = "macos"
     requires = ("dt.backlight_force_control",)
-    note = "DT 补 product-soc-name、核心数、内存类型（关于本机显示芯片名、LPDDR3）"
+    note = "DT patch product-soc-name, core count, memory type (about this device display chip name, LPDDR3)"
 
     def edit(self, ctx, tree):
         product = find_node_by_path(tree, ["product"])
         cpus = find_node_by_path(tree, ["cpus"])
         chosen = find_node_by_path(tree, ["chosen"])
         if product is None or cpus is None or chosen is None:
-            raise ValueError("DeviceTree 缺少 /product、/cpus 或 /chosen")
+            raise ValueError("DeviceTree missing /product, /cpus or /chosen")
         name, cores = hw(ctx)["soc_name"], hw(ctx)["cpu_cores"]
         if sum(isinstance(item, list) for item in cpus) != cores:
-            raise ValueError(f"DeviceTree 的 CPU 数不是 {cores}")
+            raise ValueError(f"DeviceTree CPU the count is not {cores}")
         add_prop(product, "product-soc-name", name, len(name) + 1)
         add_prop(cpus, "p-core-count", cores, 4)
         add_prop(cpus, "e-core-count", E_CORES, 4)

@@ -31,7 +31,7 @@ def install_sep_firmware(ssh):
         return
     if ssh.sh("test -s /mnt6/usr/standalone/firmware/sep-firmware.img4 && echo yes || true").strip() == b"yes":
         return
-    log.die("找不到可安装的 SEP firmware IMG4（原系统和 SystemB 均缺失）")
+    log.die("cannot find anything installable SEP firmware IMG4 (the original system and SystemB all missing)")
 
 
 class RootfsFinish(Patch):
@@ -41,7 +41,7 @@ class RootfsFinish(Patch):
     feature = "core"
     scope = "version"
     requires = ("rootfs.base_stream",)
-    note = "var→DataB / SEP固件 / keybags 等收尾"
+    note = "var→DataB / SEPfirmware / keybags and so on, wrap up"
 
     @staticmethod
     def _clean_data_b(ssh, data):
@@ -60,7 +60,7 @@ class RootfsFinish(Patch):
         ssh.sh(entries + '/bin/rm -rf "$p"; done', check=False)
         leftover = filter_residual(ssh, ssh.sh(entries + 'echo "$p"; done', check=False))
         if leftover:
-            raise DataBCleanupError("DataB 清理后仍有残留，拒绝继续写入:\n" + leftover)
+            raise DataBCleanupError("DataB residue remains after cleanup, refuse to continue writing:\n" + leftover)
 
     def apply(self, ctx, art=None):
         ssh, data = ctx.ssh, ctx.data_mount
@@ -77,7 +77,7 @@ class RootfsFinish(Patch):
             # 并完成 protect 挂载下的写入预检。不要再卸载/重挂：卷映射依赖
             # 这次挂载的 APFS cookie，重挂后容易回到 EPERM。
             ensure_systembag(ctx, force=True)
-            log.log("清理 DataB（保留 keybags）…")
+            log.log("clean up DataB (kept keybags)…")
             self._clean_data_b(ssh, data)
 
         try:
@@ -91,11 +91,11 @@ class RootfsFinish(Patch):
                 ssh.mount(data_b, data)
                 self._clean_data_b(ssh, data)
         except DataBCleanupError as exc:
-            log.die(f"{exc}\n\n重跑 volumes（建系统卷）会重建 Data，再接着装。")
+            log.die(f"{exc}\n\nre-run volumes (create the system volume)will rebuild Data, then continue installing. ")
 
         # 早期失败能立刻定位，而不是在几万个文件后才报 EPERM。
         mount_line = ssh.sh(f'/sbin/mount | grep "on {data} " || true').decode(errors="replace").strip()
-        log.log(f"DataB 写入前挂载状态: {mount_line}")
+        log.log(f"DataB mount state before writing: {mount_line}")
         ssh.sh(f"echo refract-write-test > {data}/.refract-write-test && "
                f"/bin/rm -f {data}/.refract-write-test")
 
@@ -111,7 +111,7 @@ class RootfsFinish(Patch):
         else:
             ssh.deploy_path(stock_var, data)
 
-        log.log("xarts / preboot 目录…")
+        log.log("xarts / preboot directory…")
         ssh.sh("mkdir -p /mnt6/private/xarts /mnt6/private/preboot && "
                "chmod 755 /mnt6/private/xarts /mnt6/private/preboot")
 
@@ -120,11 +120,11 @@ class RootfsFinish(Patch):
                "if [ -d apfs.fsBackup ]; then rm -rf apfs.fs && mv apfs.fsBackup apfs.fs; fi")
 
         if ctx.donor_dir:
-            log.log("SEP 固件（来自 donor 快照）…")
+            log.log("SEP firmware (comes from donor snapshot)…")
             ssh.deploy_path(os.path.join(ctx.donor_dir, "usr/standalone/firmware/sep-firmware.img4"),
                             "/mnt6/usr/standalone/firmware/sep-firmware.img4")
         else:
-            log.log("SEP 固件（来自 iOS12 s1 / staged 回退）…")
+            log.log("SEP firmware (comes from iOS12 s1 / staged roll back)…")
             install_sep_firmware(ssh)
 
         if encrypted or ctx.keep_data:
@@ -138,4 +138,4 @@ class RootfsFinish(Patch):
                f"{data}/keybags/systembag.kb")
         ssh.sync()
         ssh.umount("/mnt1", data, "/mnt6")
-        log.log("finish 完成，卷已卸载。")
+        log.log("finish done, the volume is unmounted. ")

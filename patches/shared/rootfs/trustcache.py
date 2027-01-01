@@ -35,5 +35,5 @@ def build(ctx):
     report = dict(build=ctx.t["build"], output=str(output), output_sha256=hashlib.sha256(raw).hexdigest(), signed_files=records)
     ctx.patch_reports["rootfs.trustcache"] = report
     Path(ctx.wk("trustcache.full.json")).write_text(json.dumps(report, indent=1) + "\n")
-    log.log(f"TrustCache: {(stock.stat().st_size - 24) // 22} → {(len(raw) - 24) // 22} 条")
+    log.log(f"TrustCache: {(stock.stat().st_size - 24) // 22} → {(len(raw) - 24) // 22} entries")
     return str(output)

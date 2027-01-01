@@ -96,11 +96,11 @@ def fetch(sources=PROFILE):
         path = DOWNLOADS / record['filename']
         if path.is_file() and sha(path) == record['sha256']:
             continue
-        log.log(f"下载越狱上游包 {record['filename']}…")
+        log.log(f"download the jailbreak upstream package {record['filename']}…")
         temp = path.with_name(path.name + '.pending')
         try:
             if not _fetched(record, temp):
-                raise ValueError('无法获取固定哈希的上游包: ' + record['filename'])
+                raise ValueError('could not fetch the upstream package at the pinned hash: ' + record['filename'])
             temp.replace(path)
         finally:
             temp.unlink(missing_ok=True)
@@ -144,7 +144,7 @@ class _ZstdReader:
     def __enter__(self):
         exe = shutil.which('zstd')
         if exe is None:
-            raise RuntimeError('需要 zstd 命令行工具（macOS: brew install zstd）')
+            raise RuntimeError('needs zstd command-line tool (macOS: brew install zstd)')
         stdin = self.source
         try:
             stdin.fileno()
@@ -166,7 +166,7 @@ class _ZstdReader:
             if self.spool is not None:
                 self.spool.close()
         if exc_type is None and code != 0:
-            raise RuntimeError(f'zstd 解压失败（退出码 {code}）')
+            raise RuntimeError(f'zstd decompress failed (exit code {code})')
         return False
 
 
@@ -181,7 +181,7 @@ class _ZstdCLI:
 def _zstd(out=None):
     """Return the zstd decompressor backed by the host `zstd` CLI (no Python wheel, any arch)."""
     if shutil.which('zstd') is None:
-        raise RuntimeError('需要 zstd 命令行工具（macOS: brew install zstd）')
+        raise RuntimeError('needs zstd command-line tool (macOS: brew install zstd)')
     return _ZstdCLI
 
 

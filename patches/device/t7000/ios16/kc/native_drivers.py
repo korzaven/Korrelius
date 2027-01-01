@@ -33,7 +33,7 @@ class NativeDrivers(KernelStep):
     requires = ("kc.base", "kc.strip")
     after = ("kc.lse_emul", "kc.apfs_unenc", "kc.pmu_null", "kc.touch_personality", "kc.sandbox_builtin", "kc.sandbox_protobox",
              "kc.sandbox_platform", "kc.sandbox_collection", "kc.usb_device", "kc.wifi")
-    note = "扩容并搬入 15.8.8 和原机 12.5.8 的驱动"
+    note = "grow and move in 15.8.8 and the original device 12.5.8 the driver of"
 
     def ahead(self, ctx):
         port.ahead("patches.device.t7000.ios16.kc.carry", REFRACT_NATIVE=device_model(ctx).lower())

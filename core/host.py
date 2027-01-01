@@ -26,20 +26,20 @@ def macho_arches(path):
         magic = header[:4]
         if magic in THIN_MAGIC:
             if len(header) != 8:
-                raise ValueError("截断的 Mach-O 头")
+                raise ValueError("truncated Mach-O header")
             cpu, = struct.unpack(THIN_MAGIC[magic] + "I", header[4:])
             return (CPU_NAMES.get(cpu, f"cpu-{cpu:#x}"),)
         if magic not in FAT_MAGIC:
             return ()
         if len(header) != 8:
-            raise ValueError("截断的 universal Mach-O 头")
+            raise ValueError("truncated universal Mach-O header")
         endian, stride = FAT_MAGIC[magic]
         count, = struct.unpack(endian + "I", header[4:])
         if not 1 <= count <= 64:
-            raise ValueError("无效的 universal Mach-O 架构数")
+            raise ValueError("invalid universal Mach-O architecture count")
         entries = stream.read(count * stride)
         if len(entries) != count * stride:
-            raise ValueError("截断的 universal Mach-O 架构表")
+            raise ValueError("truncated universal Mach-O architecture table")
         cpus = [struct.unpack_from(endian + "I", entries, i * stride)[0]
                 for i in range(count)]
         return tuple(dict.fromkeys(CPU_NAMES.get(cpu, f"cpu-{cpu:#x}") for cpu in cpus))
@@ -79,23 +79,23 @@ def architecture_issue(path, arch=None, *, executable=False):
     except OSError:
         return None
     if head == b"\x7fELF" and system == "Darwin":
-        return "ELF 可执行文件无法在 macOS 上运行"
+        return "ELF the executable cannot run on macOS run on"
     try:
         arches = macho_arches(path)
     except (OSError, ValueError) as exc:
         return str(exc)
     if arches and system != "Darwin":
-        return "Mach-O 可执行文件无法在 Linux 上运行"
+        return "Mach-O the executable cannot run on Linux run on"
     allowed = executable_arches(arch, system) if executable else (arch,)
     if system == "Darwin" and arches and not set(arches).intersection(allowed):
-        return f"架构不匹配：文件为 {'/'.join(arches)}，当前 Python/主机为 {arch}"
+        return f"architecture mismatch: the file is {'/'.join(arches)}, current Python/the host is {arch}"
     return None
 
 
 def tool_issue(path, arch=None):
     path = Path(path)
     if not path.is_file():
-        return "文件不存在"
+        return "the file does not exist"
     if not os.access(path, os.X_OK):
-        return "没有执行权限"
+        return "no execute permission"
     return architecture_issue(path, arch, executable=True)

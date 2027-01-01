@@ -21,7 +21,7 @@ def _orr_xzr(val, rd):
 class VmMaxAddress(KernelStep):
     id = "kc.vm_max_address"
     feature = "macos"
-    note = "用户地址空间上限 63GB → 256GB，GPU Carveout 384GB → 16GB（Gigacage、nano zone 能放下）"
+    note = "userland address-space cap 63GB → 256GB, GPU Carveout 384GB → 16GB (Gigacage, nano zone can fit)"
 
     def edit(self, ctx, ed):
         cfg = _sites.load(ctx, "VM_MAX_ADDRESS")
@@ -31,18 +31,18 @@ class VmMaxAddress(KernelStep):
             word = struct.unpack_from("<I", data, off)[0]
             rd = word & 31
             if word != _orr_xzr(OLD_MAX, rd):
-                raise ValueError(f"MACH_VM_MAX_ADDRESS 指令变化 {va:#x}: {word:#x}")
+                raise ValueError(f"MACH_VM_MAX_ADDRESS instruction changed {va:#x}: {word:#x}")
             struct.pack_into("<I", data, off, _orr_xzr(NEW_MAX, rd))
 
         limit_site = cfg["limit_site"]
         off = kernel.offset(limit_site, 8)
         if struct.unpack_from("<II", data, off) != cfg["limit_old"]:
-            raise ValueError("建用户 map 的内存上限选择代码变化")
+            raise ValueError("create the user map memory-cap selection code changed")
         struct.pack_into("<II", data, off, _orr_xzr(NEW_MAX, 2),
                          isa.b(limit_site + 4, cfg["limit_join"]))
 
         off = kernel.offset(cfg["carveout"], 16)
         base, size = struct.unpack_from("<QQ", data, off)
         if (base, size) != (CARVEOUT_BASE, CARVEOUT_OLD):
-            raise ValueError(f"GPU Carveout 表项变化: ({base:#x}, {size:#x})")
+            raise ValueError(f"GPU Carveout table entry changed: ({base:#x}, {size:#x})")
         struct.pack_into("<Q", data, off + 8, CARVEOUT_NEW)

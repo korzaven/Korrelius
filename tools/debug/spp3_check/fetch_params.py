@@ -22,7 +22,7 @@ NODE = 4096
 def runs(image):
     trailer = image[-512:]
     if trailer[:4] != b"koly":
-        raise SystemExit("不是 UDIF 镜像")
+        raise SystemExit("is not UDIF image")
     data_fork, = struct.unpack_from(">Q", trailer, 0x18)
     offset, length = struct.unpack_from(">QQ", trailer, 0xD8)
     out = []
@@ -35,7 +35,7 @@ def runs(image):
             if kind in (RAW, LZFSE):
                 out.append((first + sector, count * 512, data_fork + base + start, size, kind))
             elif kind == LZMA:
-                raise SystemExit("不支持 LZMA 压缩的镜像")
+                raise SystemExit("does not support LZMA compressed image")
     return out
 
 
@@ -89,10 +89,10 @@ def main(image_path, out_path):
     found = {k & (1 << 60) - 1: v for k, v in found.items()}
     match = {hashlib.sha256(found[k & (1 << 60) - 1]).hexdigest(): found[k & (1 << 60) - 1] for k in names if k & (1 << 60) - 1 in found}
     if set(match) != {SHA256}:
-        raise SystemExit(f"J81 的 spp3 参数与 15.8.8（19H422）的不符：{sorted(match) or '没找到'}")
+        raise SystemExit(f"J81 spp3 parameters and 15.8.8 (19H422)do not match: {sorted(match) or 'not found'}")
     with open(out_path, "wb") as out:
         out.write(match[SHA256])
-    print(f"{out_path}：{len(match[SHA256])} 字节，sha256 {SHA256}")
+    print(f"{out_path}: {len(match[SHA256])} bytes, sha256 {SHA256}")
 
 
 if __name__ == "__main__":

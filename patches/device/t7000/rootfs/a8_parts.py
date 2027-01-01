@@ -75,7 +75,7 @@ def build(ctx):
             extracted = derive.extract(source, library, stage / "extracted")
             entry = derive.build_one(library, extracted, stage / "out", stage, source, target, resolver)
             if entry["branches_skipped"] or entry["foreign_pages_skipped"]:
-                raise ValueError(f"{library}: 还有没修的镜像外引用 "
+                raise ValueError(f"{library}: there are still unpatched out-of-image references "
                                  f"{entry['branches_skipped'][:3]} {entry['foreign_pages_skipped'][:3]}")
             dest = out / library.lstrip("/")
             dest.parent.mkdir(parents=True, exist_ok=True)
@@ -110,7 +110,7 @@ class A8Parts(Patch):
     versions = ("ios13", "ios14", "ios15")
     requires = ("rootfs.base_stream", "rootfs.launchd_cache")
     donors = ("j96",)
-    note = "iPhone 镜像缺的 A8 部件：GPU、H.264/MPEG-4 解码、防抖、相机校准、运动协处理器"
+    note = "iPhone the one missing from the image A8 parts: GPU, H.264/MPEG-4 decode, debounce, camera calibration, motion coprocessor"
 
     def signing_inputs(self, ctx):
         return {"paths": machos(ctx)}

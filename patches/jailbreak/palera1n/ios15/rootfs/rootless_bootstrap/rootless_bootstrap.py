@@ -18,7 +18,7 @@ class RootlessBootstrap(Patch):
     settings = ssh_access.SETTINGS
     requires = ("rootfs.finish", "rootfs.launchd_cache")
     after = ("rootfs.finish", "rootfs.launchd_cache")
-    note = "官方 CF1800 bootstrap 与 arm64 工具，首次开机铺到 /var/jb"
+    note = "official CF1800 bootstrap and arm64 tool, laid down at first boot /var/jb"
 
     def fetch(self, ctx):
         artifacts.fetch()

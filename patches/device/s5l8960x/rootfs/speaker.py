@@ -43,7 +43,7 @@ def edits(release, product):
 
 
 class Speaker(SourceOverlay):
-    note = "扬声器用原机的保护和音效参数（新系统没有 mini 2 的设置，不改会没有保护、功放开到 +12 dB）"
+    note = "the speaker uses the stock protection and audio parameters (the new system lacks mini 2 the setting of, without the change there is no protection, amplifier turned up to +12 dB)"
     release = None              # 各系统填
     items = (SourceItem(source="patch:VirtualAudio", dest=VIRTUAL_AUDIO, op="patch", depends_on_signing=True, mode=0o755, uid=0, gid=0),)
 

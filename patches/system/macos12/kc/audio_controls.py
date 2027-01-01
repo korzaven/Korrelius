@@ -64,14 +64,14 @@ def install(ctx, ed):
     sites, words = _sites.at(ctx, SITES), _sites.at(ctx, WORDS)
     for name, (site, word) in sites.items():
         if struct.unpack_from("<I", kernel.data, kernel.offset(site, 4))[0] != word:
-            raise ValueError(f"{name} @ {site:#x} 原指令不符")
+            raise ValueError(f"{name} @ {site:#x} the original instruction does not match")
     symbols = {k.lstrip("_"): v for k, v in kernel.symbols().items()}
     symbols.update(_sites.at(ctx, SYMBOLS))
     work = Path(ctx.wk("audio_controls"))
     objs = kcc.compile_sources([HERE / "audio_controls.c", HERE / "audio_controls.S"], work)
     code, data_size, _ = kcc.link(objs, 0xfffffff000000000, 0, symbols)
     if data_size:
-        raise ValueError("音频控件代码不应有可写状态")
+        raise ValueError("the audio-control code should have no writable state")
     base = allocate_prelink(kernel, len(code))
     code, _, labels = kcc.link(objs, base, 0, symbols)
     code = bytearray(code)
@@ -83,7 +83,7 @@ def install(ctx, ed):
     for site, (old, new) in words.items():
         at = kernel.offset(site, 4)
         if struct.unpack_from("<I", data, at)[0] != old:
-            raise ValueError(f"{site:#x} 原指令不符")
+            raise ValueError(f"{site:#x} the original instruction does not match")
         struct.pack_into("<I", data, at, new)
     off = kernel.offset(base, len(code))
     data[off:off + len(code)] = code
@@ -104,7 +104,7 @@ class AudioControls(KernelStep):
     id = "kc.audio_controls"
     feature = "macos"
     requires = ("kc.base", "dt.speaker_safety")     # 功放增益只在设备树里限制
-    note = "音频控件：喇叭交给 MacAudio.driver 做数字音量、耳机音量去 NaN/挪主元素"
+    note = "audio control: the speaker is handed to MacAudio.driver do digital volume, headphone volume goes to NaN/move the main element"
 
     @property
     def checkpoint_version(self):
@@ -113,5 +113,5 @@ class AudioControls(KernelStep):
 
     def edit(self, ctx, ed):
         if missing_tuning(ctx):
-            log.warn(f"设备上的系统还没有 {SPEAKER_DSP} 的调音文件：先跑一次 patch-rootfs，否则这个内核启动后喇叭没有声音")
+            log.warn(f"the system on the device does not yet have {SPEAKER_DSP} the tuning file of: run once first patch-rootfs, otherwise this kernel will have no speaker sound after boot")
         install(ctx, ed)

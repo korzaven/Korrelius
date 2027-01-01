@@ -21,7 +21,7 @@ except (ImportError, OSError, TypeError) as exc:      # Windows：ctypes 找不�
     log = Ramdisk = None
     IMPORT_ERROR = exc
 
-SKIP = unittest.skipIf(IMPORT_ERROR is not None, f"本机无法导入 core.ramdisk：{IMPORT_ERROR}")
+SKIP = unittest.skipIf(IMPORT_ERROR is not None, f"this host cannot import core.ramdisk: {IMPORT_ERROR}")
 
 NATIVE_BUILD = "19H422"
 SEP_REL = "usr/standalone/firmware/sep-firmware.img4"
@@ -199,7 +199,7 @@ class SepStagingTests(unittest.TestCase):
     def test_bound_to_native_data_volume_is_refused(self):
         device = FakeDevice()
         rd = make_rd(device, slot={"system": 2, "data": 7}, system_b=2)
-        rd.mount = lambda *a, **k: self.fail("不该挂载原机 Data")
+        rd.mount = lambda *a, **k: self.fail("should not mount the stock Data")
         with self.assertRaises(log.Die):
             rd._sep_stage_on_system(2)
 

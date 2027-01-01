@@ -26,7 +26,7 @@ def _open(folder):
                 parts = [Path(f"{fresh}.{i}.o") for i in range(len(sources))]
                 jobs = [subprocess.Popen(["cc", *FLAGS, "-c", source, "-o", part]) for source, part in zip(sources, parts)]
                 if any([job.wait() for job in jobs]):
-                    raise RuntimeError(f"{folder} 里的 C 代码没编过")
+                    raise RuntimeError(f"{folder} in C the code was not compiled")
                 subprocess.run(["cc", "-shared", "-pthread", *parts, "-o", fresh, "-lm"], check=True)
                 for part in parts:
                     part.unlink()

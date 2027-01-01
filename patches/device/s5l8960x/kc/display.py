@@ -133,7 +133,7 @@ def spare(n):
         out.update({at + 4 * i: (None, w) for i, w in enumerate(code)})
         at += 4 * len(code)
     if at > SPARE[1]:
-        raise ValueError("停用代码的位置不够")
+        raise ValueError("not enough room for the disable code")
     return out, entry
 
 
@@ -164,7 +164,7 @@ def movz(rd, imm):
 def load(rt, rn, off):
     """ldr x"""
     if off % 8:
-        raise ValueError(f"{off:#x}: 不是 8 的倍数")
+        raise ValueError(f"{off:#x}: is not 8 a multiple of")
     return 0xf9400000 | off // 8 << 10 | rn << 5 | rt
 
 

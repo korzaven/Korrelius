@@ -47,7 +47,7 @@ def ios_data(ctx, header, size):
     board = ctx.t["userland"]
     data = firmware.get(f"{board}-{ctx.t['source_profiles'][board]['build']}/kernel.raw").read_bytes()
     if data.count(header) != 1:
-        raise ValueError(f"{board} 的内核里认不出这份沙盒数据")
+        raise ValueError(f"{board} kernel does not recognize this sandbox data")
     at = data.index(header)
     return data[at:at + size]
 
@@ -55,12 +55,12 @@ def ios_data(ctx, header, size):
 class SandboxPlatform(KernelStep):
     id = "kc.sandbox_platform"
     after = ("kc.strip", "kc.pmu_null")
-    note = "平台 profile 换 iOS 版"
+    note = "platform profile change iOS version"
 
     def edit(self, ctx, ed):
         blob = ios_data(ctx, IOS_HEADER, IOS_SIZE)
         if GAP + IOS_SIZE > GAP_END:
-            raise ValueError("放不下 iOS 平台 profile")
+            raise ValueError("does not fit iOS platform profile")
         target = GAP if not any(ed.kernel.read(GAP, IOS_SIZE)) else allocate_prelink(ed.kernel, IOS_SIZE)
         ed.place(target, blob)
         ed.write(ADRP, OLD_ADRP, isa.adrp(ADRP, target, 8))

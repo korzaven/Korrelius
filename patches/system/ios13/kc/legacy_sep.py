@@ -32,7 +32,7 @@ DATA = (
 class LegacySep(KernelStep):
     id = "kc.legacy_sep"
     after = ("kc.native_drivers", "kc.wifi")
-    note = "旧 SEP 协议与密钥请求兼容"
+    note = "old SEP the protocol is compatible with the key request"
 
     def edit(self, ctx, ed):
         for address, before, after in CONTROLS:

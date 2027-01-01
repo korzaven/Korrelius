@@ -71,16 +71,16 @@ def probe(rd, index, name, role, encrypted, deep=False):
     """
     info = VolumeIdentity(index=index, name=name, role=role, encrypted=encrypted)
     if index == ORIGINAL_DATA_SLICE and name == "Data":       # 覆盖 s1s2 安装后卷名是系统名，照常识别
-        info.kind, info.note = "Data", "原机 DataA（约定，不挂载）"
+        info.kind, info.note = "Data", "stock DataA (by convention, not mounted)"
         return info
     if is_baseband_volume(name, role):
-        info.kind, info.note = "Baseband", "基带数据（不挂载）"
+        info.kind, info.note = "Baseband", "baseband data (not mounted)"
         return info
     if index in SYSTEM_SLICES:
-        info.kind, info.note = SYSTEM_SLICES[index].capitalize(), "原机系统卷（约定，不挂载）"
+        info.kind, info.note = SYSTEM_SLICES[index].capitalize(), "stock system volume (by convention, not mounted)"
         return info
     if encrypted and not deep:
-        info.note = "加密卷，未探测（需要 deep 识别）"
+        info.note = "encrypted volume, not probed (needs deep identify)"
         return info
     mountpoint = _mounted_at(rd, index)
     owned = mountpoint is None
@@ -93,7 +93,7 @@ def probe(rd, index, name, role, encrypted, deep=False):
             else:
                 rd.mount(index, MOUNT, ro=True)
         except (SystemExit, RuntimeError) as exc:
-            info.note = f"无法挂载（{'加密' if encrypted else '明文'}）：{exc.__class__.__name__}"
+            info.note = f"cannot mount ({'encrypted' if encrypted else 'plaintext'}): {exc.__class__.__name__}"
             return info
     try:
         info.probed = True
@@ -110,9 +110,9 @@ def probe(rd, index, name, role, encrypted, deep=False):
         elif info.kind is None and encrypted and rd.sh(
                 f"test -e {mountpoint}{DATA_MARKER} && echo yes || true", check=False).strip() == b"yes":
             info.kind, info.marker_locked = "Data", True
-            info.note = "有系统标记，但开过机后内容已加密，ramdisk 里读不出"
+            info.note = "has a system marker, but after booting once the content is encrypted, ramdisk cannot be read in"
         if info.kind is None:
-            info.note = "已挂载，但既无系统版本也无标记"
+            info.note = "mounted, but it has neither a system version nor a marker"
     finally:
         if owned:
             rd.umount(MOUNT)

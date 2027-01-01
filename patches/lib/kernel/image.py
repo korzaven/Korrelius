@@ -194,7 +194,7 @@ class Editor:
         at = self.kernel.offset(address, len(after))
         old = self.data[at:at + len(before or after)]
         if old != before if before is not None else any(old):
-            raise ValueError(f'原指令不符：{address:#x} 处是 {bytes(old).hex()}')
+            raise ValueError(f'the original instruction does not match: {address:#x} the site is {bytes(old).hex()}')
         self.data[at:at + len(after)] = after
 
     def place(self, address, code):
@@ -206,7 +206,7 @@ class Editor:
         """换掉 __PRELINK_INFO 里的 plist，段大小不变。"""
         segment = next(s for s in self.kernel.segs if s["name"] == "__PRELINK_INFO")
         if len(xml) > segment["fs"]:
-            raise ValueError("驱动清单放不进 __PRELINK_INFO")
+            raise ValueError("the driver manifest does not fit __PRELINK_INFO")
         self.data[segment["fo"]:segment["fo"] + segment["fs"]] = xml.ljust(segment["fs"], b"\0")
 
 

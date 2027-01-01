@@ -53,7 +53,7 @@ class DecmpfsTests(unittest.TestCase):
     def kind(self):
         header = decmpfs._xattr(os.path.join(self.root, "sub/big.txt"), decmpfs.DECMPFS)
         if header is None:
-            self.skipTest("主机文件系统不支持透明压缩")
+            self.skipTest("the host filesystem does not support transparent compression")
         return struct.unpack_from("<I", header, 4)[0]
 
     def test_unverified_types_stay_in_tar(self):

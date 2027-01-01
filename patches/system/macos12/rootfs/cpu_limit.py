@@ -25,5 +25,5 @@ def build(ctx, root):
 
 class CpuLimit(layer.Layer):
     id = "rootfs.cpu_limit"
-    note = "低电量开机后 CPU 不再一直停在 396 MHz"
+    note = "after booting on low battery CPU no longer stays stuck at 396 MHz"
     build = staticmethod(build)

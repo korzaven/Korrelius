@@ -7,7 +7,7 @@ class Strip(KernelStep):
     id = "kc.strip"
     versions = ("ios16",)
     after = ("kc.legacy_sep", "kc.rtbuddy_legacy", "kc.boot_volumes", "kc.sks_rpc", "kc.sks_data", "kc.art_wait")
-    note = "剥 A7 用不到的驱动"
+    note = "strip A7 an unused driver"
 
     def build(self, ctx, source, work):
         return native_build(ctx, "--strip", "--input", source, work)

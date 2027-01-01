@@ -22,7 +22,7 @@ def block(original, at, epilogue, literal):
     """original = 出错分支开头的 9 条指令；两个 adr 留在原位，取日志对象的 ldr 换位置后重算。"""
     words = struct.unpack("<9I", original)
     if words[:5] != (NOP, NOP, _ldr_x2(at + 8, literal), LDR_ERROR, STR_ERROR) or words[6] != NOP or words[8] != NOP:
-        raise ValueError("installd 出错分支与预期不符")
+        raise ValueError("installd the error branch does not match expectation")
     return struct.pack("<9I", LDR_ERROR, CMP_ONE, B_NE, MOV_TRUE, isa.b(at + 16, epilogue),
                        words[5], _ldr_x2(at + 24, literal), words[7], STR_ERROR)
 
@@ -30,7 +30,7 @@ def block(original, at, epilogue, literal):
 class InstalldEmptyContainers(SourceOverlay):
     id = "apple.installd_empty_containers"
     versions = tuple(SITES)
-    note = "允许首个免费签名 App 在 Application 容器为空时安装"
+    note = "allow the first free signing App in Application install when the container is empty"
     items = (SourceItem(source="patch:installd", dest=SOURCE, op="patch", depends_on_signing=True, mode=0o755, uid=0, gid=0),)
 
     def patch(self, ctx, name, item):

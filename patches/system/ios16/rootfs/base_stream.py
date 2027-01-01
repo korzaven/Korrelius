@@ -14,14 +14,14 @@ class BaseStream(Patch):
     id = "rootfs.base_stream"
     layer = "rootfs"
     role = "stream"
-    note = "系统镜像 + 展平 cryptex"
+    note = "system image + flatten cryptex"
 
     def apply(self, ctx, art=None):
         rootread.require_owner_access()
         mnt, rd, src = system(ctx), ctx.ssh, source(ctx)
         if rd.sh(f"test -f {mnt}/.refract-{ctx.t['version']}-rootfs && echo yes || true").strip() == b"yes":
             return
-        log.log(f'写入 {ctx.t["os_version"]} 系统 → s{ctx.t["mounts"]["system_b"]}…')
+        log.log(f'write {ctx.t["os_version"]} system → s{ctx.t["mounts"]["system_b"]}…')
         rd.deploy_path(str(src.image("os")), mnt, skip=stream_skip(ctx))
         rd.deploy_path(str(src.image("cryptex_os")), f"{mnt}/private/preboot/Cryptexes/OS",
                        skip=stream_skip(ctx, "private/preboot/Cryptexes/OS"))

@@ -238,7 +238,7 @@ def add_dependencies(data, paths):
         name = path.encode() + b'\0'
         length = 24 + len(name) + (-len(name)) % 8
         if 32 + size + length > room:
-            raise ValueError(f'加载命令后面放不下新依赖 {path}')
+            raise ValueError(f'there is no room after the load commands for the new dependency {path}')
         struct.pack_into('<6I', data, 32 + size, 0xC, length, 24, 2, 0x10000, 0x10000)
         data[32 + size + 24:32 + size + length] = name.ljust(length - 24, b'\0')
         count, size = count + 1, size + length
@@ -287,7 +287,7 @@ def rebuild(source, destination, source_cache, target_cache, image_path, skip_se
             if text := source_cache.string_at(value):
                 if value not in string_addresses:
                     if extra_index < 0:
-                        raise ValueError(f"{image_path} 引用镜像外字符串 {value:#x}，但没有 __EXTRA_OBJC 段可放")
+                        raise ValueError(f"{image_path} references an out-of-image string {value:#x}, but has no __EXTRA_OBJC the segment can hold")
                     string_addresses[value] = extra['vm'] + extra_original_size + len(string_pool)
                     string_pool.extend(text)
                 struct.pack_into('<Q', original, position, string_addresses[value])

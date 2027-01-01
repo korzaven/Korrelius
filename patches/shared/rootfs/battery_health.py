@@ -26,7 +26,7 @@ def report_either(words):
 
 class BatteryHealth(SourceOverlay):
     versions = ("ios13", "ios14", "ios15", "ios16")
-    note = "电量计固件太旧、没有标称容量时用满电可用容量代替，电池健康度能算出来"
+    note = "the fuel-gauge firmware is too old, when there is no nominal capacity, the full-charge available capacity is used instead, battery health can be computed"
 
     def cache_edits(self, ctx, cache):          # 16 直接给目标自己的缓存，13～15 走 located_edits
         return self.located_edits(ctx, cache) if ctx.t["version"] == "ios16" else ()
@@ -39,7 +39,7 @@ class BatteryHealth(SourceOverlay):
             words = struct.unpack(f"<{len(data) // 4}I", data)
             found = [(n, new) for n in range(len(words) - 5) if (new := report_either(words[n:n + 6]))]
             if len(found) != 1:
-                raise ValueError(f"{path}：上报标称容量的代码找到 {len(found)} 处，应为 1 处")
+                raise ValueError(f"{path}: found the code reporting nominal capacity {len(found)} places, should be 1 places")
             n, new = found[0]
             edits.append((text["vm"] + 4 * n, data[4 * n:4 * n + 24], struct.pack("<6I", *new)))
         return edits

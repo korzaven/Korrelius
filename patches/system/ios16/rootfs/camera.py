@@ -42,7 +42,7 @@ def _sign(path):
                    check=True, capture_output=True)
     info = subprocess.run(["codesign", "-d", "-vvvvv", str(path)], capture_output=True, text=True).stderr
     if "Page size=4096" not in info:
-        raise ValueError("H6ISP 没有按 4K 页签名")
+        raise ValueError("H6ISP not by 4K page signature")
     return re.search(r"CDHash=([0-9a-f]{40})", info).group(1)
 
 
@@ -108,7 +108,7 @@ def _weak_imports(data, names):
             break
         at += size
     else:
-        raise ValueError("没有 LC_DYLD_INFO_ONLY")
+        raise ValueError("no LC_DYLD_INFO_ONLY")
     i, end, found = bind_off, bind_off + bind_size, set()
     while i < end:
         op = data[i] & 0xf0
@@ -128,9 +128,9 @@ def _weak_imports(data, names):
             _, i = _uleb(data, i)
             _, i = _uleb(data, i)
         elif op not in (0x00, 0x10, 0x30, 0x50, 0x90, 0xb0):
-            raise ValueError(f"bind 操作码 {data[start]:#x} @ {start:#x}")
+            raise ValueError(f"bind opcode {data[start]:#x} @ {start:#x}")
     if found != set(names):
-        raise ValueError(f"没找到导入: {set(names) - found}")
+        raise ValueError(f"import not found: {set(names) - found}")
 
 
 def _fix(path, binary):
@@ -139,7 +139,7 @@ def _fix(path, binary):
         _weak_imports(data, WEAK[path])
     for offset, old, new in CODE.get(path, ()):
         if struct.unpack_from("<I", data, offset)[0] != old:
-            raise ValueError(f"{path} {offset:#x}: 指令不是 {old:#x}")
+            raise ValueError(f"{path} {offset:#x}: the instruction is not {old:#x}")
         struct.pack_into("<I", data, offset, new)
     binary.write_bytes(data)
 
@@ -164,7 +164,7 @@ def build_plugin(src, pad, libraries=LIBRARIES):
         for path, skip in libraries:
             missing = [l["path"] for l in source.images[path].loads if l["path"] not in target.images]
             if missing:
-                raise ValueError(f"{path}: 目标缓存缺依赖 {missing}")
+                raise ValueError(f"{path}: the target cache is missing a dependency {missing}")
             extracted = derive.extract(source, path, work / "extracted")
             # 15 → 16 跨版本：非导出指针按最近导出符号绑定（C++ typeinfo 虚表 +0x10 等）
             entry = derive.build_one(path, extracted, work / "libraries", work, source, target, derive.Resolver(source),
@@ -208,7 +208,7 @@ class Camera(Patch):
     role = "overlay"
     feature = "core"
     requires = ("rootfs.base_stream",)
-    note = "15 H6ISP/HDR/SIS 插件 + 本机能力表"
+    note = "15 H6ISP/HDR/SIS plugin + this device capability table"
 
     def signing_inputs(self, ctx):
         return recorded(ctx, "camera")

@@ -150,7 +150,7 @@ def find_jobs(mac, wanted, allow=None, group=""):
     programs = {program for program, _ in wanted if program}
     labels = {label for _, label in wanted}
     allow = tuple(allow) if allow is not None else tuple(labels)
-    tag = f"trim {group}：" if group else "trim："
+    tag = f"trim {group}: " if group else "trim: "
     found, hits = [], set()
     for directory in LAUNCH_DIRS:
         folder = mac / directory
@@ -166,11 +166,11 @@ def find_jobs(mac, wanted, allow=None, group=""):
             label, program = job.get("Label"), _program(job)
             rel = f"{directory}/{plist.name}"
             if label in labels:
-                log.log(f"{tag}按 Label 匹配 {label}（{rel}）")
+                log.log(f"{tag}by Label match {label} ({rel})")
             elif program in programs and _label_allowed(label, allow):
-                log.log(f"{tag}按程序路径匹配 {label}（{rel}，{program}）")
+                log.log(f"{tag}match by program path {label} ({rel}, {program})")
             elif program in programs:
-                log.log(f"{tag}程序路径 {program} 命中 {rel}，但 Label {label!r} 不在本组允许列表里，不停")
+                log.log(f"{tag}program path {program} hit {rel}, but Label {label!r} not in this group allow list, does not stop")
                 continue
             else:
                 continue
@@ -514,16 +514,16 @@ def build(ctx, root):
         found, missing = find_jobs(mac, spec, group=name)
         write_jobs(root, mac, found, flags[name])
         report[name] = dict(on=flags[name], jobs=[label or rel for rel, label in found], missing=missing)
-        state = "停用" if flags[name] else "保持原版（覆盖之前装过的 Disabled 副本）"
-        log.log(f"trim {name}：{state} {', '.join(report[name]['jobs']) or '（系统盘上一个都没找到）'}")
+        state = "disable" if flags[name] else "keep the original (override what was installed before Disabled copy)"
+        log.log(f"trim {name}: {state} {', '.join(report[name]['jobs']) or ' (none found on the system disk)'}")
         if missing:
-            log.log(f"trim {name}：系统盘上没有 {', '.join(missing)}，跳过")
+            log.log(f"trim {name}: not on the system disk {', '.join(missing)}, skip")
     # 开机任务始终装：组关掉后要靠它按记录恢复原值
     _write(root / TRIM_SCRIPT, trim_script(flags).encode(), 0o755)
     _write(root / TRIM_PLIST, plistlib.dumps(trim_job()), 0o644)
     picture = wallpaper(mac) if flags["visual_defaults"] else ""
     if flags["visual_defaults"] and not picture:
-        log.warn(f"trim visual_defaults：{DESKTOP_PICTURES} 里找不到静态图，首次登录时再在纯色图里找")
+        log.warn(f"trim visual_defaults: {DESKTOP_PICTURES} cannot find the static image inside, look again in the solid-color image at first login")
     if per_user(flags):
         _write(root / FIRSTLOGIN_SCRIPT, firstlogin_script(flags, picture).encode(), 0o755)
         _write(root / FIRSTLOGIN_PLIST, plistlib.dumps(firstlogin_job()), 0o644)
@@ -540,8 +540,8 @@ class Trim(layer.Layer):
     settings = {name: False for name in ("trim_software_update", "trim_find_my", "trim_classroom_screentime",
                                          "trim_tips_gamecenter", "trim_spotlight_content", "trim_siri_suggestions",
                                          "trim_analytics_submission", "visual_defaults", "reduce_transparency")}
-    note = ("停自动更新、查找我的 Mac、课堂/屏幕使用时间、提示/Game Center、Siri 与建议的后台任务，"
-            "Spotlight 不索引 /Users，不自动提交分析；新用户首次登录减少透明度、静态墙纸（开关见 ports/ipad5.py）")
+    note = ("stop auto-update, Find My Mac, Classroom/Screen Time, hint/Game Center, Siri and the suggested background task, "
+            "Spotlight not indexed /Users, does not auto-submit analysis; reduce transparency on a new user first login, static wallpaper (toggle, see ports/ipad5.py)")
 
     build = staticmethod(build)
 

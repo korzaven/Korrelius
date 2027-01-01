@@ -15,7 +15,7 @@ OLD, NEW = 0x37280108, 0xd503201f               # tbnz w8, #5 → nop
 class SsvLivefs(KernelStep):
     id = "kc.ssv_livefs"
     requires = ("kc.palera1n", "kc.boot_volumes")
-    note = "封存卷找不到根快照时挂 livefs"
+    note = "mount when the sealed volume has no root snapshot livefs"
 
     def edit(self, ctx, ed):
         text = next(s for s in ed.kernel.ksegments(APFS) if s["name"] == "__TEXT_EXEC")

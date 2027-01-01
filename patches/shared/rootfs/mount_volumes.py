@@ -47,19 +47,19 @@ def _put(data, va, words):
 
 def _expect(ok, what):
     if not ok:
-        raise ValueError(f"{what} 与预期不符")
+        raise ValueError(f"{what} does not match expectation")
 
 
 def data_lookup(data, at):
     """mount（14 起）：不按角色查 Data，返回卷表里 /private/var 那条的 fs_spec。"""
     start, missing = at["multiple"], at["multiple"] + 40
-    _expect(data[at["path"] - BASE:][:13] == b"/private/var\0", "/private/var 字符串")
+    _expect(data[at["path"] - BASE:][:13] == b"/private/var\0", "/private/var string")
     message = isa.adr_target(_word(data, start + 12), start + 12)
-    _expect(data[message - BASE:][:28] == b"found multiple data volumes\n", "多个 Data 的分支")
-    _expect(_word(data, missing) == 0xd2800013, "分支后的 mov x19, #0")
+    _expect(data[message - BASE:][:28] == b"found multiple data volumes\n", "multiple Data the branch of")
+    _expect(_word(data, missing) == 0xd2800013, "after the branch mov x19, #0")
     find = [va for va in range(start - 0x80, start, 4)
             if _word(data, va - 4) == 0x52800801 and _word(data, va) >> 26 == 0x25]      # mov w1, #0x40；bl _APFSVolumeRoleFind
-    _expect(len(find) == 1, "按角色查 Data 的调用")
+    _expect(len(find) == 1, "query by role Data the call of")
     _put(data, find[0], [isa.b(find[0], start)])
     _put(data, start, [
         isa.adr(start, at["path"], 0),
@@ -81,11 +81,11 @@ def fstab_parser(data, at):
     skip, load, tail = find - 0x4c, find - 0x10, find + 0xac
     _, _, text, length = struct.unpack_from("<QQQQ", data, key)
     text = (text & 0xffffffff)
-    _expect(length == 16 and data[text:text + 17] == b"vol.fs_ephemeral\0", "vol.fs_ephemeral 键")
-    _expect(_word(data, skip) == isa.cbz(skip, find - 0x28, 26), "vol.fs_ephemeral 的判断")
+    _expect(length == 16 and data[text:text + 17] == b"vol.fs_ephemeral\0", "vol.fs_ephemeral key")
+    _expect(_word(data, skip) == isa.cbz(skip, find - 0x28, 26), "vol.fs_ephemeral the test of")
     _expect(_word(data, load) == 0x794053e1 and _word(data, load + 4) == 0x910083e2 and _word(data, load + 12) == NOP,
-            "按角色查卷的参数")
-    _expect(_word(data, tail) == 0xb9402be8, "查卷后的 Data 判断")
+            "the parameter for querying volume by role")
+    _expect(_word(data, tail) == 0xb9402be8, "after querying the volume Data test")
     data[text:text + 12] = b"vol.fs_spec\0"
     struct.pack_into("<Q", data, key + 24, 11)
     device = isa.adr_target(_word(data, load + 8), load + 8)
@@ -135,7 +135,7 @@ class MountVolumes(SourceOverlay):
     id = "rootfs.mount_volumes"
     feature = "core"
     versions = ("ios13", "ios14", "ios15", "ios16", "ios17")
-    note = "mount 按设备树写明的卷挂载，不看角色"
+    note = "mount mount the volume stated in the devicetree, does not look at the role"
 
     def items_for(self, ctx):
         return [SourceItem(source="patch:mount-volumes", dest=path, op="patch", depends_on_signing=True,

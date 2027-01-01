@@ -18,7 +18,7 @@ def begin(config, step, inputs, env, kin):
     digest = hashlib.sha1(b"".join(hashlib.sha1(Path(f).read_bytes()).digest() for f in (*engine, *inputs))).hexdigest()
     out = pool.DERIVED / "steps" / f"{step}-{digest[:12]}"
     if not (out / "done").exists():
-        print(f"[*] 生成版本差异表 {step} …", flush=True)
+        print(f"[*] generate the version diff table {step} …", flush=True)
     wait = pool.begin(__name__, out, {"REFRACT_PORT": config, "REFRACT_STEP": step, "REFRACT_KIN": "1" if kin else "", **env})
     return lambda: (wait() / "steps.json").read_text()
 

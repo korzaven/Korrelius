@@ -42,11 +42,11 @@ class SerialTap:
             time.sleep(2)
 
     def _follow(self, port, fd):
-        RUNNER.put(f"[*] 串口：{port}\n")
+        RUNNER.put(f"[*] serial: {port}\n")
         try:
             self._read(port, fd)
         except OSError as exc:
-            RUNNER.put(f"[!] 串口断开：{exc}\n")
+            RUNNER.put(f"[!] serial disconnected: {exc}\n")
         finally:
             os.close(fd)
 
@@ -56,9 +56,9 @@ class SerialTap:
             path = log_path(kind)
             raw = open(path, "wb", buffering=0)
         except OSError as exc:
-            RUNNER.put(f"[!] 串口原始记录写不了：{exc}\n")
+            RUNNER.put(f"[!] cannot write the raw serial log: {exc}\n")
             return open(os.devnull, "wb")
-        RUNNER.put(f"[*] 串口记录（{kind}）：{os.path.relpath(path, REPO)}\n")
+        RUNNER.put(f"[*] serial log ({kind}): {os.path.relpath(path, REPO)}\n")
         return raw
 
     def _read(self, port, fd):
@@ -83,7 +83,7 @@ class SerialTap:
                         buf += chunk
                         last = now
                     elif not os.path.exists(port):      # 有的驱动拔线后只回空数据，不报错
-                        raise OSError("设备已拔出")
+                        raise OSError("the device was unplugged")
                 *lines, buf = buf.split(b"\n")
                 if buf and now - last > 1:      # 1 秒没下文的半行（常见于卡死前最后一行）也送出
                     lines.append(buf)

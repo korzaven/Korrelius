@@ -42,7 +42,7 @@ def sites(data):
     found = {4 * i: isa.branch_target(w, 4 * i) for i, w in enumerate(words)
              if w >> 26 == 0x25 and i >= WINDOW and _constant(words[i - WINDOW:i]) == KEY}
     if len(found) != 2 or len(set(found.values())) != 1:
-        raise ValueError(f"iBEC 读显示旋转应恰好两处、同一个函数，找到 {[hex(at) for at in found]}")
+        raise ValueError(f"iBEC reads of display rotation should be exactly two places, the same function, found {[hex(at) for at in found]}")
     return sorted(found)
 
 
@@ -50,7 +50,7 @@ class VideoRotation(Patch):
     id = "ibec.video_rotation"
     layer = "ibec"
     feature = "macos"
-    note = "显示旋转属性固定为横屏（logo 横过来，DT display-rotation 给触摸插件）"
+    note = "display rotation property fixed to landscape (logo turned landscape, DT display-rotation to the touch plugin)"
 
     def apply(self, ctx, art):
         data = bytearray(open(art, "rb").read())

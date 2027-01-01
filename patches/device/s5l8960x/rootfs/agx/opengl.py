@@ -60,7 +60,7 @@ def _slots(cache):
     image = cache.images[f"/{GLES}/libGFXShared.dylib"]
     section = image.sections[("__DATA", "__common")]
     if section["size"] < 24 or section["vm"] % 8:
-        log.die("libGFXShared 的 __common 放不下转接槽")
+        log.die("libGFXShared __common the adapter slot does not fit")
     return image, section["vm"]
 
 
@@ -68,7 +68,7 @@ def cache_edits(cache):
     section = cache.images[FRONT].sections[("__TEXT", "__cstring")]
     strings = cache.read(section["vm"], section["size"])
     if strings.count(ENGINE_NAME) != 1:
-        log.die("OpenGLES 里的引擎路径不是恰好一处")
+        log.die("OpenGLES engine path inside is not exactly one place")
     edits = [(section["vm"] + strings.index(ENGINE_NAME), ENGINE_NAME, NEW_ENGINE_NAME)]
     image, slot = _slots(cache)
     for index, name in enumerate(HOOKS):
@@ -106,7 +106,7 @@ def build(native, out, system, compiler, flags=()):
     service.parent.mkdir(parents=True, exist_ok=True)
     data = (native / SERVICE / "AGXCompilerService").read_bytes()
     if compiler[0] not in data:
-        log.die("AGXCompilerService 里没有编译器路径")
+        log.die("AGXCompilerService has no compiler path inside")
     service.write_bytes(data.replace(*compiler))
     entitlements = out.parent / "AGXCompilerService.plist"
     entitlements.write_bytes(plistlib.dumps({"seatbelt-profiles": ["AGXCompilerService"]}))

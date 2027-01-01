@@ -169,20 +169,20 @@ def main():
         from web import demo
         demo.install()
     devices.init(sys.argv)
-    ap = argparse.ArgumentParser(description="Refract 本地网页界面")
+    ap = argparse.ArgumentParser(description="Refract local web UI")
     ap.add_argument("--port", type=int, default=8756)
     ap.add_argument("--host", default="127.0.0.1",
-                    help="默认 127.0.0.1；Host 头只认回环名和这里给的值（0.0.0.0 / :: 时认 IP 直连），仍需页面 token")
-    ap.add_argument("--device", help="固定操作这台设备；不给就跟着连接的设备走")
-    ap.add_argument("--demo", action="store_true", help="演示数据：不碰设备、串口和本机记录")
+                    help="default 127.0.0.1; Host the Host header only accepts loopback names and the value given here (0.0.0.0 /:: accepts IP direct connection), still needs a page token")
+    ap.add_argument("--device", help="always operate this device; if not given, it follows the connected device")
+    ap.add_argument("--demo", action="store_true", help="demo data: does not touch the device, serial and local logs")
     args = ap.parse_args()
     LISTEN.update(host=args.host, port=args.port)
     if args.host not in LOOPBACK:
-        print(f"⚠ 监听在非回环地址 {args.host}：同一网络里能打开页面的人都能操作设备")
+        print(f"⚠ listening on a non-loopback address {args.host}: anyone on the same network who can open the page can operate the device")
     server = ThreadingHTTPServer((args.host, args.port), Handler)
     host = f"[{args.host}]" if ":" in args.host else args.host
     url = f"http://{host}:{args.port}"
-    print(f"Refract GUI: {url}  (Ctrl-C 退出)")
+    print(f"Refract GUI: {url} (Ctrl-C exit)")
     if not args.demo:
         from web.serial_tap import SerialTap
         SerialTap().start()
@@ -190,4 +190,4 @@ def main():
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        print("\n退出。")
+        print("\nexit. ")

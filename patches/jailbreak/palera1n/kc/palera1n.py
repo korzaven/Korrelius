@@ -27,7 +27,7 @@ CODE_SEGMENTS = ('__PLK_TEXT_EXEC', '__PRELINK_TEXT')
 
 def _differences(a, b):
     if len(a) != len(b):
-        raise ValueError('内核长度不同')
+        raise ValueError('kernel length differs')
     return np.flatnonzero(np.frombuffer(a, np.uint8) != np.frombuffer(b, np.uint8))
 
 
@@ -55,7 +55,7 @@ def free_caves(stock, current):
                 if start + b - address >= 16:
                     caves.append((address, start + b - address))
     if not caves:
-        raise ValueError('没有给 KPF 用的可执行空闲区')
+        raise ValueError('did not give KPF the executable free region used')
     return caves
 
 
@@ -79,7 +79,7 @@ def _merge(stock, current, patched):
     changed = _differences(stock, patched)
     clash = changed[(now[changed] != old[changed]) & (now[changed] != new[changed])]
     if len(clash):
-        raise ValueError(f'KPF 与已有补丁改了同一字节：文件偏移 {int(clash[0]):#x}')
+        raise ValueError(f'KPF changes the same byte as an existing patch: file offset {int(clash[0]):#x}')
     merged = now.copy()
     merged[changed] = new[changed]
     return bytearray(merged.tobytes())
@@ -106,10 +106,10 @@ def _relative_literals(kernel, merged, low, size):
                 call, = struct.unpack_from('<I', merged, base + at + 4)
                 encode = {0xd63f0000 | (word & 31) << 5: isa.bl, 0xd61f0000 | (word & 31) << 5: isa.b}.get(call)
                 if encode is None:
-                    raise ValueError(f'KPF 绝对地址不是用来跳转的：{low + at:#x}')
+                    raise ValueError(f'KPF the absolute address is not used for a jump: {low + at:#x}')
                 struct.pack_into('<II', merged, base + at, isa.NOP, encode(low + at + 4, literals[literal]))
         elif isa.adr_target(word, low + at) in literals and word >> 31 == 0:
-            raise ValueError(f'KPF 绝对地址被 adr 引用：{low + at:#x}')
+            raise ValueError(f'KPF the absolute address was adr reference: {low + at:#x}')
     for address in literals:
         struct.pack_into('<Q', merged, base + address - low, 0)
 
@@ -127,15 +127,15 @@ def build(stock_path, current_path, work, mode, *, ssv):
         stock = Kernel(stock_path)
     layout = [[(s['name'], s['vm'], s['vs'], s['fo'], s['fs'], s['prot']) for s in k.segs] for k in (stock, current)]
     if layout[0] != layout[1]:
-        raise ValueError('原版与当前内核的段布局不同')
+        raise ValueError('the segment layout differs between the original and the current kernel')
     patched, events = _run(stock_path, free_caves(stock, current), work, mode)
     missing = [e['name'] for e in events if e['type'] == 'patch' and e['required'] and not e['found']]
     if missing:
-        raise ValueError(f'KPF 必需补丁没匹配到：{missing}')
+        raise ValueError(f'KPF a required patch was not matched: {missing}')
     policy, = (e for e in events if e['type'] == 'policy')
     cave, = (e for e in events if e['type'] == 'cave')
     if bool(policy['ssv_required']) is not ssv or policy['root_remount_rw_patch'] is not (mode == 'rootful'):
-        raise ValueError(f'KPF 策略与目标不符：{policy}')
+        raise ValueError(f'KPF the policy does not match the target: {policy}')
     low, size = int(str(cave['address']), 0), cave['size']
     merged = _merge(stock.data, current.data, patched)
     _relative_literals(current, merged, low, size)

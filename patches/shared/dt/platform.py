@@ -27,7 +27,7 @@ def configure(root, memory):
 class Platform(DeviceTreeStep):
     id = "dt.platform"
     versions = ("ios14",)              # 之后的系统要的更多，见 system/<系统>/dt/platform.py
-    note = "内存范围、GPIO、DART、NVRAM"
+    note = "memory range, GPIO, DART, NVRAM"
 
     def edit(self, ctx, tree):
         configure(tree, ctx.t["device"]["memory"])

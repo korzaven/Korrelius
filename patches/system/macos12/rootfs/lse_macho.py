@@ -46,7 +46,7 @@ def convert(source):
     from capstone import CS_ARCH_ARM64, CS_MODE_ARM, Cs
     data = bytearray(source)
     if struct.unpack_from("<II", data) != (0xFEEDFACF, 0x100000C):
-        raise ValueError("要 arm64 的薄 Mach-O")
+        raise ValueError("needs arm64 the thin one of Mach-O")
     count, size = struct.unpack_from("<II", data, 16)
     commands, segments, at = [], {}, 32
     for _ in range(count):
@@ -56,9 +56,9 @@ def convert(source):
             segments[bytes(data[at + 8:at + 24]).rstrip(b"\0")] = at
         at += length
     if any(cmd == LC_CODE_SIGNATURE for cmd, _ in commands):
-        raise ValueError("先去掉签名")
+        raise ValueError("strip the signature first")
     if b"__PAGEZERO" in segments:
-        raise ValueError("只管动态库和 bundle")
+        raise ValueError("only handles dynamic libraries and bundle")
     sections, first = [], len(data)
     for seg in segments.values():
         for i in range(struct.unpack_from("<I", data, seg + 64)[0]):
@@ -96,12 +96,12 @@ def convert(source):
         if not plan:
             return bytes(data), ldar, skipped
         if at + 72 > first:
-            raise ValueError("加载命令区放不下新段")
+            raise ValueError("the load-command area cannot fit the new segment")
         length = (length + PAGE - 1) & ~(PAGE - 1)
         link = segments[b"__LINKEDIT"]
         base, _, offset, _ = struct.unpack_from("<4Q", data, link + 24)
         if link != max(segments.values()) or base & (PAGE - 1) or offset & (PAGE - 1):
-            raise ValueError("__LINKEDIT 不是最后一段，或没有按页对齐")
+            raise ValueError("__LINKEDIT not the last segment, or is not page-aligned")
         blob = bytearray(length)
         for site, asm, o in plan:
             blob[o:o + 4 * len(asm.items)] = struct.pack(f"<{len(asm.items)}I", *asm.words(base + o, site + 4))

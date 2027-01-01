@@ -10,7 +10,7 @@ from patches.system.ios16.rootfs.common import personalized_preboot
 class Oscar(oscar.Oscar):
     id = "rootfs.oscar"
     versions = ("ios16",)
-    note = "oscard 与 M7 固件"
+    note = "oscard and M7 firmware"
     firmware = OSCAR
 
     def items_for(self, ctx):

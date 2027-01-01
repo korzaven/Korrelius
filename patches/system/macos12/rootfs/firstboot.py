@@ -92,12 +92,12 @@ SWAP_PLIST = "/mnt6/Library/LaunchDaemons/com.refract.swapfile-prefix.plist"
 SWAP_TARGET = "/System/Volumes/VM/swapfile"
 SWAP_SCRIPT = f"""P={SWAP_TARGET}
 say() {{ /usr/bin/logger -t refract-swap "$*"; echo "$(/bin/date '+%F %T') $*"; }}
-cur=$(/usr/sbin/sysctl -n vm.swapfileprefix 2>/dev/null) || {{ say "内核没有 vm.swapfileprefix，不重试"; exit 0; }}
+cur=$(/usr/sbin/sysctl -n vm.swapfileprefix 2>/dev/null) || {{ say "the kernel lacks vm.swapfileprefix, no retry"; exit 0; }}
 [ "$cur" = "$P" ] && exit 0
 i=0
 until /sbin/mount | /usr/bin/grep -q ' on /System/Volumes/VM '; do
   i=$((i+1))
-  [ $i -ge 60 ] && {{ say "VM 卷 2 分钟内没挂上，稍后由 launchd 重试"; exit 1; }}
+  [ $i -ge 60 ] && {{ say "VM volume 2 did not mount within minutes, later by launchd retry"; exit 1; }}
   /bin/sleep 2
 done
 for f in "$P"*; do

@@ -21,7 +21,7 @@ WORDS = (           # 镜像，原指令，新指令，应有几处
     (FRAMEWORKS + "ClockKitUI.framework/ClockKitUI", 0xd2804568, 0xd2800a28, 1, "BGR10_XR_sRGB→BGRA8Unorm_sRGB"),
     (FRAMEWORKS + "ClockKitUI.framework/ClockKitUI", 0xd2804528, 0xd2800a28, 1, "BGRA10_XR_sRGB→BGRA8Unorm_sRGB"),
     (FRAMEWORKS + "ClockKitUI.framework/ClockKitUI", 0xd2804508, 0xd2800a08, 1, "BGRA10_XR→BGRA8Unorm"),
-    (FRAMEWORKS + "NanoUniverse.framework/NanoUniverse", 0x52804567, 0x52800a27, 5, "管线颜色附件 BGR10_XR_sRGB→BGRA8Unorm_sRGB"),
+    (FRAMEWORKS + "NanoUniverse.framework/NanoUniverse", 0x52804567, 0x52800a27, 5, "the pipeline color attachment BGR10_XR_sRGB→BGRA8Unorm_sRGB"),
 )
 PRIDE = FRAMEWORKS + "PridePoster.framework/PridePoster"
 THREADS, GROUPS = b"dispatchThreads:threadsPerThreadgroup:\0", b"dispatchThreadgroups:threadsPerThreadgroup:\0"
@@ -37,7 +37,7 @@ def _words(index, image, word, count):
     start, text = _section(index, image, "__TEXT", "__text")
     found = [start + 4 * int(i) for i in np.flatnonzero(text == word)]
     if len(found) != count:
-        raise ValueError(f"{image}: {word:#x} 有 {len(found)} 处，应为 {count}")
+        raise ValueError(f"{image}: {word:#x} there are {len(found)} places, should be {count}")
     return found
 
 
@@ -66,7 +66,7 @@ def _selectors(index, *names):
                 for name in names:
                     found[name].update(int(v) for v in refs[np.isin(refs, copies[name])])
     if any(len(v) != 1 for v in found.values()):
-        raise ValueError(f"选择子不唯一：{ {k: [hex(x) for x in v] for k, v in found.items()} }")
+        raise ValueError(f"the selector is not unique: { {k: [hex(x) for x in v] for k, v in found.items()} }")
     return [found[name].pop() for name in names]
 
 
@@ -94,5 +94,5 @@ def cache_edits(index):
                         (pc + 4, word(add), word(isa.add_lo12(groups, rd, reg)))]
                 break
         else:
-            raise ValueError(f"PridePoster {at:#x} 后面没有 dispatchThreads 选择子")
+            raise ValueError(f"PridePoster {at:#x} nothing after dispatchThreads selector")
     return out

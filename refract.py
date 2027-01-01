@@ -79,51 +79,51 @@ def build_parser():
         "rootfs-finalize", "update", "build", "boot", "install", "all", "list", "status"])
     from core.target import devices, names
     p.add_argument("--device", default=None, metavar="DEVICE",
-                   help=f"设备（{' / '.join(devices())}），只有一台时可省略；放在任何位置都行，slots/llb 子命令同样适用")
+                   help=f"device ({' / '.join(devices())}), can be omitted when there is only one; can go in any position, slots/llb applies to the subcommands too")
     p.add_argument("--target", default=None,
-                   help=f"目标 <设备>-<系统>（{' / '.join(names())}）；用 --system 时随版本，否则取设备的第一个系统")
+                   help=f"target <device>-<system> ({' / '.join(names())}); use --system follows the version when, otherwise takes the device first system")
     p.add_argument("--features", default=None,
-                   help="逗号分隔，整体替换清单的 features")
+                   help="comma-separated, wholesale-replace the manifest features")
     p.add_argument("--with", dest="with_features", default=None, metavar="FEATURES",
-                   help="逗号分隔，在清单（或 --features）基础上追加功能")
+                   help="comma-separated, on the manifest (or --features)append features on top of")
     p.add_argument("--without", dest="without_features", default=None, metavar="FEATURES",
-                   help="逗号分隔，从清单（或 --features）里去掉功能")
+                   help="comma-separated, from the manifest (or --features)remove features from")
     p.add_argument("--patches", default=None,
-                   help="逗号分隔的 KC patch ID，覆盖 KC 功能选择；空串选择基础 KC")
+                   help="comma-separated KC patch ID, override KC feature selection; an empty string selects the base KC")
     p.add_argument("--exclude", default=None,
-                   help="逗号分隔的 patch ID，排除指定补丁")
-    p.add_argument("--bootargs", default=None, help="覆盖 boot-args")
+                   help="comma-separated patch ID, exclude the given patches")
+    p.add_argument("--bootargs", default=None, help="override boot-args")
     p.add_argument("--data-protection", choices=["none", "encrypted"], default=None,
-                   help="Data 保护模式（默认使用目标配置）")
+                   help="Data protection mode (uses the target configuration by default)")
     p.add_argument("--jailbreak-mode", choices=["rootless", "rootful"], default=None,
-                   help="iOS15+ palera1n 布局，默认 rootless；rootful 后端未实现的目标拒绝实跑")
-    p.add_argument("--n66-ipsw", default=None, help="目标版本的 iPhone 6s Plus IPSW")
-    p.add_argument("--j96-ipsw", default=None, help="目标版本的 iPad mini 4 IPSW")
+                   help="iOS15+ palera1n layout, default rootless; rootful targets the backend has not implemented refuse to actually run")
+    p.add_argument("--n66-ipsw", default=None, help="the target version iPhone 6s Plus IPSW")
+    p.add_argument("--j96-ipsw", default=None, help="the target version iPad mini 4 IPSW")
     p.add_argument("--system", default=None, metavar="ID",
-                   help="系统编号（如 15-1，slots list 查看）或 new:<版本>（新建，默认覆盖 s1s2 安装）。"
-                        "卷号、卷名、配置取自系统记录，目标随版本，工作目录 build/systems/<编号>；"
-                        "同时给出的 --features/--with/--without/--jailbreak-mode/--data-protection/--bootargs 会记入该系统"
-                        "（另指 --workdir 时只在本次生效）")
+                   help="system number (e.g. 15-1, slots list view)or new:<version> (create, overwrite by default s1s2 install). "
+                        "volume number, volume name, configuration taken from the system record, the target follows the version, working directory build/systems/<number>; "
+                        "given at the same time --features/--with/--without/--jailbreak-mode/--data-protection/--bootargs is recorded into that system"
+                        " (or specify --workdir only takes effect this time when)")
     p.add_argument("--slices", default=None, metavar="SYS/DATA",
-                   help="配合 --system new:<版本> 指定分区号，如 4/5；1/2 = 覆盖 s1s2 安装（占原机 System/Data，原机系统作废，需要 donor 快照）")
+                   help="with --system new:<version> specify the partition number, e.g. 4/5; 1/2 = override s1s2 install (takes the stock System/Data, the stock system is voided, needs donor snapshot)")
     p.add_argument("--name", default=None,
-                   help="配合 --system new:<版本> 指定系统名称（System 卷名，Data 卷为「名称 - Data」），"
-                        "缺省如 iOS 15、macOS 12；已有系统改名用 slots rename")
-    p.add_argument("--workdir", default=None, help="产物工作目录")
-    p.add_argument("--host", default="localhost", help="update：开着的 macOS 的地址（Wi-Fi 上是 <名字>.local；默认 localhost，配合 iproxy 走 USB）")
-    p.add_argument("--port", type=int, default=2222, help="update：SSH 端口，默认 2222")
-    p.add_argument("--yes", action="store_true", help="update：比较完就换上；不加只比较")
-    p.add_argument("--adopt", action="store_true", help="update：没有上次的记录时，确认只能在 ramdisk 里做的步骤和安装时一样")
-    p.add_argument("--rollback", action="store_true", help="update：退回上一次在线更新")
+                   help="with --system new:<version> specify the system name (System volume name, Data volume isname - Data), "
+                        "default e.g. iOS 15, macOS 12; to rename an existing system use slots rename")
+    p.add_argument("--workdir", default=None, help="build output directory")
+    p.add_argument("--host", default="localhost", help="update: the running macOS address of (Wi-Fi on it is <name>.local; default localhost, with iproxy over USB)")
+    p.add_argument("--port", type=int, default=2222, help="update: SSH port, default 2222")
+    p.add_argument("--yes", action="store_true", help="update: swap in after comparing; without it, only compares")
+    p.add_argument("--adopt", action="store_true", help="update: when there is no previous record, confirm the steps that can only be done in ramdisk the in-ramdisk steps are the same as at install")
+    p.add_argument("--rollback", action="store_true", help="update: roll back the last online update")
     p.add_argument("--keep-data", action="store_true",
-                   help="保留 Data：重装或升降级时只换 System，写不进旧 Data 就在动手前停下")
+                   help="kept Data: on reinstall or up/downgrade, only replaces System, cannot write the old Data stops before acting")
     p.add_argument("--llb", choices=("dfu", "restore"), default=None,
-                   help="all：装完、启动前设置开机方式：dfu=开机默认进 DFU（仅 agent 调试用，唤醒会掉 DFU），restore=写回原版 LLB（正常开机进 iOS 12）")
+                   help="all: after install, sets the boot mode before starting: dfu=boot defaults into DFU (only agent for debugging, waking drops DFU), restore=write back the original LLB (normal boot into iOS 12)")
     p.add_argument("--allow-experimental", action="store_true",
-                   help="允许构建、安装 ports 里标为 experimental 的目标（从未构建或上机验证过）")
-    p.add_argument("--no-identity-check", action="store_true", help="boot 时不校验设备身份")
+                   help="allow building, install ports marked as experimental targets (never built or validated on a device)")
+    p.add_argument("--no-identity-check", action="store_true", help="boot does not verify device identity when")
     p.add_argument("--safe-mode", action="store_true",
-                   help="越狱安全模式：本次开机不跑 rc.d、不加载越狱 LaunchDaemons（boot-args 加 refract_safe=1，不记入系统）")
+                   help="jailbreak safe mode: does not run on this boot rc.d, does not load the jailbreak LaunchDaemons (boot-args add refract_safe=1, not recorded into the system)")
     return p
 
 
@@ -158,27 +158,27 @@ def resolve_system(args):
     if spec.startswith("new:"):
         version = spec[4:]
         if version not in slots.VERSION_TARGETS:
-            log.die(f"版本 {version} 不可安装（可选 {', '.join(slots.VERSION_TARGETS)}）")
+            log.die(f"version {version} not installable (optional {', '.join(slots.VERSION_TARGETS)})")
         if args.slices:
             try:
                 system, data = (int(x.lstrip("s")) for x in args.slices.split("/"))
             except ValueError:
-                log.die("--slices 格式应为 4/5")
+                log.die("--slices format should be 4/5")
         else:
             try:
                 system, data = slots.default_slices(state, version)
             except slots.SlotError as exc:
                 log.die(str(exc))
             if slots.is_overwrite_pair(system, data):
-                log.log("默认覆盖 s1s2 安装（System s1 + Data s2，原机系统作废）；要装到空闲分区用 --slices")
+                log.log("overwrite by default s1s2 install (System s1 + Data s2, the stock system is voided); to install to free partitions use --slices")
         config = slots.default_config(version)
     else:
         if spec not in state["systems"]:
-            log.die(f"没有系统 {spec}（refract.py slots list 查看）")
+            log.die(f"no system {spec} (refract.py slots list view)")
         if args.slices:
-            log.die("--slices 只用于 new:<版本>；已有系统的分区在 slots 里改")
+            log.die("--slices only for new:<version>; the partitions of an existing system are changed in slots change in")
         if args.name:
-            log.die("--name 只用于 new:<版本>；已有系统改名用 refract.py slots rename <编号> <名称>")
+            log.die("--name only for new:<version>; to rename an existing system use refract.py slots rename <number> <name>")
         config = dict(state["systems"][spec]["config"])
         version = state["systems"][spec]["version"]
     features = config["features"]
@@ -203,8 +203,8 @@ def resolve_system(args):
                     return new
                 slots.mutate(state_path(), create)
                 if holder["id"] != sid:
-                    log.die(f"编号 {sid} 已被占用，请重试")
-                log.log(f"新建系统 {sid}「{preview['systems'][sid]['names']['system']}」：System s{system} · Data s{data}")
+                    log.die(f"number {sid} already taken, please retry")
+                log.log(f"create a new system {sid}{preview['systems'][sid]['names']['system']}: System s{system} Data s{data}")
         else:
             sid = spec
             changed = config != state["systems"][sid]["config"]
@@ -214,7 +214,7 @@ def resolve_system(args):
                 # 另指 --workdir 的试验性构建只在本次生效，不改系统记录
                 if changed and args.workdir is None:
                     slots.mutate(state_path(), lambda st: slots.set_config(st, sid, config))
-                    log.log(f"{sid} 的配置已更新")
+                    log.log(f"{sid} config has been updated")
     except slots.SlotError as exc:
         log.die(str(exc))
     return sid, preview["systems"][sid], preview, commit
@@ -236,7 +236,7 @@ def system_binding(sid, record, state, stage):
         native = state.get("content", {}).get(s1, slots.purpose(slots.NATIVE, "Sys")) == slots.purpose(slots.NATIVE, "Sys")
         if not ready:
             if not native:
-                log.die("需要 donor 快照：s1 上已不是原机系统，设备端来源只能从快照读取，而快照没有了（刷机后重新抓）")
+                log.die("needs donor snapshot: s1 is no longer the stock system, the device-side source can only be read from the snapshot, and the snapshot is gone (re-capture after flashing)")
             auto = True
         for index in (record["system"], record["data"]):
             try:
@@ -254,12 +254,12 @@ def make_flow(args):
         sid, record, state, commit = resolve_system(args)
         expected = slots.VERSION_TARGETS[record["version"]]
         if args.target and args.target != expected:
-            log.die(f"系统 {sid} 是 iOS {record['version']}，对应目标 {expected}，不是 {args.target}")
+            log.die(f"system {sid} is iOS {record['version']}, the matching target {expected}, is not {args.target}")
         args.target = expected
         if workdir is None:
             workdir = os.path.join(REPO, "build", "systems", sid)
     elif args.stage in SYSTEM_STAGES:
-        log.die(f"{args.stage} 作用于某个系统：用 --system 指定编号（slots list 查看），或 --system new:<版本> 新建")
+        log.die(f"{args.stage} acts on a particular system: use --system specify the number (slots list view), or --system new:<version> create")
     if args.target is None:
         args.target = next(iter(slots.VERSION_TARGETS.values()))
     ctx = Context(args.target, workdir=workdir)
@@ -286,11 +286,11 @@ def make_flow(args):
         ctx.t["features"] = list(config["features"])
         overrides = target.apply_settings(ctx.t, config.get("settings"))
         if overrides:
-            log.log("系统记录里的开关覆盖（slots set --setting）："
-                    + "，".join(f"{k}={v}" for k, v in sorted(overrides.items())))
+            log.log("toggle overrides in the system record (slots set --setting): "
+                    + ", ".join(f"{k}={v}" for k, v in sorted(overrides.items())))
         if record.get("settings_pending_rootfs") and args.stage in ("build", "boot"):
-            log.warn(f"{sid} 的开关改过，但还没重跑 patch-rootfs：设备上的文件还是旧开关的，启动包却按新开关构建"
-                     f"（TrustCache 可能不收设备上还在的程序）。先 patch-rootfs --system {sid}，再 build / boot")
+            log.warn(f"{sid} toggles were changed, but has not yet re-run patch-rootfs: the files on the device are still the old toggles, but the boot bundle was built with the new toggles"
+                     f" (TrustCache may not pick up programs still on the device). first patch-rootfs --system {sid}, then build / boot")
         args.jailbreak_mode = config.get("jailbreak_mode")
         args.data_protection = config["data_protection"]
         args.bootargs = config.get("bootargs") or None
@@ -303,16 +303,16 @@ def make_flow(args):
         except target.BootArgsError as exc:
             log.die(str(exc))
         if dropped:
-            log.warn(f"自定义 boot-args 里有重复的键，只保留最后一次，已去掉：{' '.join(dropped)}")
+            log.warn(f"custom boot-args has duplicate keys, keeps only the last, removed: {' '.join(dropped)}")
         if added:
-            log.log(f"自定义 boot-args 缺必需项，已补上：{' '.join(added)}")
+            log.log(f"custom boot-args missing required items, added: {' '.join(added)}")
         for want, have in overridden:
-            log.warn(f"自定义 boot-args 用 {have} 覆盖了必需项 {want}，按用户的值启动")
+            log.warn(f"custom boot-args use {have} overrode a required item {want}, boots with the user values")
     if args.safe_mode:
         ctx.t["bootargs"] += " refract_safe=1"
     if args.data_protection:
         if args.data_protection not in ctx.t.get("data_protection_modes", ("none", "encrypted")):
-            log.die(f"{ctx.t['name']} 使用 encrypted Data")
+            log.die(f"{ctx.t['name']} uses encrypted Data")
         ctx.t["data_protection"] = args.data_protection
     if args.n66_ipsw:
         ctx.set_ipsw_input("n66", args.n66_ipsw)
@@ -372,7 +372,7 @@ def main(argv=None):
     ctx, selection, flow = make_flow(args)
 
     if args.stage == "list":
-        log.log(f"目标 {ctx.t['name']}  features={ctx.t.get('features')}")
+        log.log(f"target {ctx.t['name']}  features={ctx.t.get('features')}")
         from core.jailbreak_mode import palera1n_enabled, selected_mode
         if palera1n_enabled(ctx.t) and selected_mode(ctx.t):
             log.log(f"palera1n jailbreak mode={selected_mode(ctx.t)}")
@@ -414,7 +414,7 @@ def main(argv=None):
 def _update(args, ctx, selection):
     from core import online
     if ctx.t["version"] != "macos12":
-        log.die("在线更新只支持 macOS")
+        log.die("online update only supports macOS")
     if args.rollback:
         online.rollback(ctx, selection, args.host, args.port)
     else:
@@ -442,7 +442,7 @@ def _record_partial_all(ctx, done):
         if "install" in done:
             _backup_after(0)            # 设备已经写完，只是后面的构建或启动没成
     except Exception as exc:
-        log.warn(f"记录已完成的阶段失败：{exc}")
+        log.warn(f"recording the completed stage failed: {exc}")
 
 
 def record_stage(ctx, stage):
@@ -455,9 +455,9 @@ def record_stage(ctx, stage):
         # rootfs 必须完整写完过（完成标记）才记已装；已记为已装的（早于标记功能装的）只补跑补丁时保持
         if rootfs_complete(ctx) or slots.load_state(state_path())["systems"][sid]["installed"]:
             slots.mutate(state_path(), lambda st: slots.clear_settings_pending(slots.record_installed(st, sid), sid))
-            log.log(f"{sid} 已记为已装")
+            log.log(f"{sid} now marked installed")
         else:
-            log.warn(f"{sid} 的 rootfs 没有完整写完（缺完成标记）：不记为已装，先重跑 rootfs 或 install")
+            log.warn(f"{sid} rootfs was not fully written (missing the completion marker): not marked installed, re-run first rootfs or install")
     boot_json = ctx.wk("boot.json")
     if stage in ("build", "boot", "all") and os.path.isfile(boot_json):
         with open(boot_json, encoding="utf-8") as stream:

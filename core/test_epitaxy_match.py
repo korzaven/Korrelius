@@ -57,7 +57,7 @@ class CarryTest(unittest.TestCase):
         old, a = image(0xfffffff007000000, [UNIQUE, body])
         new, b = image(0xfffffff005000000, [UNIQUE, body[:1] + [0xaa0203e8] + body[1:]])          # 前面多了一条指令
         carry = Carrier(old, new, {a[1]: b[1]}, {})
-        self.assertEqual(carry(a[1] + 0x20)[:2], (b[1] + 0x24, "原样"))
+        self.assertEqual(carry(a[1] + 0x20)[:2], (b[1] + 0x24, "as-is"))
         self.assertIsNone(carry(a[0]).address)
 
 

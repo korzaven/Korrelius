@@ -25,7 +25,7 @@ def _run(binary, inp, args, tmp):
 
 class ToolPatcherParity(unittest.TestCase):
     @unittest.skipUnless(K64_BIN.exists() and KERNEL13.is_file(),
-                         "需要 Kernel64Patcher 与 iOS 13 内核缓存")
+                         "needs Kernel64Patcher and iOS 13 kernelcache")
     def test_kernel64patcher_b13_n(self):
         import tempfile
         with tempfile.TemporaryDirectory() as d:
@@ -34,7 +34,7 @@ class ToolPatcherParity(unittest.TestCase):
         self.assertEqual(mine, gold)
 
     @unittest.skipUnless(KAIROS_BIN.exists() and IBEC.is_file(),
-                         "需要 kairos 与解密 iBEC")
+                         "needs kairos and decrypt iBEC")
     def test_kairos_rootdev(self):
         import tempfile
         data = IBEC.read_bytes()
@@ -42,7 +42,7 @@ class ToolPatcherParity(unittest.TestCase):
             with tempfile.TemporaryDirectory() as d:
                 gold = _run(KAIROS_BIN, IBEC, ["-d", str(part)], Path(d))
             self.assertEqual(ibootpatch.set_rootdev(data, part), gold,
-                             f"-d {part} 不一致")
+                             f"-d {part} mismatch")
 
 
 if __name__ == "__main__":

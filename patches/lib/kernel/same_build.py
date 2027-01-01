@@ -42,7 +42,7 @@ class Locator:
             t = same.get(s["name"])
             if s["name"] in ("__TEXT_EXEC", "__DATA_CONST", "__DATA") and (
                     t is None or t["vm"] != s["vm"] or a.data[s["fo"]:s["fo"] + s["fs"]] != b.data[t["fo"]:t["fo"] + t["fs"]]):
-                raise ValueError(f"两个内核的 {s['name']} 不同：不是同一次编译，地址不能换算")
+                raise ValueError(f"of the two kernels {s['name']} differs: not the same compilation, the address cannot be converted")
         old, new = _layout(a), _layout(b)
         self.spans = sorted((lo, lo + size, bundle, new[bundle][1].get(name) if bundle in new and new[bundle][0] == uuid else None, size)
                             for bundle, (uuid, segments) in old.items() for name, (lo, size) in segments.items())
@@ -55,10 +55,10 @@ class Locator:
             return va
         i = bisect.bisect_right(self.lows, va) - 1
         if i < 0 or va >= self.spans[i][1]:
-            raise ValueError(f"{va:#x} 不在参照内核的任何一段里")
+            raise ValueError(f"{va:#x} not in any segment of the reference kernel")
         lo, _, bundle, there, size = self.spans[i]
         if there is None or there[1] != size:
-            raise ValueError(f"{va:#x} 在 {bundle} 里，目标内核没有同一份：要在 moved 表里写明")
+            raise ValueError(f"{va:#x} in {bundle} in, the target kernel has no identical copy: must, in moved stated in the table")
         return va - lo + there[0]
 
     def translate(self, value):

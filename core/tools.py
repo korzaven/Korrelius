@@ -17,7 +17,7 @@ def run(cmd, data=None, check=True, capture=True, timeout=None, env=None):
     r = subprocess.run(cmd, input=data, capture_output=capture, timeout=timeout, env=env)
     if check and r.returncode != 0:
         err = (r.stderr or b"").decode(errors="replace") if capture else ""
-        log.die(f"命令失败({r.returncode}): {' '.join(map(str, cmd))}\n{err}")
+        log.die(f"command failed({r.returncode}): {' '.join(map(str, cmd))}\n{err}")
     return r
 
 
@@ -66,7 +66,7 @@ class Tools:
         Path(compressed).write_bytes(packed)
         self.img4_sign_replace(reference, out, "rkrn", packed + img4.watchtower(original))
         if img4.extract(Path(out).read_bytes()) != data:
-            log.die("KC 打包后解出与输入不一致")
+            log.die("KC unpacking after repacking differs from the input")
 
     def _ticket(self):
         return Path(self.ctx.im4m()).read_bytes()
@@ -75,7 +75,7 @@ class Tools:
     def iboot_patch(self, inp, out, bootargs):
         from .target import BootArgsError, check_bootargs_length
         try:
-            check_bootargs_length(bootargs, what="最终写进 iBEC 的 boot-args")
+            check_bootargs_length(bootargs, what="finally written into iBEC boot-args")
         except BootArgsError as exc:
             log.die(str(exc))
         run([self._t("iBoot64Patcher"), inp, out, "-b", bootargs, "-n"])

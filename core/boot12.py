@@ -49,7 +49,7 @@ def _members(archive, model):
 
 def build(ctx):
     w, t = ctx.wk, Tools(ctx)
-    log.log(f"构建 iOS 12 启动组件 → {ctx.work}")
+    log.log(f"build iOS 12 boot components → {ctx.work}")
     t.img4_sign(PmuHibFlag().apply(ctx, ctx.donor("ibss_src")), w("boot_iBSS.img4"), "ibss")
     t.iboot_patch(ctx.donor("ibec_dec"), w("iBEC.patched"), BOOTARGS)
     t.kairos(w("iBEC.patched"), w("iBEC.kairos"), ROOT_PART)

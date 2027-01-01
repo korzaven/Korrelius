@@ -79,8 +79,8 @@ def build(tree, name, out):
         code = process.wait()
         running.discard(process)
     if code:
-        return False, f"  建不出来（{out.name}）：\n    " + "\n    ".join(log.read_text(errors="replace").splitlines()[-15:])
-    return True, f"  {out.name} 建好，{time.time() - start:.0f} 秒"
+        return False, f" cannot be built ({out.name}): \n " + "\n    ".join(log.read_text(errors="replace").splitlines()[-15:])
+    return True, f"  {out.name} built, {time.time() - start:.0f} s"
 
 
 def stop(pool):
@@ -121,7 +121,7 @@ def namer(path):
                 i = bisect.bisect_right(starts, va) - 1
                 near = f"  {names[i][1]}+{va - starts[i]:#x}" if i >= 0 and va - starts[i] < 0x400 else ""
                 return f"{s['name']} {va:#x}{near}"
-        return f"偏移 {offset:#x}"
+        return f"offset {offset:#x}"
     return name
 
 
@@ -129,31 +129,31 @@ def compare(old, new):
     same = True
     for part in PARTS:
         if not all((d / f"{part}.raw").exists() for d in (old, new)):
-            print(f"  {part:5} 没比：还没有这台设备解密好的 iBoot")
+            print(f"  {part:5} not compared: there is no iBoot decrypted for this device yet iBoot")
             continue
         a, b = ((d / f"{part}.raw").read_bytes() for d in (old, new))
         if a == b:
-            print(f"  {part:5} 相同")
+            print(f"  {part:5} identical")
             continue
         same = False
         found = ranges(a, b)
-        size = f"，大小 {len(a)} → {len(b)}" if len(a) != len(b) else ""
-        print(f"  {part:5} 不同：{len(found)} 段，共 {sum(e - s for s, e in found)} 字节{size}")
-        name = namer(new / "KC.raw") if part == "KC" else lambda offset: f"偏移 {offset:#x}"
+        size = f", size {len(a)} → {len(b)}" if len(a) != len(b) else ""
+        print(f"  {part:5} differs: {len(found)} segments, total {sum(e - s for s, e in found)} bytes{size}")
+        name = namer(new / "KC.raw") if part == "KC" else lambda offset: f"offset {offset:#x}"
         for start, end in found[:SHOW]:
-            print(f"        {name(start)}  {end - start} 字节")
+            print(f"        {name(start)}  {end - start} bytes")
         if len(found) > SHOW:
-            print(f"        …还有 {len(found) - SHOW} 段")
+            print(f" …and {len(found) - SHOW} segments")
     return same
 
 
 def main(argv):
     from core import slots
     p = argparse.ArgumentParser(prog="refract.py compare", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("old", nargs="?", default="origin/master", help="提交、分支或标签，默认 origin/master")
-    p.add_argument("new", nargs="?", help="不写就是当前工作目录")
-    p.add_argument("--target", action="append", metavar="<设备>-<系统>", help="可以写多次；不写就是当前设备的全部系统")
-    p.add_argument("--keep", metavar="目录", help="产物和构建日志留在这里")
+    p.add_argument("old", nargs="?", default="origin/master", help="commit, branch or tag, default origin/master")
+    p.add_argument("new", nargs="?", help="leave empty for the current working directory")
+    p.add_argument("--target", action="append", metavar="<device>-<system>", help="can be given multiple times; leave empty for all systems on the current device")
+    p.add_argument("--keep", metavar="directory", help="build artifacts and logs are kept here")
     args = p.parse_args(argv)
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))      # 被停掉时也走 finally 清理
     base = Path(args.keep).resolve() if args.keep else Path(tempfile.mkdtemp(prefix="refract-compare-"))

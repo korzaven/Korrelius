@@ -86,7 +86,7 @@ def _tail(data, layout):
     end = text['vm'] + text['filesize']
     position = text['file'] + begin - text['vm']
     if any(data[position:text['file'] + text['filesize']]):
-        raise ValueError(f'__TEXT 段尾 {begin:#x}–{end:#x} 不是全零')
+        raise ValueError(f'__TEXT segment end {begin:#x}–{end:#x} not all zero')
     return begin, end
 
 
@@ -206,7 +206,7 @@ def localize(data):
                     target = page + ((w >> 10) & 4095)
                     if low <= target < high:
                         if sites.setdefault(at, target) != target:
-                            raise ValueError(f'{text["vm"] + 4 * at:#x}: 两条路径取的不是同一个选择子')
+                            raise ValueError(f'{text["vm"] + 4 * at:#x}: the two paths take different selectors')
                 elif w & 0xffe0ffe0 == 0xaa0003e0 and (w >> 16) & 31 == register and w & 31 != register:
                     pending.append((at + 1, w & 31))
                 if w & 0xfc000000 == 0x14000000:
@@ -231,6 +231,6 @@ def localize(data):
     for at, target in sites.items():
         address, slot = text['vm'] + 4 * at, refs.get(target)
         if slot is None:
-            raise ValueError(f'{address:#x}: 选择子 {target:#x} 没有 selref')
+            raise ValueError(f'{address:#x}: selector {target:#x} no selref')
         struct.pack_into('<I', data, start + 4 * at, isa.ldr_literal(address, slot, words[at] & 31))
     return data, [hex(text['vm'] + 4 * at) for at in sorted(sites)]

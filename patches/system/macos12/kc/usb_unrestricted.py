@@ -8,7 +8,7 @@ OLD, NEW = 0x2A0103E2, 0x52800002          # mov w2, w1 → mov w2, #0
 class UsbUnrestricted(KernelStep):
     id = "kc.usb_unrestricted"
     feature = "macos"
-    note = "关 USB 限制模式（macOS 没有 ACM 来解除），主机经 usbmux 连得上"
+    note = "off USB restricted mode (macOS no ACM to release), the host via usbmux can connect"
 
     def edit(self, ctx, ed):
         site = _sites.load(ctx, "USB_UNRESTRICTED")

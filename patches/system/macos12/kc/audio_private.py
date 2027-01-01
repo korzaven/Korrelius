@@ -15,13 +15,13 @@ PRIVATE = b"<key>is private</key><true/>"
 class AudioPrivate(KernelStep):
     id = "kc.audio_private"
     feature = "macos"
-    note = "音频附属通路（Voice / Bluetooth Voice）在 macOS 设备列表里隐藏"
+    note = "the audio auxiliary path (Voice / Bluetooth Voice)in macOS hidden in the device list"
 
     def edit(self, ctx, ed):
         xml = ed.kernel.xml
         for key in PERSONALITIES:
             if xml.count(key) != 1:
-                raise ValueError(f"{key.decode()} 结构变化")
+                raise ValueError(f"{key.decode()} struct changed")
             at = xml.index(key) + len(key)
             xml = xml[:at] + PRIVATE + xml[at:]
         ed.set_prelink_info(xml)

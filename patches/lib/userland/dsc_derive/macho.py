@@ -74,7 +74,7 @@ def order_linkedit(data):
             area += data[at:at + length]
         at += length
     if commands.keys() & {0x22, 0x80000033, 0x80000034}:
-        raise ValueError("只处理 LC_DYLD_INFO_ONLY 格式的库")
+        raise ValueError("only handle LC_DYLD_INFO_ONLY a library of the format")
     vmsize, start = struct.unpack_from("<QQ", area, link + 32)
     tail = bytearray()
     for kind, field, unit in _LINKEDIT:

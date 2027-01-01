@@ -36,7 +36,7 @@ def _order(cls):
                 remaining.remove(i)
                 break
         else:
-            raise ValueError("类继承成环")
+            raise ValueError("class inheritance forms a cycle")
     return [cls[i] for i in new], placed
 
 
@@ -50,9 +50,9 @@ def derive(bundle, k12=None, k13=None):
         base = c["base"]
         base = {"of": placed[base["of"]]} if "of" in base else {"external": base.get("name"), "meta": base.get("meta")}
         if not c["vtable"]:
-            unresolved.append(f"{c['name']} 没有类虚表（抽象类，按无虚表处理）")
+            unresolved.append(f"{c['name']} no class vtable (abstract class, handled as having no vtable)")
         if not c["meta_vtable"]:
-            unresolved.append(f"{c['name']} 找不到元类虚表")
+            unresolved.append(f"{c['name']} cannot find the metaclass vtable")
         out_classes.append(dict(name=c["name"], size=c["size"], vtable=c["vtable"], slots=c["slots"], base=base,
                                 meta=dict(vtable=c["meta_vtable"], slots=c["meta_slots"], **meta_base), meta_object=c["meta"],
                                 init=c["init"]))

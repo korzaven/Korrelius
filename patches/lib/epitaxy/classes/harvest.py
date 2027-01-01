@@ -108,13 +108,13 @@ def main(argv):
     k12, k13 = K12(), K13()
     sequences = collect(k12, k13)
     known = seeds(k12, k13, sequences)
-    print(f"共有 kext {len(sequences)} 个，指纹种子 {len(known)} 个", flush=True)
+    print(f"total kext {len(sequences)}, fingerprint seed {len(known)} ", flush=True)
     pairs, sources, votes = align(sequences, known, k12, k13)
     out = Path(argv[0]) if argv else OUT
     out.parent.mkdir(parents=True, exist_ok=True)
     rows = sorted(pairs.items())
     out.write_text(json.dumps({hex(a): [hex(b), sources[a], round(sim, 2)] for (a, b), sim in zip(rows, similarities(k12, k13, rows))}, indent=0))
-    print(f"对应 {len(pairs)} 个（fp {sum(1 for s in sources.values() if s == 'fp')}），写到 {out}")
+    print(f"map to {len(pairs)} (fp {sum(1 for s in sources.values() if s == 'fp')}), write to {out}")
 
 
 def _referenced(image, bundles):
@@ -144,6 +144,6 @@ def match(k12, k13, known, matched=None):
     table = {hex(a): {"to": hex(matched.pairs[a]), "name": names.get(matched.pairs[a], ""), "source": "match", "evidence": matched.evidence(a),
                       "owner": matched.old.owner(a), **({} if a in called else {"pointer": True})}
              for a in wanted if a in matched.pairs and (a in called or matched.old.body(a).size >= 3)      # 经指针用到的空桩彼此一样，分不清是哪个
-             and (matched.evidence(a).startswith(("字符串", "夹住")) or matched.score(a, matched.pairs[a]) >= 0.5)}      # 字符串唯一相同、位置夹死本身就够硬
+             and (matched.evidence(a).startswith(("string", "clamp")) or matched.score(a, matched.pairs[a]) >= 0.5)}      # 字符串唯一相同、位置夹死本身就够硬
     MATCH.write_text(json.dumps(table, indent=0, ensure_ascii=False))
-    print(f"全内核匹配：要找 {len(wanted)} 个外部函数，给出 {len(table)} 个，写到 {MATCH}")
+    print(f"whole-kernel match: need to find {len(wanted)} external functions, give {len(table)}, write to {MATCH}")

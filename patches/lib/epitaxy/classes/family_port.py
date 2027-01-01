@@ -26,7 +26,7 @@ class Later:
             return self.path
         self.path = sys.stdin.readline().strip()
         if not self.path:
-            sys.exit('没有收到底座内核的路径')
+            sys.exit('did not receive the dock kernel path')
         show.base(self.path, self.strip)
         return self.path
 
@@ -55,7 +55,7 @@ def port(args):
     strip = superseded(specs)                                           # 与合成成员重名的新内核原版（A8 的同类驱动）：剥掉，换成 A7 的
     version, _ = show.label(PORT.K13_PATH)
     for bundle, names in sorted(strip.items()):
-        print(f'剥离 {version} 原版 {bundle}（{len(names)} 个同名类）')
+        print(f'strip {version} original {bundle} ({len(names)} same-name classes)')
     show.plan((bundle for bundle, _ in specs), strip)
     if isinstance(args.input, Later):
         args.input.strip = tuple(strip)
@@ -64,7 +64,7 @@ def port(args):
     builder = FamilyBuilder(specs, args.out, rename_bundles=renames, input_path=args.input, strip=sorted(strip))
     builder.typing = typing
     if skipped:
-        sys.exit('以下家族没能合成：\n  ' + '\n  '.join(f'{k}: {v[:300]}' for k, v in sorted(skipped.items())))
+        sys.exit('the following families could not be synthesized: \n ' + '\n  '.join(f'{k}: {v[:300]}' for k, v in sorted(skipped.items())))
     out = builder.build()
     if digest:
         prepare.finish(builder.typed, digest)
@@ -78,11 +78,11 @@ def port(args):
     audit['verify_problems'] = problems
     (args.out / 'audit.json').write_text(json.dumps(audit, indent=2, ensure_ascii=False) + '\n')
     for name, why in skipped.items():
-        print(f'跳过 {name}: {why[:200]}')
+        print(f'skip {name}: {why[:200]}')
     if problems:
-        print('校验问题：', *problems[:20], sep='\n  ')
+        print('verification issue: ', *problems[:20], sep='\n  ')
         sys.exit(1)
-    print(f'A7 kext {len(specs)} 个已合成：{out}')
+    print(f'A7 kext {len(specs)} synthesized: {out}')
 
 
 if __name__ == '__main__':

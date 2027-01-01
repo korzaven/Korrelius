@@ -16,7 +16,7 @@ OLD, NEW = 0x913442F7, 0x9135BAF7          # → add x23, x23, #0xd6e（"Interna
 class NandInternalIcon(KernelStep):
     id = "kc.nand_internal_icon"
     feature = "macos"
-    note = "板载 NAND 的磁盘图标用内置盘（没有 Protocol Characteristics 时按 Internal）"
+    note = "onboard NAND the disk icon uses the built-in drive (no Protocol Characteristics when, by Internal)"
 
     def edit(self, ctx, ed):
         ed.write(_sites.at(ctx, SITE), OLD, NEW)

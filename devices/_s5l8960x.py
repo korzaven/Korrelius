@@ -66,7 +66,7 @@ def ipad(board, *, name, product, product_id, cl_platform, touch, amp, baseband=
         ),
 
         # 2026-12-27 J85 实机：设成默认进 DFU 后，原来能用的 ramdisk 启动链也起不来，没法再写回原版 LLB。原因未确认，A7 机型都禁用
-        "llb_dfu_blocked": "改完后 iBEC 起不来，ramdisk 也进不去，无法写回原版 LLB",
+        "llb_dfu_blocked": "after the change iBEC does not come up, ramdisk also cannot get in, cannot write back the original LLB",
 
         "ramdisk": {"version": "12.5.8", "password": "alpine", "port": 2223},
     }

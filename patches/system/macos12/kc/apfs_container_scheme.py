@@ -24,7 +24,7 @@ def _hint(value):
 def _block(xml, key):
     tag = b"<key>" + key + b"</key><dict>"
     if xml.count(tag) != 1:
-        raise ValueError(f"{key.decode()} personality 结构变化")
+        raise ValueError(f"{key.decode()} personality struct changed")
     start = xml.index(tag)
     end = xml.index(b"</array>", start) + len(b"</array>")
     return start, end
@@ -34,12 +34,12 @@ def configure(xml):
     start, end = _block(xml, b"AppleAPFSContainer")
     region = xml[start:end]
     if region.count(CLASS) != 1 or region.count(_hint(PARTITION)) != 1:
-        raise ValueError("AppleAPFSContainer personality 内容变化")
+        raise ValueError("AppleAPFSContainer personality content changed")
     xml = xml[:start] + region.replace(_hint(PARTITION), _hint(SYNTHESIZED)) + xml[end:]
     start, end = _block(xml, b"AppleAPFSRecovery")
     region = xml[start:end]
     if region.count(CLASS) != 1 or region.count(_hint(RECOVERY)) != 1:
-        raise ValueError("AppleAPFSRecovery personality 内容变化")
+        raise ValueError("AppleAPFSRecovery personality content changed")
     region = (region.replace(b"<key>AppleAPFSRecovery</key>", b"<key>AppleAPFSContainerScheme</key>")
               .replace(CLASS, b"<key>IOClass</key><string>AppleAPFSContainerScheme</string>")
               .replace(_hint(RECOVERY), _hint(PARTITION) + _hint(RECOVERY)))
@@ -49,7 +49,7 @@ def configure(xml):
 class ApfsContainerScheme(KernelStep):
     id = "kc.apfs_container_scheme"
     feature = "macos"
-    note = "APFS 容器用 macOS 层级（Scheme 合成整盘，卷名 diskXsN），diskutil/磁盘工具按 macOS 认盘"
+    note = "APFS the container uses macOS level (Scheme synthesize the whole disk, volume name diskXsN), diskutil/Disk Utility by macOS recognize the disk"
 
     def edit(self, ctx, ed):
         ed.set_prelink_info(configure(ed.kernel.xml))

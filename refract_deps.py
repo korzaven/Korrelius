@@ -126,12 +126,12 @@ def install(runner=None):
     library = staging / "capstone" / "lib" / native_library(signature_now["system"])
     if not library.is_file():
         raise RuntimeError(
-            f"pip 未安装 {library.name}；请确认在 {signature_now['system']} / "
-            f"{signature_now['machine']} 上用当前 Python 重新安装依赖"
+            f"pip not installed {library.name}; please confirm on {signature_now['system']} / "
+            f"{signature_now['machine']} using the current Python reinstall dependencies"
         )
     ok, output = probe(path=staging)
     if not ok:
-        raise RuntimeError(f"Capstone 依赖校验失败：{output}")
+        raise RuntimeError(f"Capstone dependency check failed: {output}")
     if PYDEPS.exists():
         PYDEPS.rename(previous)
     staging.rename(PYDEPS)
@@ -154,4 +154,4 @@ def prepend_sys_path():
 
 
 if __name__ == "__main__":
-    print(ensure_installed() or "依赖已就绪，无需重装")
+    print(ensure_installed() or "dependencies ready, no reinstall needed")

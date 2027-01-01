@@ -177,7 +177,7 @@ class DeleteTests(unittest.TestCase):
         with mock.patch.object(slots_device, "Apfs", return_value=fake_apfs):
             slots_device.delete_slice(None, rd, 5)
         self.assertEqual(rd.deleted, [5])
-        self.assertEqual(rd.mounts, {}, "删除前应先卸载所有挂载点")
+        self.assertEqual(rd.mounts, {}, "unmount all mount points before deleting")
 
     def test_delete_failure_raises_and_does_not_claim_success(self):
         class Refuse(FakeRamdisk):

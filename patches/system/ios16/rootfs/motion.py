@@ -84,7 +84,7 @@ def patch_locationd(source, edits=LOCATIOND_EDITS, section=0xDC0, slot=FACTORY_S
     name, segment, addr, size, fileoff = struct.unpack_from("<16s16sQQI", data, section)
     if (name.rstrip(b"\0"), segment.rstrip(b"\0"), addr + size, fileoff) != (
             b"__bss", b"__DATA", slot, 0):
-        raise ValueError("locationd __bss 布局不匹配")
+        raise ValueError("locationd __bss layout does not match")
     struct.pack_into("<Q", data, section + 40, size + 8)
     macho_patch.add_library(data, LIBRARY)
     return data
@@ -93,7 +93,7 @@ def patch_locationd(source, edits=LOCATIOND_EDITS, section=0xDC0, slot=FACTORY_S
 class Motion(SourceOverlay):
     id = "rootfs.motion"
     feature = "core"
-    note = "locationd、CoreLocation、CoreMotion 认本机，补回 M8 的 CLOscar"
+    note = "locationd, CoreLocation, CoreMotion recognize this device, patch back M8 CLOscar"
     defines = ()                # oscar_cl.c 的编译开关
     items = (SourceItem(source="patch:library", dest=LIBRARY, op="copy", depends_on_signing=True, mode=0o755, uid=0, gid=0),
              SourceItem(source="patch:locationd", dest=LOCATIOND, op="patch", depends_on_signing=True, mode=0o755, uid=0, gid=0))

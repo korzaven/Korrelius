@@ -38,7 +38,7 @@ def install(source, version, output_dir):
         words = struct.unpack("<9I", kc.k.read(_K + entry, 36))
         calls = [isa.branch_target(w, _K + entry + 4 * i) for i, w in enumerate(words) if w >> 26 == 0x25]
         if not any(w & 0xfffffc00 == 0xf940b400 for w in words) or calls[:1] != [_K + target]:       # ldr x?, [x?, #0x168]
-            raise ValueError(f"{_K + entry:#x}: 不是预期的统计入口")
+            raise ValueError(f"{_K + entry:#x}: not the expected stats entry")
     tables = [b"".join(struct.pack("<3H", *row) for row in table) + bytes(6) for _, _, table in reports]
     size = 4 * len(CONVERT) + 20 * len(reports) + sum(map(len, tables))
     at = _alloc(kc, size, 16, HOSTS_BY_KIND["code"], _claims(kc))[0]

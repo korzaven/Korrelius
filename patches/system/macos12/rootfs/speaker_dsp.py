@@ -77,14 +77,14 @@ def database(data, protect=False):
     general = [k for k in speaker if " - General - " in k]
     stereo = [k for k in general if "2Ch" in k]
     if len(stereo) != 1:
-        raise ValueError(f"{DATABASE}：双声道 General 配置应有一份，实际 {stereo}")
+        raise ValueError(f"{DATABASE}: stereo General there should be one config, actual {stereo}")
     for key in general:
         if key != stereo[0]:
             del speaker[key]
     entry = speaker[stereo[0]]
     kept = [p for p in entry["DSPDeviceProperties"] if p["Selector"] != "hwch"]
     if len(kept) != len(entry["DSPDeviceProperties"]) - 1:
-        raise ValueError(f"{DATABASE}：{stereo[0]} 里没有 hwch 条件")
+        raise ValueError(f"{DATABASE}: {stereo[0]} has no hwch condition")
     entry["DSPDeviceProperties"] = kept
     if protect:
         _protect_modes(speaker, entry)
@@ -102,7 +102,7 @@ def _protect_modes(speaker, general):
             items = output["Hardware"]
             graphs = [i for i in items if i["Type"] == "DSPGraph"]
             if [i["Path"] for i in graphs] != [_relative(GRAPH)] or graphs[0]["Substitutions"].get("numChansOut") != "2":
-                raise ValueError(f"{DATABASE}：{name} 用的 DSP 图不认识：{[i['Path'] for i in graphs]}")
+                raise ValueError(f"{DATABASE}: {name} used DSP the image is unrecognized: {[i['Path'] for i in graphs]}")
             if not any(i["Path"] == _relative(PROPERTIES) for i in items):
                 items.append({"Path": _relative(PROPERTIES), "Type": "PropertyStrip"})
 
@@ -115,7 +115,7 @@ def config(data, protect=False):
     data = plistlib.loads(data)
     parameters = data["DSP Devices"][SPEAKER]["Parameters"]
     if "OutputVolumeInitial" not in parameters:
-        raise ValueError(f"{CONFIG}：没有 OutputVolumeInitial")
+        raise ValueError(f"{CONFIG}: no OutputVolumeInitial")
     parameters["OutputVolumeInitial"] = INITIAL_VOLUME
     return plistlib.dumps(data)
 
@@ -124,7 +124,7 @@ def graph(data, protect=False):
     text = data.decode()
     for line in MONO_BOXES + MONO_WIRES:
         if text.count(line) != 1:
-            raise ValueError(f"{GRAPH}：应有一行 {line.strip()!r}")
+            raise ValueError(f"{GRAPH}: there should be one line {line.strip()!r}")
         text = text.replace(line, "" if line != MONO_WIRES[-1] else PROTECTION_LINES if protect else STEREO_WIRE)
     if protect:
         text += PROTECTION_PARAMETERS
@@ -136,7 +136,7 @@ def strip(data, protect=False):
     data = plistlib.loads(data)
     presets = [e["aupreset"] for s in data["strips"] for e in s["effects"] if e.get("displayname") == "NBandEQ"]
     if len(presets) != 1:
-        raise ValueError(f"{STRIP}：NBandEQ 应有一个，实际 {len(presets)}")
+        raise ValueError(f"{STRIP}: NBandEQ there should be one, actual {len(presets)}")
     blob = bytearray(presets[0]["data"])
     wanted = {number: (old, new) for number, old, new in (EQ_GLOBAL_GAIN, EQ_BAND0_FREQ)}
     for i in range(struct.unpack_from(">I", blob, 8)[0]):
@@ -144,10 +144,10 @@ def strip(data, protect=False):
         if number in wanted:
             old, new = wanted.pop(number)
             if value != old:
-                raise ValueError(f"{STRIP}：参数 {number} 是 {value}，预期 {old}")
+                raise ValueError(f"{STRIP}: parameter {number} is {value}, expected {old}")
             struct.pack_into(">f", blob, 16 + 8 * i, new)
     if wanted:
-        raise ValueError(f"{STRIP}：缺参数 {sorted(wanted)}")
+        raise ValueError(f"{STRIP}: missing parameter {sorted(wanted)}")
     presets[0]["data"] = bytes(blob)
     return plistlib.dumps(data)
 
@@ -164,7 +164,7 @@ def parameters(data, device, where=""):
     """本机型的插件参数：必须和核对过的那份一字不差，原样使用。"""
     actual = hashlib.sha256(data).hexdigest()
     if actual != device["speaker_params"][1]:
-        raise ValueError(f"{where}：sha256 是 {actual}，与 15.8.8（19H422）的不符")
+        raise ValueError(f"{where}: sha256 is {actual}, and 15.8.8 (19H422)do not match")
     return data
 
 
@@ -209,7 +209,7 @@ class SpeakerDsp(Patch):
     feature = "macos"
     requires = ("rootfs.userland",)
     settings = {"speaker_protection": True}
-    note = "扬声器调音（MacAudio.driver 的 Generic 配置）：立体声直通、200 Hz 高通、初始音量 -20 dB；speaker_protection 开时接上扬声器保护插件（spp3，开环）；kc.audio_controls 靠它出声"
+    note = "speaker tuning (MacAudio.driver Generic config): stereo passthrough, 200 Hz Qualcomm, initial volume -20 dB; speaker_protection attach the speaker-protection plugin at open (spp3, open loop); kc.audio_controls rely on it for sound"
 
     checkpoint_version = "stereo-hp200-spp3-v1"      # 改了调音就换一个值，已装的系统上 patch-rootfs 才会重写
 

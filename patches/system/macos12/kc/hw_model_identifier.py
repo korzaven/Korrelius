@@ -12,7 +12,7 @@ OLD, NEW = 2, 1                            # HW_MODEL → HW_MACHINE
 class HwModelIdentifier(KernelStep):
     id = "kc.hw_model_identifier"
     feature = "macos"
-    note = "hw.model 返回型号标识符（Apple ID 设备列表按它显示机型）"
+    note = "hw.model return the model identifier (Apple ID the device list shows the model by it)"
 
     def edit(self, ctx, ed):
         oid_arg2 = _sites.load(ctx, "HW_MODEL_IDENTIFIER")

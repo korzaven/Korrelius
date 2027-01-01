@@ -23,7 +23,7 @@ class KcHsicReady(Patch):
     layer = "kc"
     feature = "baseband"
     after = ("kc.native_drivers",)
-    note = "DEVICE_READY 之前不拉高 HOST_READY（Mav7 HSIC）"
+    note = "DEVICE_READY not raised before HOST_READY (Mav7 HSIC)"
     fields = None               # 各系统填：(setProperties 调用的虚表槽, DEVICE_READY 的当前值（中断处理时更新）)
     own_port = False            # 端口驱动是 12.5.8 搬来的，中断处理函数的写法不同，不核对
 
@@ -37,7 +37,7 @@ class KcHsicReady(Patch):
         if (data.count(stop) != 1 or not self.own_port and data.count(ready) != 1
                 or data[at + START:at + START + 16] != struct.pack("<4I", *load, MOV1)
                 or struct.unpack_from("<I", data, at + DONE)[0] != RET0):
-            raise ValueError("AppleUSBHSICPort 与预期不符")
+            raise ValueError("AppleUSBHSICPort does not match expectation")
         # Stop 分支把 mov w1,#0 提到最前，Start 分支就能借用它后面的三条，腾出位置放判断
         struct.pack_into("<4I", data, at, MOV0, *load)
         start = at + START

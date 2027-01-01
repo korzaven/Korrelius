@@ -52,7 +52,7 @@ def amfi(source, output_dir):
     data, (site, target, slots) = bytearray(k.data), AMFI[int(VERSION)]
     word = lambda a: struct.unpack("<I", k.read(a, 4))[0]
     if word(site) != isa.cbz(site, target, 8, x=False, nonzero=True):
-        raise ValueError(f"{site:#x}: 不是跳到 {target:#x} 的 cbnz")
+        raise ValueError(f"{site:#x}: not a jump to {target:#x} cbnz")
     ret = next(a for a in range(target, target + 0x1000, 4) if word(a) == 0xd65f03c0)
     at = k.offset(site, 4)
     data[at:at + 4] = struct.pack("<I", isa.b(site, target))
@@ -75,7 +75,7 @@ def interface_name(source, output_dir):
     kc, site = KC(source), NAMED[int(VERSION)]
     set_property = (0xf9400268, 0xf9406908, None, None, 0x910043e2, 0xaa1303e0, 0xd63f0100)      # ldr x8,[x19]; ldr x8,[x8,#0xd0]; adrp/add x1; add x2,sp,#0x10; mov x0,x19; blr x8
     if any(x is not None and struct.unpack("<I", kc.k.read(site - 28 + 4 * i, 4))[0] != x for i, x in enumerate((*set_property, set_property[0]))):
-        raise ValueError(f"{site:#x}: 前面不是写 BSD Name")
+        raise ValueError(f"{site:#x}: before it is not a write BSD Name")
     claims, texts = _claims(kc), {}
     for s in (b"IOInterfaceName", b"IO80211Interface", b"IO80211InterfaceRole", b"Infrastructure"):
         texts[s] = _alloc(kc, len(s) + 2, 8, ("__PRELINK_DATA",), claims)[0]
@@ -87,7 +87,7 @@ def interface_name(source, output_dir):
     code += words(*set_property[:2]) + isa.address(at + len(code) + 8, texts[b"IO80211InterfaceRole"], 1) + isa.address(at + len(code) + 16, texts[b"Infrastructure"], 2) + words(*set_property[5:])
     code += words(set_property[0], isa.b(at + len(code) + 4, site + 4))
     if len(code) != SIZE:
-        raise ValueError(f"补属性的代码长 {len(code)}")
+        raise ValueError(f"the property-patch code length {len(code)}")
     data = bytearray(kc.k.data)
     for a, raw in ((at, code), (site, words(isa.b(site, at))), *((a, s + b"\0\xff") for s, a in texts.items())):
         o = kc.k.offset(a, len(raw))
@@ -110,7 +110,7 @@ def heap_delete(source, output_dir):
     page = lambda a, r: isa.ldr_literal(a, shift, r) & ~(1 << 30)                       # ldr wN
     if kc.k.read(site, 4) != struct.pack("<I", isa.bl(site, typed)) or kc.k.read(typed + 0x38, 4) != struct.pack("<I", page(typed + 0x38, 10)) or \
             kc.k.read(site - 0x2c, 4) != struct.pack("<I", 0xaa0203f3) or kc.k.read(site + 0x10, 4) != struct.pack("<I", isa.bl(site + 0x10, free)):       # mov x19,x2（大小）
-        raise ValueError("带类型的 delete 和预期不同")
+        raise ValueError("the typed one delete differs from expectation")
     at = _alloc(kc, 84, 16, HOSTS_BY_KIND["code"], _claims(kc))[0]
     code = [*struct.unpack("<2I", isa.address(at, shift, 8)), 0xb9400108, 0x9ac82829,    # ldr w8,[x8]; asr x9,x1,x8
             *struct.unpack("<2I", isa.address(at + 16, pages, 10)), 0xf940014a, 0x8b29514a,          # ldr x10,[x10]; add x10,x10,w9,uxtw #4
@@ -138,7 +138,7 @@ def typed_delete(source, output_dir):
     typed, plain = symbols["_OSObject_typed_operator_delete"], symbols["__ZN8OSObjectdlEPvm"]
     first = struct.unpack("<I", kc.k.read(typed, 4))[0]
     if first != 0xa9bc5ff8 or kc.k.read(zone_of + 12, 8) != struct.pack("<2I", 0xa9402929, 0x9100200b):       # stp x24,x23,[sp,#-0x40]!；ldp x9,x10,[x9]; add x11,x0,#8
-        raise ValueError("带类型的 delete 或查内存区的函数和预期不同")
+        raise ValueError("the typed one delete or the memory-region lookup function differs from expectations")
     at = _alloc(kc, 88, 16, HOSTS_BY_KIND["code"], _claims(kc))[0]
     code = [isa.cbz(at, at + 80, 1),                                                    # 空指针：照原样
             0xa9bd7bfd, 0x910003fd, 0xa90107e0, 0xa9027fe2,                              # stp x29,x30,[sp,#-0x30]!; mov x29,sp; stp x0,x1,[sp,#0x10]; stp x2,xzr,[sp,#0x20]
@@ -174,7 +174,7 @@ def legacy_interface(source, output_dir):
     empty = ((0x52800000, 0xd65f03c0), (0xd65f03c0,), (0xd2800000, 0xd65f03c0))
     if any(kc.k.read(a, 4 * len(w)) != struct.pack(f"<{len(w)}I", *w) for a, w in zip(stubs, empty)) or \
             any(kc.k.read(a, 4) != struct.pack("<I", 0xa9bd57f6) for a in (attach, detach)):                    # stp x22,x21,[sp,#-0x30]!
-        raise ValueError("IO80211Controller 的三个空函数或它们的上一级和预期不同")
+        raise ValueError("IO80211Controller three empty functions, or their parent, differ from what was expected")
     at = _alloc(kc, 240, 16, HOSTS_BY_KIND["code"], _claims(kc))[0]
     enter, leave = (0xa9be4ff4, 0xa9017bfd, 0x910043fd), (0xa9417bfd, 0xa8c24ff4, 0xd65f03c0)                    # stp x20,x19,[sp,#-0x20]!; stp x29,x30,[sp,#0x10]; add x29,sp,#0x10
     words = [*enter, 0xaa0003f3, 0xaa0103f4, isa.bl(at + 20, attach), 0x34000160,                               # mov x19,x0; mov x20,x1; 上一级; cbz w0 结束
@@ -193,7 +193,7 @@ def legacy_interface(source, output_dir):
         struct.pack_into(f"<{len(code)}I", data, kc.k.offset(a, 4 * len(code)), *code)
     for a, (old, new) in PACKETS.get(int(VERSION), {}).items():
         if kc.k.read(a, 4) != struct.pack("<I", old):
-            raise ValueError(f"{a:#x} 不是原指令")
+            raise ValueError(f"{a:#x} not the original instruction")
         struct.pack_into("<I", data, kc.k.offset(a, 4), new)
     out = output_dir / "kernel.legacy.raw"
     out.write_bytes(data)
@@ -209,7 +209,7 @@ def base(source, output_dir, expand=True):
     while keep := {d for d in drop if any(d in i.get("OSBundleLibraries", {}) for b, i in kexts.items() if b not in drop)} - FORCED:
         drop -= keep                                        # 还有别人依赖的不剥
     while True:
-        strip.select = lambda *_, **__: dict.fromkeys(drop, "J72 用不到")
+        strip.select = lambda *_, **__: dict.fromkeys(drop, "J72 not used")
         try:
             stripped = strip.build(source, output_dir / "strip")["output_kernel"]
             return grow(stripped, output_dir) if expand else stripped

@@ -44,7 +44,7 @@ def install_endpoints(ed, layout, work):
         text = next(s for s in ed.kernel.ksegments("com.apple.driver.AppleSEPKeyStore") if s["name"] == "__TEXT_EXEC")
         base = (text["vm"] + text["fs"] + 15) & ~15
         if any(base < hi and lo < base + len(code) for lo, hi, _ in ed.kernel.claims()):
-            raise ValueError("SKS 初始化代码超出 AKS 执行段后的空闲区")
+            raise ValueError("SKS initialization code exceeds AKS the free region after the executable segment")
     else:
         base = allocate_prelink(ed.kernel, len(code))
     for name, target in layout.calls.items():

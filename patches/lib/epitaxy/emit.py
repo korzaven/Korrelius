@@ -57,7 +57,7 @@ def check_unaccounted(donor, pieces, accounted):
         for offset in range(0, len(raw) - 7, 4):
             value = struct.unpack_from('<Q', raw, offset)[0]
             if 0xfffffff000000000 <= value < 0xfffffff010000000 and p['old'] + offset not in accounted:
-                raise ValueError(f'施主有未登记的绝对地址指针 {p["old"] + offset:#x} -> {value:#x}')
+                raise ValueError(f'the donor has an unregistered absolute-address pointer {p["old"] + offset:#x} -> {value:#x}')
 
 
 def store_pieces(target, data, buffers, pieces):
@@ -67,7 +67,7 @@ def store_pieces(target, data, buffers, pieces):
         start = p['old'] - base[p['name']]
         raw = buffers[p['name']][start:start + size]
         if len(raw) != size:
-            raise ValueError(f'{p["name"]}: 缓冲区 {len(raw):#x} 与分配的 {size:#x} 不符')
+            raise ValueError(f'{p["name"]}: buffer {len(raw):#x} with the allocated {size:#x} does not match')
         at = target.offset(p['new'], size)
         data[at:at + size] = raw
 
@@ -92,7 +92,7 @@ def empty_segment(raw):
     """没有内容可搬的段（__LINKEDIT 或本来就是空段）：地址和大小清零。有内容却没给落点的段是漏搬，报错。"""
     name = raw[8:24].rstrip(b'\0').decode()
     if name != '__LINKEDIT' and struct.unpack_from('<Q', raw, 32)[0]:
-        raise ValueError(f'施主段 {name} 有内容却没有搬')
+        raise ValueError(f'donor segment {name} has content but was not moved')
     return raw[:24] + bytes(32) + raw[56:]
 
 
@@ -115,7 +115,7 @@ def rewrite_header(donor, target, bundle, text, pieces, remap, special=None):
         out.append(bytes(raw))
     encoded = b''.join(out)
     if len(encoded) != struct.unpack_from('<I', text, 20)[0]:
-        raise ValueError(f'{bundle}: 加载命令总长变了，会盖住后面的字符串')
+        raise ValueError(f'{bundle}: total load-command length changed, would cover the following string')
     text[32:32 + len(encoded)] = encoded
 
 
@@ -126,7 +126,7 @@ def slot_table(kernel, slots):
     base = next(s['vm'] for s in kernel.segs if s['name'] == '__PRELINK_TEXT')
     slots = np.asarray(slots, np.uint64)
     if len(slots) and not base <= int(slots.min()) <= int(slots.max()) < base + (1 << 32):
-        raise ValueError('KASLR 槽超出 __PRELINK_TEXT 起的 32 位范围')
+        raise ValueError('KASLR the slot exceeds __PRELINK_TEXT the raised one 32 bit range')
     return struct.pack('<I', len(slots)) + (slots - np.uint64(base)).astype('<u4').tobytes()
 
 
@@ -149,7 +149,7 @@ def store_plist(kernel, data, xml):
     """写回 __PRELINK_INFO，余下补零。返回 (plist 长度, 段容量)。"""
     info = next(s for s in kernel.segs if s['name'] == '__PRELINK_INFO')
     if len(xml) > info['fs']:
-        raise ValueError(f'prelink plist {len(xml):#x} 超出 __PRELINK_INFO {info["fs"]:#x}')
+        raise ValueError(f'prelink plist {len(xml):#x} exceeds __PRELINK_INFO {info["fs"]:#x}')
     data[info['fo']:info['fo'] + info['fs']] = xml.ljust(info['fs'], b'\0')
     return len(xml), info['fs']
 
@@ -174,7 +174,7 @@ def _array_bounds(xml):
         depth += -1 if m.group(1) else 1
         if depth == 0:
             return start, start + m.start()
-    raise ValueError('_PrelinkInfoDictionary 数组没有闭合')
+    raise ValueError('_PrelinkInfoDictionary the array is not closed')
 
 
 def insert_entries(xml, blob, append=False):

@@ -78,7 +78,7 @@ def _updater_edits(cache):
     with tempfile.TemporaryDirectory() as work:
         code, symbols = assemble(Path(__file__).with_name("baseband_eur4.S"), Path(work) / "eur4.o", defines)
     if len(code) > HOST_SIZE:
-        raise ValueError("baseband_eur4.S 超出可用空间")
+        raise ValueError("baseband_eur4.S exceeds the available space")
     hooks = [(offset, old, isa.b(offset, HOST + symbols[name])) for offset, old, name in HOOKS]
     hooks.append((*BOOT_CALL, isa.bl(BOOT_CALL[0], HOST + symbols["boot"])))
     return [*_words(base, (*UPDATER_EDITS, *hooks)), (base + HOST, cache.read(base + HOST, len(code)), bytes(code))]

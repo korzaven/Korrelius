@@ -19,7 +19,7 @@ def _read(data, at=0):
         start += size & 0x7f
         size = int.from_bytes(data[at + 2:start], "big")
     if start + size > len(data):
-        raise ValueError("DER 数据不完整")
+        raise ValueError("DER incomplete data")
     return data[at], start, start + size
 
 
@@ -33,7 +33,7 @@ def _children(data):
     """SEQUENCE 里各项的原始字节。"""
     tag, at, end = _read(data)
     if tag != SEQUENCE:
-        raise ValueError("不是 IMG4 / IM4P")
+        raise ValueError("is not IMG4 / IM4P")
     items = []
     while at < end:
         after = _read(data, at)[2]
@@ -53,7 +53,7 @@ def im4p(data):
     if _body(items[0]) == b"IMG4":
         return items[1]
     if _body(items[0]) != b"IM4P":
-        raise ValueError("不是 IMG4 / IM4P")
+        raise ValueError("is not IMG4 / IM4P")
     return data[:_read(data)[2]]
 
 
@@ -66,7 +66,7 @@ def ticket(data):
     """IMG4 里的 IM4M。"""
     item = next((item for item in _children(data)[2:] if item[0] == TICKET), None)
     if item is None:
-        raise ValueError("IMG4 里没有 IM4M")
+        raise ValueError("IMG4 has no IM4M")
     return _body(item)
 
 
@@ -83,13 +83,13 @@ def extract(data):
     if scheme:
         method, size = (int.from_bytes(_body(item), "big") for item in _children(scheme))
         if method != 1:
-            raise ValueError(f"不认识的压缩方式 {method}")
+            raise ValueError(f"unrecognized compression method {method}")
         return lz.lzfse_decompress(raw, size)
     if raw[:8] == b"complzss":
         check, size, packed = struct.unpack_from(">3I", raw, 8)
         out = lz.lzss_decompress(raw[KERNEL_HEADER:KERNEL_HEADER + packed], size)
         if zlib.adler32(out) != check:
-            raise ValueError("complzss 校验和不符")
+            raise ValueError("complzss checksum mismatch")
         return out
     return raw
 
@@ -139,5 +139,5 @@ def watchtower(data):
     否则 iBoot 停在 validate kernelcache。"""
     raw = payload(data)
     if raw[:8] != b"complzss":
-        raise ValueError("原版内核不是 complzss")
+        raise ValueError("the original kernel is not complzss")
     return raw[KERNEL_HEADER + struct.unpack_from(">I", raw, 16)[0]:]

@@ -11,7 +11,7 @@ OLD, NEW = 0x2A090100, 0x52800000          # orr w0, w8, w9（出错或无授权
 class AmfiMapJit(KernelStep):
     id = "kc.amfi_map_jit"
     feature = "macos"
-    note = "MAP_JIT 不要求 dynamic-codesigning（macOS 程序的 JavaScriptCore 才有 JIT）"
+    note = "MAP_JIT does not require dynamic-codesigning (macOS of the program JavaScriptCore only then has JIT)"
 
     def edit(self, ctx, ed):
         site = _sites.load(ctx, "AMFI_MAP_JIT")

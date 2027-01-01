@@ -34,7 +34,7 @@ NATIVE_VALUES = (
 def compose(native, base):
     """base 表为底，套上 NATIVE_VALUES；返回新表。"""
     if native["Version4"]["PListDevice"]["MemoryCapacity"] != "1024":
-        raise ValueError("原机 jetsam 表不是 1 GB 机型")
+        raise ValueError("stock jetsam the table is not 1 GB model")
     out = copy.deepcopy(base)
     for path in NATIVE_VALUES:
         src, dst = native["Version4"], out["Version4"]
@@ -51,7 +51,7 @@ class Jetsam(Patch):
     versions = ("ios13", "ios14", "ios15", "ios16")
     requires = ("rootfs.model_files",)
     after = ("rootfs.model_files",)
-    note = "本机 jetsam 表以同版本原厂机型的为底"
+    note = "local jetsam the table is based on the same-version factory model"
 
     def apply(self, ctx, art=None):
         base = PLIST.format(ctx.t.get("jetsam_base", ctx.t["userland"].upper()))

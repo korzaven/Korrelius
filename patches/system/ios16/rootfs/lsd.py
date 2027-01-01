@@ -23,7 +23,7 @@ ENTITLEMENT = {"com.apple.security.iokit-user-client-class": ["AppleMobileFileIn
 class Lsd(SourceOverlay):
     id = "rootfs.lsd"
     feature = "core"
-    note = "lsd 声明 AMFI user client（扩展点缓存可读，壁纸扩展可用）"
+    note = "lsd declaration AMFI user client (the extension-point cache is readable, the wallpaper extension is available)"
     items = (SourceItem(source="patch:lsd", dest=LSD, op="patch", depends_on_signing=True, mode=0o755, uid=0, gid=0),)
 
     def patch(self, ctx, name, item):

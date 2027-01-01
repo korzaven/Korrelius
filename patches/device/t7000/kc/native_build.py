@@ -54,7 +54,7 @@ def uart_fifo(kernel):
     words, data = np.frombuffer(kernel.read(code["vm"], code["fs"] // 4 * 4), "<u4"), bytearray(kernel.data)
     hits = [i for i in range(len(words) - 10) if all(words[i + k] == old for k, old, _ in UART_FIFO)]
     if len(hits) != 1:
-        raise ValueError(f"串口 FIFO 选择不唯一：{hits}")
+        raise ValueError(f"serial FIFO the selection is not unique: {hits}")
     for k, _, new in UART_FIFO:
         struct.pack_into("<I", data, kernel.offset(code["vm"] + 4 * (hits[0] + k)), new)
     return data
@@ -92,4 +92,4 @@ def _trim_code(path, bundle):
             path.write_bytes(data)
             return
         at += size
-    raise ValueError(f"{bundle}: 没有 __TEXT_EXEC")
+    raise ValueError(f"{bundle}: no __TEXT_EXEC")

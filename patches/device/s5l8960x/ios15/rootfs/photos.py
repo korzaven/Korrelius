@@ -14,7 +14,7 @@ from core.overlay import SourceOverlay
 
 class Photos(SourceOverlay):
     id = "rootfs.photos"
-    note = "照片 App 不把 ASTC 缩略图直接传给显卡（A7 不支持，缩小网格会闪退）"
+    note = "Photos App does not ASTC thumbnail passed directly to the GPU (A7 does not support, shrinking the grid crashes)"
 
     def cache_edits(self, ctx, cache):
         # -[PXGridKitSettings disableLowResThumbnails]：ldrb w0, [x0, x8] → mov w0, #1

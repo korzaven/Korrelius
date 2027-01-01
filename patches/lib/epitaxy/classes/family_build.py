@@ -297,7 +297,7 @@ class FamilyBuilder:
             lo, hi = min(items[i][0] for i in idxs), max(items[i][1] for i in idxs)
             kinds = {items[i][2] for i in idxs}
             if any(items[i][2] == "s" and spec["strings"][items[i][0]].rstrip(b"\0").decode("latin1") in spec.get("rename", {}) for i in idxs):
-                raise ValueError(f"{m.bundle}: 被改名的类名字符串与别的对象共用同一条 adrp，无法分开改名")
+                raise ValueError(f"{m.bundle}: the renamed class-name string shares, with another object, one adrp, cannot be renamed separately")
             (datas if "d" in kinds else blobs).append((lo, hi))
             aligned.add((lo, hi))
         return strings, sorted(blobs), sorted(datas), aligned
@@ -439,14 +439,14 @@ class FamilyBuilder:
             return []
         missed = {(at, i) for at, t in wanted.items() for i in t} - {(at, i) for at, row in out for i in range(len(row)) if row[i] != self.rebase(dict(tables)[at][i])}
         if any(own(c["_own"][wanted[at][i]]) for at, i in missed):
-            raise ValueError(f"{c['name']}: 登记的接口方法没接上 {sorted(missed)}")
+            raise ValueError(f"{c['name']}: the registered interface method is not hooked up {sorted(missed)}")
         return out
 
     def _extra(self, m, size):
         at = m.va["__TEXT_EXEC"] + m.extra_off + m.extra_used
         m.extra_used += (size + 3) & ~3
         if m.extra_used > EXTRA:
-            raise ValueError(f"{m.bundle}: 附加代码放不下")
+            raise ValueError(f"{m.bundle}: the appended code does not fit")
         return at
 
     def _fill_interfaces(self, m, c, heads, relocated):
@@ -460,7 +460,7 @@ class FamilyBuilder:
             reg = words[i] & 31
             site = next((j for j in range(i + 2, min(i + 7, len(words))) if words[j] & 0xfffffc1f == 0xf9000000 | reg), None)      # str x<reg>, [对象]
             if site is None:
-                raise ValueError(f"{a:#x}: {c['name']} 的虚表地址没有填进对象")
+                raise ValueError(f"{a:#x}: {c['name']} the vtable address was not filled into the object")
             this, exec_va = words[site] >> 5 & 31, m.va["__TEXT_EXEC"]
             here = self._extra(m, 4 * (2 + 3 * len(heads)))
             out = [words[site]]
@@ -471,14 +471,14 @@ class FamilyBuilder:
             struct.pack_into("<I", relocated, 4 * site, isa.b(exec_va + 4 * site, here))
             done += 1
         if not done:
-            raise ValueError(f"{c['name']}: 没找到填虚表的构造函数")
+            raise ValueError(f"{c['name']}: no constructor found to fill the vtable")
 
     def family_class(self, vtable12):
         for m in self.members:
             for c in m.spec["classes"]:
                 if c["vtable"] == vtable12 and "_n13" in c:
                     return c
-        raise ValueError(f"家族里找不到虚表 {vtable12:#x} 的类（成员顺序要基类在前）")
+        raise ValueError(f"no vtable found in the family {vtable12:#x} the class of (member order must put the base class first)")
 
     def allocate(self):
         k13 = self.k13
@@ -684,12 +684,12 @@ class FamilyBuilder:
         missed = {t + 48 * i for t, (_, n) in PORT.METHOD_TABLES.items() for i in range(n)} | set(PORT.DATA_EDITS)
         missed -= self.table_rows
         if missed and any(m.bundle == "com.apple.AGXG3" for m in self.members):      # 目前登记的都在 AGXG3 里
-            raise ValueError("METHOD_TABLES/DATA_EDITS 登记了但没搬到：" + " ".join(hex(a) for a in sorted(missed)))
+            raise ValueError("METHOD_TABLES/DATA_EDITS registered but not moved: " + " ".join(hex(a) for a in sorted(missed)))
         if getattr(self, "open_items", None):
-            raise ValueError("漏改账本还有没定论的访问，逐个查清后按 ledger.py 开头的写法登记：\n  " + "\n  ".join(self.open_items))
+            raise ValueError("the missed-changes ledger still has undecided accesses, after checking one by one, per ledger.py register by the leading form: \n " + "\n  ".join(self.open_items))
         if self.unresolved:
-            lines = [f"{a:#x} ×{n} 于 {sorted(self.where.get(a, []))}" for a, n in sorted(self.unresolved.items())]
-            raise Unresolved(f"{len(lines)} 个旧内核地址没有对应：\n  " + "\n  ".join(lines))
+            lines = [f"{a:#x} ×{n} at {sorted(self.where.get(a, []))}" for a, n in sorted(self.unresolved.items())]
+            raise Unresolved(f"{len(lines)} the old kernel address has no match: \n " + "\n  ".join(lines))
         return self.finish(image)
 
     def _analyze_ahead(self, image):
@@ -725,15 +725,15 @@ class FamilyBuilder:
                 if sm is None:
                     continue
                 if sm[2] != c["_n13"]:
-                    bad.append(f"{c['name']}: 改写侧 13 槽数 {sm[2]} ≠ 构建侧 {c['_n13']}")
+                    bad.append(f"{c['name']}: the rewrite side 13 slot count {sm[2]} ≠ the build side {c['_n13']}")
                     continue
                 full = full_map(len(c["_own"]), c["_base12_n"], c["_map"], c["_base13_n"])
                 for i, j in full.items():
                     if i in sm[0] and sm[0][i][0] != j:
-                        bad.append(f"{c['name']}: 12 槽 {i} 改写侧→{sm[0][i][0]}，构建侧→{j}")
+                        bad.append(f"{c['name']}: 12 slot {i} the rewrite side→{sm[0][i][0]}, the build side→{j}")
                         break
         if bad:
-            raise ValueError("改写侧与虚表重建的槽映射不一致：\n  " + "\n  ".join(bad[:40]) + (f"\n  …共 {len(bad)} 个" if len(bad) > 40 else ""))
+            raise ValueError("the slot mapping differs between the rewrite side and the vtable rebuild: \n " + "\n  ".join(bad[:40]) + (f"\n …total {len(bad)} " if len(bad) > 40 else ""))
 
     def emit(self, m, image):
         spec, k12, k13, remap = m.spec, self.k12, self.k13, self.remap
@@ -790,7 +790,7 @@ class FamilyBuilder:
         registry = getattr(self, "_registry", {})
         self._registry = registry
         self.cur = m
-        self.ctx = f"{m.bundle.rsplit('.', 1)[-1]}:虚表"
+        self.ctx = f"{m.bundle.rsplit('.', 1)[-1]}:vtable"
         class_slots, meta_slots, class_notes = [], [], []
         classes = spec["classes"]
         for i, c in enumerate(classes):
@@ -815,22 +815,22 @@ class FamilyBuilder:
                 mine = [b12[i] if PORT.STEPS and i < len(b12) and f != b12[i] and self._same_body(f, b12[i]) else f for i, f in enumerate(c["_own"])]
                 slots, notes = rebuild_vtable(mine, b12, b13, inherited, own_or_external, self.guesses.setdefault(c["name"], []), gone)
             except (IndexError, ValueError) as e:
-                raise ValueError(f"{m.bundle} 类 {c['name']}（基类 {base}，旧基类槽 {len(b12)}、新基类槽 {len(b13)}）虚表重建失败：{e}") from e
+                raise ValueError(f"{m.bundle} class {c['name']} (base class {base}, the old base-class slot {len(b12)}, the new base-class slot {len(b13)})vtable rebuild failed: {e}") from e
             if len(slots) != c["_n13"]:
-                raise ValueError(f"{m.bundle}: {c['name']} 虚表重建 {len(slots)} 槽，规划是 {c['_n13']} 槽")
+                raise ValueError(f"{m.bundle}: {c['name']} vtable rebuild {len(slots)} slot, the plan is {c['_n13']} slot")
             for x in chain:                                                 # 新内核的基类新变成纯虚的槽
                 for j, to in PORT.NEW_SLOTS.get(x, {}).items():
                     slots[j] = remap(to[1]) if isinstance(to, tuple) else self.rebase(to)
             for j, word in (m.graft["slots"].get(c["name"], {}) if m.graft else {}).items():
                 if slots[j] != self.pure13:
-                    raise ValueError(f"{m.bundle}: {c['name']} 新槽 {j} 不是纯虚，不该补实现")
+                    raise ValueError(f"{m.bundle}: {c['name']} new slot {j} not pure virtual, should not patch in an implementation")
                 slots[j] = exec_va + m.graft_off + 4 * word
             pure = [(i, j) for i, j in inherited.items() if i < min(len(b12), len(c["_own"])) and j is not None and j < len(slots)
                     and c["_own"][i] != PORT.PURE12 and slots[j] == self.pure13]
             if pure:
-                raise ValueError(f"{m.bundle}: {c['name']} 这些虚函数旧内核有实现、新内核是纯虚，补进 GRAFTS：{pure}")
+                raise ValueError(f"{m.bundle}: {c['name']} the old kernel implements these virtual functions, the new kernel one is pure virtual, patch in GRAFTS: {pure}")
             if PORT.PURE12 not in c["_own"] and len(c["_own"]) >= len(b12) and self.pure13 in slots:      # 旧内核里能建对象的类，调到就 panic（旧表短了的是抽象类）
-                raise ValueError(f"{m.bundle}: {c['name']} 还有纯虚函数没人实现，补进 NEW_SLOTS：{[j for j, f in enumerate(slots) if f == self.pure13]}")
+                raise ValueError(f"{m.bundle}: {c['name']} there are still unimplemented pure virtual functions, patch in NEW_SLOTS: {[j for j, f in enumerate(slots) if f == self.pure13]}")
             registry[c["vtable"]] = slots
             class_slots.append(slots)
             class_notes.append(notes)
@@ -838,7 +838,7 @@ class FamilyBuilder:
             mb12, mb13, mmap = kernel_map(mt["base12"], mt["base12_n"], mt["base13"], mt["base13_n"])
             ms, _ = rebuild_vtable(c["_meta_own"], mb12, mb13, mmap, own_or_external)
             meta_slots.append(ms)
-        self.ctx = f"{m.bundle.rsplit('.', 1)[-1]}:代码"
+        self.ctx = f"{m.bundle.rsplit('.', 1)[-1]}:code"
         pool = bytearray(m.exec_size - m.pool_off)
         pool_used = [0]
 
@@ -862,7 +862,7 @@ class FamilyBuilder:
         relocated, refs = relocate_code(code, stub.code, remap, adr_far)
         for a, w in planned.items():                                     # 改写过的字不该再被重定位碰到
             if struct.unpack_from("<I", relocated, a - stub.code)[0] != w:
-                raise ValueError(f"{m.bundle}: 偏移改写过的 {a:#x} 又被代码重定位改了")
+                raise ValueError(f"{m.bundle}: the offset-rewritten one {a:#x} changed again by code relocation")
         relocated = bytearray(relocated)
         self._vtable_direct(m, code, relocated)
         self._secondary_vptr(m, code, relocated)
@@ -870,14 +870,14 @@ class FamilyBuilder:
             at = pc - stub.code
             word = struct.unpack_from("<I", relocated, at)[0]
             if word & 0xffdffc1f != 0xd61f0000:
-                raise ValueError(f"{pc:#x}: 要改成直接调用的不是 blr/br")
+                raise ValueError(f"{pc:#x}: what should become a direct call is not blr/br")
             target = remap(to[1]) if isinstance(to, tuple) else self.rebase(to)
             struct.pack_into("<I", relocated, at, (isa.bl if word & 0x200000 else isa.b)(exec_va + at, target))
         for i, (pc, words) in enumerate(self.tramps.get(m.bundle, [])):      # 偏移放不进原指令的改写：原处 b 跳板，跳板里放替代序列再 b 回 pc+4
             at = pc - stub.code
             stub_va = exec_va + m.tramp_off + 32 * i
             if len(words) > 7:
-                raise ValueError(f"{m.bundle}: {pc:#x} 的改写跳板 {len(words)} 条指令放不下")
+                raise ValueError(f"{m.bundle}: {pc:#x} the rewrite trampoline of {len(words)} the instructions do not fit")
             seq = list(words) + [0xd503201f] * (7 - len(words))
             seq.append(0x14000000 | (((exec_va + at + 4 - (stub_va + 28)) // 4) & 0x3ffffff))
             struct.pack_into("<8I", pool, m.tramp_off - m.pool_off + 32 * i, *seq)
@@ -917,7 +917,7 @@ class FamilyBuilder:
         slide = []
         short = m.bundle.rsplit(".", 1)[-1]
         for i, old in enumerate(m.got):
-            self.ctx = f"{short}:GOT槽 {old:#x}"
+            self.ctx = f"{short}:GOTslot {old:#x}"
             override = spec.get("got13", {}).get(old)
             if override is not None and self._in_stripped(override):      # datamap 按类名对到了被剥掉的 13 原版（如 ApplePMGR 的元类对象）：改用本家族自己的
                 override = None
@@ -930,7 +930,7 @@ class FamilyBuilder:
         for i, old in enumerate(spec["term"]):
             struct.pack_into("<Q", dc, m.dc_term_off + 8 * i, remap(old)); slide.append(m.va["__DATA_CONST"] + m.dc_term_off + 8 * i)
         for c, cs, ms in zip(classes, class_slots, meta_slots):
-            self.ctx = f"{short}:类虚表 {c['name']}"
+            self.ctx = f"{short}:class vtable {c['name']}"
             for off, slots in ((c["_class_off"], cs), (c["_meta_off"], ms)):
                 struct.pack_into(f"<{len(slots)}Q", dc, off + 16, *slots)
                 slide += [m.va["__DATA_CONST"] + off + 16 + 8 * i for i in range(len(slots))]
@@ -946,7 +946,7 @@ class FamilyBuilder:
         dat = bytearray(m.data_size)
 
         def copy_object(lo, hi, buffer, buffer_va, new):
-            self.ctx = f"{m.bundle.rsplit('.', 1)[-1]}:对象 {lo:#x}+{hi - lo:#x}"
+            self.ctx = f"{m.bundle.rsplit('.', 1)[-1]}:object {lo:#x}+{hi - lo:#x}"
             raw = self._patch_object(m, lo, self._read(lo, hi))
             for off in range(0, hi - lo, 8):
                 if lo + off in self.pointers:
@@ -985,7 +985,7 @@ class FamilyBuilder:
         uuid = hashlib.sha1(m.new_id.encode() + m.code).digest()[:16]
         header = make_header(k13, TEMPLATE, pieces, uuid)
         if len(header) > m.ro_off:
-            raise ValueError(f"{m.bundle}: 头比 TEXT 里留给它的空间大")
+            raise ValueError(f"{m.bundle}: the header compared TEXT the space left for it inside is large")
         text[0:len(header)] = header
         buffers = {"__TEXT": text, "__TEXT_EXEC": bytearray(relocated), "__DATA_CONST": dc, "__DATA": dat}
         for name, piece in pieces.items():
@@ -1002,10 +1002,10 @@ class FamilyBuilder:
             name = rows.get(lo + off)
             if name is None:
                 if obj == 0 and adj == 1 and 0 < fn < 0x4000 and fn % 8 == 0 and kind < 8 and (count0 < 0x10000 or count0 == 0xffffffff):
-                    raise ValueError(f"{m.bundle}: {lo + off:#x} 像虚成员函数指针表（虚表偏移 {fn:#x}），没登记到 METHOD_TABLES")
+                    raise ValueError(f"{m.bundle}: {lo + off:#x} looks like a virtual member-function-pointer table (vtable offset {fn:#x}), not registered into METHOD_TABLES")
                 continue
             if obj or adj != 1 or fn % 8:
-                raise ValueError(f"{m.bundle}: {lo + off:#x} 不是虚成员函数指针项")
+                raise ValueError(f"{m.bundle}: {lo + off:#x} not a virtual member-function-pointer entry")
             c = next(c for c in m.spec["classes"] if c["name"] == name)
             slot = full_map(len(c["_own"]), c["_base12_n"], c["_map"], c["_base13_n"])[fn // 8]
             struct.pack_into("<Q", raw, off + 8, slot * 8)
@@ -1013,7 +1013,7 @@ class FamilyBuilder:
         for at, (before, after) in PORT.DATA_EDITS.items():
             if lo <= at < lo + len(raw):
                 if struct.unpack_from("<Q", raw, at - lo)[0] != before:
-                    raise ValueError(f"{m.bundle}: {at:#x} 原值不是 {before:#x}")
+                    raise ValueError(f"{m.bundle}: {at:#x} the original value is not {before:#x}")
                 struct.pack_into("<Q", raw, at - lo, after)
                 self.table_rows.add(at)
         return raw
@@ -1050,7 +1050,7 @@ class FamilyBuilder:
                             if old in c["_sec_old"]:
                                 new = c["_sec_new"][c["_sec_old"].index(old)]
                                 if new > 0xfff:
-                                    raise ValueError(f"{m.bundle}: {c['name']} 次级虚表偏移 {new:#x} 放不进 add 立即数")
+                                    raise ValueError(f"{m.bundle}: {c['name']} secondary vtable offset {new:#x} does not fit in add immediate")
                                 at = 4 * t
                                 struct.pack_into("<I", relocated, at, (z & ~(0xfff << 10)) | (new << 10))
                                 fixed += 1
@@ -1059,7 +1059,7 @@ class FamilyBuilder:
                 break
         self.rewrite_report.setdefault(m.bundle, {})["secondary_vptr_fixed"] = fixed
         if fixed:
-            print(f"    {m.bundle}: 次级虚表指针改写 {fixed} 处")
+            print(f"    {m.bundle}: secondary vtable pointer rewrite {fixed} places")
 
     def _vtable_direct(self, m, code, relocated):
         """编译器把已知类的虚调用去虚化成 adrp+add(虚表地址)+ldr x,[x,#槽偏移]（直接读本类虚表）。12→13 虚表槽下标变了
@@ -1084,7 +1084,7 @@ class FamilyBuilder:
                     if any(base - k in vts or base - k in kept for k in (0, 8, 16)):
                         for t, z, off, extra in self._vtable_reads(m, w, base_va, j + 1, y & 31):
                             if reads.setdefault(t, (base + extra, z, off)) != (base + extra, z, off):
-                                raise ValueError(f"{m.bundle}: {base_va + 4 * t:#x} 两条路径读的不是同一张虚表")
+                                raise ValueError(f"{m.bundle}: {base_va + 4 * t:#x} the two paths read different vtables")
                     if y & 31 == rd:
                         break
                 elif y & 31 == rd and (y & 0xffc00000) != 0x91000000:
@@ -1097,7 +1097,7 @@ class FamilyBuilder:
                 if not (vt <= base <= vt + 16) or base + off - vt < 16 or base + off - vt >= 16 + 8 * len(c["_own"]):
                     continue
                 if "_map" not in c:
-                    raise ValueError(f"{m.bundle}: {base_va + 4 * t:#x} 直接读 {c['name']} 的虚表，但该类还没建虚表映射")
+                    raise ValueError(f"{m.bundle}: {base_va + 4 * t:#x} read directly {c['name']} the vtable of, but this class has no vtable mapping yet")
                 s12 = (base + off - vt - 16) // 8
                 if s12 < c["_base12_n"]:
                     if s12 in c["_map"]:
@@ -1105,15 +1105,15 @@ class FamilyBuilder:
                     else:                                                  # 基类映射里没有：和 rebuild_vtable 的覆盖槽同一规则
                         s13 = place_slot(c["_map"], s12, c["_n13"])
                         if s13 is None:
-                            raise ValueError(f"{m.bundle}: {base_va + 4 * t:#x} 直接读 {c['name']} 虚表槽 {s12}，新内核里这个槽已删")
-                        self.guesses.setdefault(c["name"], []).append(f"直接读虚表槽 {s12}→{s13}（{base_va + 4 * t:#x}）")
+                            raise ValueError(f"{m.bundle}: {base_va + 4 * t:#x} read directly {c['name']} vtable slot {s12}, this slot is removed in the new kernel")
+                        self.guesses.setdefault(c["name"], []).append(f"directly read the vtable slot {s12}→{s13} ({base_va + 4 * t:#x})")
                     if not 0 <= s13 < c["_n13"]:
-                        raise ValueError(f"{m.bundle}: {base_va + 4 * t:#x} 读 {c['name']} 虚表槽 {s12}→{s13} 超出新虚表（{c['_n13']} 槽）")
+                        raise ValueError(f"{m.bundle}: {base_va + 4 * t:#x} read {c['name']} vtable slot {s12}→{s13} exceeds the new vtable ({c['_n13']} slot)")
                 else:
                     s13 = c["_base13_n"] + s12 - c["_base12_n"]
                 new_off = 16 + 8 * s13 - (base - vt)
                 if new_off < 0 or new_off // 8 > 0xfff or new_off % 8:
-                    raise ValueError(f"{m.bundle}: {base_va + 4 * t:#x} 直接读虚表的新偏移 {new_off:#x} 编码不了")
+                    raise ValueError(f"{m.bundle}: {base_va + 4 * t:#x} directly read the new vtable offset {new_off:#x} cannot be encoded")
                 if new_off != off:
                     word = struct.unpack_from("<I", relocated, 4 * t)[0]
                     struct.pack_into("<I", relocated, 4 * t, (word & ~(0xfff << 10)) | ((new_off // 8) << 10))
@@ -1138,7 +1138,7 @@ class FamilyBuilder:
                 if (z & 0xffc00000) == 0xf9400000 and (z >> 5) & 31 == r:
                     out.append((t, z, ((z >> 10) & 0xfff) * 8, extra))
                 elif (z & 0x3b000000) in (0x39000000, 0x38000000, 0x29000000, 0x28000000) and (z >> 5) & 31 == r and r != 31:
-                    raise ValueError(f"{m.bundle}: {base_va + 4 * t:#x} 用别的寻址形式读虚表，引擎不会改")
+                    raise ValueError(f"{m.bundle}: {base_va + 4 * t:#x} read the vtable with another addressing form, the engine will not change")
                 elif (z & 0xffe0ffe0) == 0xaa0003e0 and (z >> 16) & 31 == r and z & 31 != r:
                     work.append((t + 1, z & 31, extra))                   # mov 出去的别名
                 if (z & 0xfc000000) == 0x14000000:                        # b
@@ -1185,14 +1185,14 @@ class FamilyBuilder:
         elif s12 < n12 and mapping:
             near = min(mapping, key=lambda k: abs(k - s12))
             s13 = s12 + mapping[near][0] - near
-            self.guesses.setdefault(name, []).append(f"直接读保留类虚表槽 {s12}→{s13}（{base_va + 4 * t:#x}）")
+            self.guesses.setdefault(name, []).append(f"directly read the reserved class vtable slot {s12}→{s13} ({base_va + 4 * t:#x})")
         else:
             return 0
         if not 0 <= s13 < n13:
-            raise ValueError(f"{base_va + 4 * t:#x} 读 {name} 虚表槽 {s12}→{s13} 超出新虚表（{n13} 槽）")
+            raise ValueError(f"{base_va + 4 * t:#x} read {name} vtable slot {s12}→{s13} exceeds the new vtable ({n13} slot)")
         new_off = 16 + 8 * s13 - (base - start)
         if new_off < 0 or new_off // 8 > 0xfff or new_off % 8:
-            raise ValueError(f"{base_va + 4 * t:#x} 读 {name} 虚表的新偏移 {new_off:#x} 编码不了")
+            raise ValueError(f"{base_va + 4 * t:#x} read {name} the new offset of the vtable {new_off:#x} cannot be encoded")
         if new_off == off:
             return 0
         at = 4 * t
@@ -1386,7 +1386,7 @@ class FamilyBuilder:
                 continue
             current = word(a)
             if old is not None and current != old:
-                raise ValueError(f"{m.bundle}: WORDS {a:#x} 原指令是 {current:#010x}，不是登记的 {old:#010x}")
+                raise ValueError(f"{m.bundle}: WORDS {a:#x} the original instruction is {current:#010x}, not a registered one {old:#010x}")
             value = new(current) if callable(new) else new
             if isinstance(value, tuple):
                 self.tramps[m.bundle].append((a, list(value)))
@@ -1418,23 +1418,23 @@ class FamilyBuilder:
             for address, (before, after) in edits.items():
                 at = address - m.stub.code
                 if struct.unpack_from("<I", code, at)[0] != before:
-                    raise ValueError(f"CODE_EDITS {address:#x}: 原指令是 {struct.unpack_from('<I', code, at)[0]:#x}，不是登记的 {before:#x}")
+                    raise ValueError(f"CODE_EDITS {address:#x}: the original instruction is {struct.unpack_from('<I', code, at)[0]:#x}, not a registered one {before:#x}")
                 struct.pack_into("<I", code, at, after)
             code = bytes(code)
         code = self._words(m, code)
         if len(self.tramps[m.bundle]) > m.tramp_max:
-            raise ValueError(f"{m.bundle}: 改写跳板 {len(self.tramps[m.bundle])} 个，超过上限 {m.tramp_max}")
+            raise ValueError(f"{m.bundle}: rewrite trampoline {len(self.tramps[m.bundle])}, over the limit {m.tramp_max}")
         kinds = {}
         for r in use:
             kinds[r.kind] = kinds.get(r.kind, 0) + 1
-        guessed = sum(1 for r in plan if r.basis.startswith("猜测"))
-        print(f"    {m.bundle}: 改写 {len(use)}（其中猜测 {guessed}）；未能改写 unknown {len(plan.unknown)}、字段未知 {len(plan.field_unknown)}、跳板 {len(self.tramps[m.bundle])}、失败 {len(plan.failures)}")
-        print(f"      账本：{ledger.summary(self.ledger[m.bundle])}")
-        self.open_items = getattr(self, "open_items", []) + [f"{m.bundle}：{x}" for x in ledger.open_items(self.ledger[m.bundle])]
+        guessed = sum(1 for r in plan if r.basis.startswith("guess"))
+        print(f"    {m.bundle}: rewrite {len(use)} (the guess among them {guessed}); could not be rewritten unknown {len(plan.unknown)}, field unknown {len(plan.field_unknown)}, trampoline {len(self.tramps[m.bundle])}, failed {len(plan.failures)}")
+        print(f" ledger: {ledger.summary(self.ledger[m.bundle])}")
+        self.open_items = getattr(self, "open_items", []) + [f"{m.bundle}: {x}" for x in ledger.open_items(self.ledger[m.bundle])]
         if plan.failures:
             detail = [f"{f['address']:#x} {f['reason']}" if isinstance(f, dict) else f"{f.address:#x} {f.basis} {f.detail}"
                       for f in plan.failures]
-            raise ValueError(f"{m.bundle}: {len(plan.failures)} 处该改又改不了：{detail[:8]}")
+            raise ValueError(f"{m.bundle}: {len(plan.failures)} a site that should change but cannot: {detail[:8]}")
         self.rewrite_report[m.bundle] = dict(
             applied=n, by_kind=kinds, skipped_low=sum(1 for r in plan if r.confidence == "low" and r.new != r.old),
             unknown=len(plan.unknown), field_unknown=len(plan.field_unknown), failures=len(plan.failures), stats=plan.stats)
@@ -1532,12 +1532,12 @@ def add_name_match(j, data, old_name, extra):
     xml = j.xml
     old = b"<string>" + old_name.encode() + b"</string>"
     if xml.count(old) != 1:
-        raise ValueError(f"prelink 信息里 {old_name} 出现 {xml.count(old)} 次，不能唯一定位")
+        raise ValueError(f"prelink in the info {old_name} appears {xml.count(old)} times, cannot be uniquely located")
     new = b"<array><string>" + old_name.encode() + b"</string><string>" + extra.encode() + b"</string></array>"
     pi = next(s for s in j.segs if s["name"] == "__PRELINK_INFO")
     xml = xml.replace(old, new)
     if len(xml) > pi["fs"]:
-        raise ValueError("prelink plist 超出段大小")
+        raise ValueError("prelink plist exceeds the segment size")
     data[pi["fo"]:pi["fo"] + pi["fs"]] = xml.ljust(pi["fs"], b"\0")
 
 
@@ -1559,7 +1559,7 @@ def _plain_plist(value):
         return "<dict>" + "".join(f"<key>{escape(k)}</key>{_plain_plist(v)}" for k, v in value.items()) + "</dict>"
     if isinstance(value, list):
         return "<array>" + "".join(map(_plain_plist, value)) + "</array>"
-    raise ValueError(f"personality 里有不支持的类型 {type(value).__name__}")
+    raise ValueError(f"personality contains an unsupported type {type(value).__name__}")
 
 
 def import_personalities(k12, j, data, members):
@@ -1582,19 +1582,19 @@ def import_personalities(k12, j, data, members):
                 # ModuleIndex 是合并内核（12）的 kmod 表下标；底座没有这张表，留着 OSKext 会读空指针（J72 14 上机 panic）
                 xml = xml[:at] + encode_entry({k: v for k, v in entry.items() if k != "ModuleIndex"}, compact=True) + xml[at:]
                 done.append((bundle, name, bundle))
-                print(f"    搬入没有代码的 {bundle}（{name}）")
+                print(f" transplant one with no code {bundle} ({name})")
                 break
             if host is None or not _name_match(p) or _name_match(p) & have:
                 continue
             anchor = f"<key>{host}</key><dict".encode()
             if xml.count(anchor) != 1:
-                raise ValueError(f"prelink 信息里 personality {host} 出现 {xml.count(anchor)} 次，不能唯一定位")
+                raise ValueError(f"prelink in the info personality {host} appears {xml.count(anchor)} times, cannot be uniquely located")
             xml = xml.replace(anchor, f"<key>{name}</key>{_plain_plist(p)}".encode() + anchor)
             done.append((bundle, name, host))
-            print(f"    搬入 personality {name}（{bundle}）→ {host} 旁")
+            print(f" transplant personality {name} ({bundle})→ {host} beside")
     pi = next(s for s in j.segs if s["name"] == "__PRELINK_INFO")
     if len(xml) > pi["fs"]:
-        raise ValueError("prelink plist 超出段大小")
+        raise ValueError("prelink plist exceeds the segment size")
     data[pi["fo"]:pi["fo"] + pi["fs"]] = xml.ljust(pi["fs"], b"\0")
     return done
 
@@ -1623,7 +1623,7 @@ def strip_kexts(j, data, ids):
             array.remove(entry)
             found.add(name)
     if set(ids) - found:
-        raise ValueError(f"prelink 信息里没有这些要剥的 kext：{sorted(set(ids) - found)}")
+        raise ValueError(f"prelink the info does not contain these to be stripped kext: {sorted(set(ids) - found)}")
     while True:
         seen, dangling = set(), None
         for e in root.iter():
@@ -1642,7 +1642,7 @@ def strip_kexts(j, data, ids):
     pi = next(s for s in j.segs if s["name"] == "__PRELINK_INFO")
     xml = xml[:lo] + new + xml[hi:]
     if len(xml) > pi["fs"]:
-        raise ValueError("prelink plist 超出段大小")
+        raise ValueError("prelink plist exceeds the segment size")
     data[pi["fo"]:pi["fo"] + pi["fs"]] = xml.ljust(pi["fs"], b"\0")
 
 
@@ -1661,22 +1661,22 @@ def verify(out, builder):
                 before.add(b)
                 ahead += needs[b]
         if m.new_id in before:
-            problems.append(f"{m.new_id}: 依赖绕回了自己，内核不会加载它")
+            problems.append(f"{m.new_id}: the dependency loops back to itself, the kernel will not load it")
     for m in builder.members:
         info = k.kexts[m.new_id]
         for a in m.slide:
             if a not in slots:
-                problems.append(f"{m.new_id}: 槽 {a:#x} 没登记")
+                problems.append(f"{m.new_id}: slot {a:#x} not registered")
             value = struct.unpack("<Q", k.read(a, 8))[0]
             if not 0xfffffff000000000 <= value < 0xfffffff010000000:
-                problems.append(f"{m.new_id}: 槽 {a:#x} 的值 {value:#x} 不像地址")
+                problems.append(f"{m.new_id}: slot {a:#x} the value of {value:#x} does not look like an address")
         kmod = info["_PrelinkKmodInfo"]
         if kmod + 0x9c in slots:
-            problems.append(f"{m.new_id}: kmod_info.address 被登记了")
+            problems.append(f"{m.new_id}: kmod_info.address was registered")
         segs = {s["name"]: s for s in k.ksegments(m.new_id)}
         for name, piece in m.pieces.items():
             if segs[name]["vm"] != piece["va"]:
-                problems.append(f"{m.new_id}: 段 {name} 地址不符")
+                problems.append(f"{m.new_id}: segments {name} the address does not match")
         code = segs["__TEXT_EXEC"]
         raw = k.read(code["vm"], code["vs"])
         words = np.frombuffer(raw, dtype="<u4")
@@ -1688,5 +1688,5 @@ def verify(out, builder):
                     imm -= 0x4000000
                 t = code["vm"] + int(i) * 4 + imm * 4
                 if not any(lo <= t < hi for lo, hi in own + allowed):
-                    problems.append(f"{m.new_id}: 分支 {code['vm'] + int(i) * 4:#x} → {t:#x} 不在成员代码也不在内核 __TEXT_EXEC 里")
+                    problems.append(f"{m.new_id}: branch {code['vm'] + int(i) * 4:#x} → {t:#x} not in member code nor in the kernel __TEXT_EXEC in")
     return problems

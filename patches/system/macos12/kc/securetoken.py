@@ -43,15 +43,15 @@ def install(ctx, ed):
     kernel, data = ed.kernel, ed.data
     word = lambda va: struct.unpack_from("<I", kernel.data, kernel.offset(va, 4))[0]
     if word(aks_site) != aks_word:
-        raise ValueError("AppleKeyStoreUserClient::externalMethod 入口变化")
+        raise ValueError("AppleKeyStoreUserClient::externalMethod the entry changed")
     for sel in APFS:
         if sel > apfs_max or any(struct.unpack_from("<QQQ", kernel.data, kernel.offset(apfs_table + 24 * sel, 24))):
-            raise ValueError(f"APFS user client selector {sel:#x} 不再是空项")
+            raise ValueError(f"APFS user client selector {sel:#x} no longer an empty entry")
 
     symbols = {k.lstrip("_"): v for k, v in kernel.symbols().items()}
     missing = [n for n in KPI if n not in symbols]
     if missing:
-        raise ValueError(f"内核缺符号: {', '.join(missing)}")
+        raise ValueError(f"the kernel is missing a symbol: {', '.join(missing)}")
 
     defines = {}
     if ctx.t.get("volumes", {}).get("single_volume"):
@@ -66,7 +66,7 @@ def install(ctx, ed):
     low = int(xnu["data"], 16) + xnu["data_size"] if xnu else slack
     data_base = (high - data_size) & ~0xf
     if data_base < low:
-        raise ValueError(f"SecureToken 状态 {data_size:#x} 字节放不进 __DATA 段尾（{low:#x}–{high:#x}）")
+        raise ValueError(f"SecureToken state {data_size:#x} the bytes do not fit __DATA segment end ({low:#x}–{high:#x})")
     base = allocate_prelink(kernel, len(code), near=aks_site, reach=1 << 27)
     code, _, labels = kcc.link(objs, base, data_base, symbols)
     code = bytearray(code)
@@ -90,7 +90,7 @@ class SecureToken(KernelStep):
     id = "kc.securetoken"
     feature = "macos"
     after = ("kc.firmlinks", "kc.xnu", "kc.apfs_container_scheme")   # 共用 __DATA 段尾；同改 prelink plist
-    note = "软件 SecureToken：APFS 解锁记录与 AKS verifier（记录存 Data 卷 root-only 文件）"
+    note = "software SecureToken: APFS the unlock record and AKS verifier (the record is stored Data volume root-only file)"
 
     def edit(self, ctx, ed):
         return install(ctx, ed)

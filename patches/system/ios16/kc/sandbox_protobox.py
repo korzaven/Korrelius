@@ -20,7 +20,7 @@ NOT_FOUND = 0xfffffff0065da794    # ldr x8, [sp, #0x60]（索引遍历未命中�
 
 class SandboxProtobox(KernelStep):
     id = "kc.sandbox_protobox"
-    note = "关 Protobox"
+    note = "off Protobox"
 
     def edit(self, ctx, ed):
         ed.write(SITE, OLD, isa.b(SITE, NOT_FOUND))

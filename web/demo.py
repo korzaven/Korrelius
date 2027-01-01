@@ -99,15 +99,15 @@ def fake_stage(args):
     for n, stage in enumerate(stages, 1):
         if len(stages) > 1:
             say(f"[>] {stage}")
-        say(f"[*] {stage}：准备")
+        say(f"[*] {stage}: preparing")
         for pct in range(0, 101, 5):
-            say(f"[%] {pct * 47}/4700 MiB 31.4 MiB/s|写入 {stage}", 0.08)
+            say(f"[%] {pct * 47}/4700 MiB 31.4 MiB/s|write {stage}", 0.08)
             if pct == 60:
-                say("[!] 有 2 个文件的时间戳早于固件，已保留")
+                say("[!] there are 2 files whose timestamp is earlier than the firmware, kept")
         if os.environ.get("REFRACT_DEMO_FAIL") == stage:
-            say("[ERROR] 设备不在 ramdisk：等了 30 秒没有等到 SSH。请重新进 DFU，再跑一次「进 ramdisk」。")
+            say("[ERROR] the device is not in ramdisk: waited 30 s elapsed without getting SSH. please re-enter DFU, run it againenter ramdisk. ")
             sys.exit(1)
-        say(f"[{n}/{len(stages)}] {stage} 完成")
+        say(f"[{n}/{len(stages)}] {stage} done")
 
 
 if __name__ == "__main__":

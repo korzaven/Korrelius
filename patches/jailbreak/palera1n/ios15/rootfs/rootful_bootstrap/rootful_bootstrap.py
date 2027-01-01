@@ -16,7 +16,7 @@ class RootfulBootstrap(Patch):
     feature = "rootful"
     requires = ("rootfs.finish", "rootfs.launchd_cache", "dt.rootful_data", "kc.ssv_livefs")
     after = ("rootfs.finish", "rootfs.launchd_cache")
-    note = "官方 rootful CF1800：写进 System 的 /usr、/Library、/Applications，首次开机跑 dpkg / apt"
+    note = "official rootful CF1800: write into System /usr, /Library, /Applications, run at first boot dpkg / apt"
 
     def fetch(self, ctx):
         artifacts.fetch_rootful()

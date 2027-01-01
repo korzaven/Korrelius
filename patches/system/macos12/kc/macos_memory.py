@@ -83,13 +83,13 @@ def _allocate(kernel, size, near):
             return allocate(kernel, size)
         except ValueError:
             pass
-    raise ValueError("内核里没有放 macos_memory 的地方")
+    raise ValueError("not placed in the kernel macos_memory the place of")
 
 
 class MacosMemory(KernelStep):
     id = "kc.macos_memory"
     feature = "macos"
-    note = "内存不够时照 macOS：先压缩、换出，不按可用内存杀进程"
+    note = "when memory is low, the image macOS: compress first, swap out, does not kill processes by available memory"
 
     def edit(self, ctx, ed):
         kernel, data = ed.kernel, ed.data
@@ -98,7 +98,7 @@ class MacosMemory(KernelStep):
         def put(va, old, new):
             offset = kernel.offset(va, 4)
             if struct.unpack_from("<I", data, offset)[0] != old:
-                raise ValueError(f"原内容不符 @ {va:#x}")
+                raise ValueError(f"the original content does not match @ {va:#x}")
             struct.pack_into("<I", data, offset, new)
 
         symbols |= {f"k_{name}": site for name, (site, _) in hooks.items()}
@@ -108,10 +108,10 @@ class MacosMemory(KernelStep):
         base = _allocate(kernel, len(kcc.link(objs, near & ~0xfff, 0, symbols)[0]), near)
         code, data_size, labels = kcc.link(objs, base, 0, symbols)
         if data_size:
-            raise ValueError("macos_memory 不该有可写数据")
+            raise ValueError("macos_memory should have no writable data")
         offset = kernel.offset(base, len(code))
         if any(data[offset:offset + len(code)]):
-            raise ValueError("cave 区域不是全零")
+            raise ValueError("cave the region is not all zero")
         data[offset:offset + len(code)] = code
         for name, (site, old) in hooks.items():
             put(site, old, isa.b(site, labels[f"hk_{name}"]))

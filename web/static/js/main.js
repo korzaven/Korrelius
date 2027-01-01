@@ -18,7 +18,7 @@ $('langs').replaceChildren(...LANGS.map(([code, short, name]) =>
 
 /* ---------- 主题：自动 → 浅色 → 深色 ---------- */
 const THEMES = ['auto', 'light', 'dark'], dark = matchMedia('(prefers-color-scheme: dark)');
-let theme = THEMES.includes(saved('theme')) ? saved('theme') : 'auto';
+let theme = THEMES.includes(saved('theme')) ? saved('theme') : 'dark';   /* Korrelius: open in all-black by default */
 const shown = () => theme === 'auto' ? (dark.matches ? 'dark' : 'light') : theme;
 function showChoices() {
   for (const b of $('langs').children) b.setAttribute('aria-pressed', b.lang === lang);

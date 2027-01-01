@@ -316,7 +316,7 @@ def gen(d, tmp, spill):
             a.w(0xF8400400 | (144 & 0x1FF) << 12 | 31 << 5 | spill[0])
 
     if spill and n == 31:
-        raise ValueError("sp 基址不能再往栈上保存")
+        raise ValueError("sp the base address can no longer be saved on the stack")
     save()
     if d["kind"] == "casp":
         x, y, c = tmp
@@ -631,17 +631,17 @@ def _stats(found, placed, unsupported, sites):
 
 def _log_stats(s):
     lse, fp16 = s["lse"], s["fp16"]
-    log.log(f"lse_tramp 放置：LSE/CAS/CASP {lse['placed']}/{lse['found']}（{lse['ratio']:.1%}；没放下：无空闲区 "
-            f"{lse['no_zone']}、无可用寄存器 {lse['no_register']}），FP16 {fp16['placed']}/{fp16['found']}"
-            f"（{fp16['ratio']:.1%}；无空闲区 {fp16['no_zone']}）")
-    worst = "；".join(f"{w['image'].rsplit('/', 1)[-1]} 差 {w['missed']}（LSE {w['lse'][1]}/{w['lse'][0]}、"
-                     f"FP16 {w['fp16'][1]}/{w['fp16'][0]}）" for w in s["worst_images"][:5])
+    log.log(f"lse_tramp place: LSE/CAS/CASP {lse['placed']}/{lse['found']} ({lse['ratio']:.1%}; did not fit: no free region "
+            f"{lse['no_zone']}, no register available {lse['no_register']}), FP16 {fp16['placed']}/{fp16['found']}"
+            f" ({fp16['ratio']:.1%}; no free region {fp16['no_zone']})")
+    worst = "; ".join(f"{w['image'].rsplit('/', 1)[-1]} delta {w['missed']} (LSE {w['lse'][1]}/{w['lse'][0]}, "
+                     f"FP16 {w['fp16'][1]}/{w['fp16'][0]})" for w in s["worst_images"][:5])
     if worst:
-        log.log(f"lse_tramp 没放下最多的镜像：{worst}")
+        log.log(f"lse_tramp did not fit the largest image: {worst}")
     low = [name for name, k in (("LSE/CAS/CASP", lse), ("FP16", fp16)) if k["ratio"] < PLACED_WARN]
     if low:
-        log.warn(f"!!! lse_tramp：{'、'.join(low)} 放下率低于 {PLACED_WARN:.0%}，没放下的指令仍陷入内核模拟（约 450 ns 一条），"
-                 f"界面会明显变慢；检查空闲区（free_zones）是否被前面的 DSC 补丁占用，或缓存版本是否变了")
+        log.warn(f"!!! lse_tramp: {', '.join(low)} fit rate below {PLACED_WARN:.0%}, instructions not placed still trap into kernel emulation (about 450 ns one), "
+                 f"the UI will slow noticeably; check the free region (free_zones)whether it is by the preceding one DSC the patch occupies, or whether the cache version changed")
 
 
 def plan(paths, processes=None, stats=None):
@@ -719,7 +719,7 @@ def apply(paths):
         for addr, expect, new in writes:
             f, off = cache.loc(addr)
             if f is None or struct.unpack_from("<I", f, off)[0] != expect:
-                raise ValueError(f"{addr:#x} 不是预期内容（{expect:#x}）")
+                raise ValueError(f"{addr:#x} not the expected content ({expect:#x})")
         for addr, _, new in writes:
             f, off = cache.loc(addr)
             struct.pack_into("<I", f, off, new)

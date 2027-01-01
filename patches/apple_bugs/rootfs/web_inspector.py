@@ -14,7 +14,7 @@ SITES = {"ios15": 0x43b974, "ios16": 0x45037c}
 class WebInspector(SourceOverlay):
     id = "apple.web_inspector"
     versions = tuple(SITES)
-    note = "网页调试服务没人用时不再反复重启"
+    note = "the web-inspector service no longer restarts repeatedly when nobody is using it"
 
     def cache_edits(self, ctx, cache):
         at = cache.images[IMAGE].sections[("__TEXT", "__text")]["vm"] + SITES[ctx.t["version"]]

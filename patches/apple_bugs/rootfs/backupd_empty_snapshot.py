@@ -14,7 +14,7 @@ SITES = {"ios13": (0x127dc4, "200900b4", "a00500b4"), "ios14": (0x133a20, "40080
 class BackupdEmptySnapshot(SourceOverlay):
     id = "apple.backupd_empty_snapshot"
     versions = tuple(SITES)
-    note = "允许旧 MBS 接口返回无备份标识的空记录"
+    note = "allow old MBS the API returns an empty record with no backup marker"
     items = (SourceItem(source="patch:backupd", dest=SOURCE, op="patch", depends_on_signing=True, mode=0o755, uid=0, gid=0),)
 
     def patch(self, ctx, name, item):

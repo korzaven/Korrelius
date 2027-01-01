@@ -458,7 +458,7 @@ class Registry:
         return info["n"] if info and info["vt"] else None
 
     # ---- 槽映射
-    def set_kept_map(self, name, mapping, n12, n13, note="引擎给的基类映射"):
+    def set_kept_map(self, name, mapping, n12, n13, note="the base-class mapping given by the engine"):
         """用合成引擎（family_build.kernel_map）实际用的基类槽映射替换自己算的，保证改写与重建的虚表一致。"""
         conf = {i: H if (i < 12 or (self.derives(name, "IOService") and i < PORT.IOSERVICE_N12)) else M for i in mapping}
         self.overrides[name] = ({i: (j, conf[i]) for i, j in mapping.items()}, n12, n13, note)
@@ -473,14 +473,14 @@ class Registry:
         self._maps[name] = None                                  # 防环
         if name in PORT.UNBORN:
             n = self.n12(name)
-            self._maps[name] = {i: (i, H) for i in range(n)}, n, n, "没有对象的抽象类，原样搬"
+            self._maps[name] = {i: (i, H) for i in range(n)}, n, n, "an abstract class with no objects, move as-is"
             return self._maps[name]
         result = self._ported_map(name) if self.ported(name) else self._kept_map(name)
         step = not self.ported(name) and PORT.STEPS.get("slots", {}).get(name)
         if step:
             from patches.lib.epitaxy.classes import steps
             mapping = steps.overlay(name, result[0] if result else {}, step, lambda j: (j, H))
-            result = mapping, step["n12"], step["n13"], "版本差异表"
+            result = mapping, step["n12"], step["n13"], "version diff table"
         for i in PORT.GONE_SLOTS.get(name, ()) if result else ():
             result[0].pop(i, None)
         self._maps[name] = result
@@ -495,7 +495,7 @@ class Registry:
         while p is not None and not self.vt12(p) and self.parent(p) is not None:
             p = self.parent(p)                                   # 中间的抽象类 12 里没有虚表（构造被内联）：它们的新增槽并进本类，和 family_build 的抽象链基类处理一致
         if p is None:
-            return ({i: (i, H) for i in range(n12)}, n12, n12, "无父类，原样搬")
+            return ({i: (i, H) for i in range(n12)}, n12, n12, "no parent class, move as-is")
         pm = self.slot_map(p)
         if pm is None:
             return None
@@ -503,7 +503,7 @@ class Registry:
         out = {i: mp[i] for i in range(min(n12, n12p)) if i in mp}
         for i in range(n12p, n12):
             out[i] = (n13p + i - n12p, H)
-        return out, n12, n13p + max(0, n12 - n12p), f"重建：父 {p}（12 {n12p} 槽 → 13 {n13p} 槽）+ 新增 {max(0, n12 - n12p)}"
+        return out, n12, n13p + max(0, n12 - n12p), f"rebuild: parent {p} (12 {n12p} slot → 13 {n13p} slot)+ added {max(0, n12 - n12p)}"
 
     def _kept_map(self, name):
         v12, v13 = self.vt12(name), self.vt13(name)
@@ -518,7 +518,7 @@ class Registry:
             n12 = PORT.IOSERVICE_N12
         if v13 is None:
             if io and n12 <= PORT.IOSERVICE_N12:
-                return ({i: (i if i < 12 else i + shift, H) for i in range(n12)}, n12, n12 + shift, "IOService 规则（13 虚表未找到）")
+                return ({i: (i if i < 12 else i + shift, H) for i in range(n12)}, n12, n12 + shift, "IOService rule (13 vtable not found)")
             return None
         s13 = v13[1]
         n13 = len(s13)
@@ -567,17 +567,17 @@ class Registry:
         shifted = self._fill_shifted(s12, s13, out, n12, n13)
         filled = self._fill_by_similarity(name, s12, s13, out, n12, n13)
         interpolate_gaps()                                   # 补完后又多了锚点：两侧位移相同的空档再补一次
-        note = "IOService 规则+对齐" if io else "对齐"
+        note = "IOService rule+align" if io else "align"
         if fwd:
-            note += f"（转发桩补 {fwd}）"
+            note += f" (forwarding-stub patch {fwd})"
         if shifted:
-            note += f"（内层虚调用 +1 补 {shifted}）"
+            note += f" (the inner virtual call +1 patch {shifted})"
         if filled:
-            note += f"（相似度补 {filled}）"
+            note += f" (similarity patch {filled})"
         if name in PORT.KEPT_VSLOTS:
-            note += f"（人工核实 {len(PORT.KEPT_VSLOTS[name])}）"
+            note += f" (manual verification {len(PORT.KEPT_VSLOTS[name])})"
         if uniform:
-            note += f"（总槽数 +{shift}，统一 +{shift}）"
+            note += f" (total slot count +{shift}, unify +{shift})"
         return out, n12, n13, note
 
     def _fill_forwarders(self, s12, s13, out, n12, n13):
@@ -662,7 +662,7 @@ class Registry:
             return None
         for i, x in enumerate(struct.unpack("<12I", image.kernel.read(f, 48))):
             if x == 0xd65f03c0:
-                return "返回", value
+                return "returns", value
             d = decode(x, f + 4 * i)
             if d[0] in ("movz", "movn") and d[1] == 0:
                 value = d[2]

@@ -11,13 +11,13 @@ PERSONALITY = "<key>IOKitPersonalities</key><dict><key>{}</key><dict>"
 class AgxCoreCount(KernelStep):
     id = "kc.agx_core_count"
     feature = "macos"
-    note = "AGX personality 补 gpu-core-count（系统信息显示 GPU 核数）"
+    note = "AGX personality patch gpu-core-count (System Information shows GPU core count)"
 
     def edit(self, ctx, ed):
         xml, gpu = ed.kernel.xml, hw(ctx)["gpu"]
         head = PERSONALITY.format(gpu["personality"]).encode()
         if xml.count(head) != 1:
-            raise ValueError(f"{gpu['personality']} personality 结构变化")
+            raise ValueError(f"{gpu['personality']} personality struct changed")
         at = xml.index(head) + len(head)
         xml = xml[:at] + f'<key>gpu-core-count</key><integer size="32">{gpu['cores']:#x}</integer>'.encode() + xml[at:]
         ed.set_prelink_info(xml)

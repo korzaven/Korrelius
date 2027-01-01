@@ -23,7 +23,7 @@ SITES = (
 class MultipleJit(KernelStep):
     id = "kc.multiple_jit"
     feature = "macos"
-    note = "MAP_JIT 允许多个区域（.NET 等多 JIT 区域的 macOS 程序才能启动）"
+    note = "MAP_JIT allow multiple regions (.NET and several more JIT of the region macOS only then can the program start)"
 
     def edit(self, ctx, ed):
         for va, old in SITES:

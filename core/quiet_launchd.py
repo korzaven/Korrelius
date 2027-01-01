@@ -25,7 +25,7 @@ def quiet(data):
         return None
     found = [m for m in SKIP.finditer(data) if m.start() % 4 == 0 and not m[1][0] & 0x1F]
     if len(found) != 1:
-        log.die(f"ramdisk 的 launchd 里打印 failed lookup 的地方应当只有一处，找到 {len(found)} 处")
+        log.die(f"ramdisk launchd prints in failed lookup site should be exactly one, found {len(found)} places")
     at = found[0].start() + 4
     distance = ((struct.unpack_from("<I", data, at)[0] >> 5 & 0x7FFFF) ^ 0x40000) - 0x40000    # b.eq 的 imm19，带符号
     out = bytearray(data)
@@ -45,7 +45,7 @@ def main(path):
         keys.write_bytes(plistlib.dumps(arm64e.entitlements(original)))
         macho_patch.sign(program, entitlements=keys, identifier="com.apple.xpc.launchd")
         path.write_bytes(program.read_bytes())
-    log.log("ramdisk 的 launchd 不再打印 failed lookup")
+    log.log("ramdisk launchd no longer prints failed lookup")
 
 
 if __name__ == "__main__":                           # SSHRD 脚本用：原地改 launchd

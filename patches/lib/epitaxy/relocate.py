@@ -290,7 +290,7 @@ def page_uses(words, ins, origin, address_of, follow):
 def set_low(word, target, base_page, scale):
     """改 add / ldr / str 的页内偏移。"""
     if (target - base_page) % scale:
-        raise ValueError(f'目标 {target:#x} 没按 {scale} 对齐')
+        raise ValueError(f'target {target:#x} not by {scale} align')
     return (word & ~(0xfff << 10)) | (((target - base_page) // scale) << 10)
 
 
@@ -326,7 +326,7 @@ def relocate_code(data, va, remap, adr_far=None, conflicts=None):
                 target = remap(old_target)
                 if target % scale:
                     raise ValueError(f'ADRP memory consumer alignment: {va + 4 * i:#x} {ins[i].mnemonic} '
-                                     f'{_text(words[i], va + 4 * i)} 旧目标 {old_target:#x} 新目标 {target:#x} 缩放 {scale}')
+                                     f'{_text(words[i], va + 4 * i)} old target {old_target:#x} new target {target:#x} scale {scale}')
                 consumers.append((va + 4 * i, words[i], target, scale))
                 refs.append(dict(kind='adrp/' + kind, pc=va + 4 * i, old=old_target, new=target))
             pages = {target & ~0xfff for _, _, target, _ in consumers}

@@ -72,7 +72,7 @@ def allocate_hook(kernel, size):
                     and not _taken(kernel, address, address + size, identity)):
                 return _grant(kernel, address, size)
             address += 16
-    raise ValueError("内核执行段没有可用的代码空间")
+    raise ValueError("the kernel executable segment has no free code space")
 
 
 def allocate_section_padding(kernel, size, segment="__TEXT_EXEC"):
@@ -84,7 +84,7 @@ def allocate_section_padding(kernel, size, segment="__TEXT_EXEC"):
         lo = (end + 0x10F) & ~0xF
         if lo + size <= start and not any(kernel.read(lo, start - lo)) and not _taken(kernel, lo, start, identity):
             return _grant(kernel, lo, size)
-    raise ValueError(f"{segment} 节间没有 {size:#x} 字节的零填充")
+    raise ValueError(f"{segment} nothing between sections {size:#x} bytes of zero padding")
 
 
 def allocate_prelink(kernel, size, near=None, reach=1 << 20):
@@ -96,7 +96,7 @@ def allocate_prelink(kernel, size, near=None, reach=1 << 20):
     """
     host = next(s for s in kernel.segs if s["name"] == "__PLK_TEXT_EXEC")
     if not host["prot"] & 4:
-        raise ValueError("__PLK_TEXT_EXEC 不可执行")
+        raise ValueError("__PLK_TEXT_EXEC not executable")
     lower, upper = host["vm"], host["vm"] + host["fs"]
     if near is not None:
         lower, upper = max(lower, near - reach + 16), min(upper, near + reach - size)
@@ -113,7 +113,7 @@ def allocate_prelink(kernel, size, near=None, reach=1 << 20):
                 if not any(gap[offset:offset + size]) and not _taken(kernel, start + offset, start + offset + size, identity):
                     return _grant(kernel, start + offset, size)
         cursor = max(cursor, hi)
-    raise ValueError(f"__PLK_TEXT_EXEC 没有 {size:#x} 字节的空闲代码空间")
+    raise ValueError(f"__PLK_TEXT_EXEC no {size:#x} bytes of free code space")
 
 
 def allocate_nearest(kernel, size, near):

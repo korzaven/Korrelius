@@ -28,7 +28,7 @@ class Paleinfo(SourceOverlay):
     feature = "palera1n"
     after = ("rootfs.rootful_bootstrap",)               # launchd_edit 要包它的任务
     role = "finalize"
-    note = "paleinfo 助手：从内核实时取值；rootful 的首启任务由它包一层；补上 palera1n 的标记文件"
+    note = "paleinfo helper: read the value live from the kernel; rootful the first-boot task is wrapped by it; fill in palera1n the marker file of"
     items = (SourceItem(source="patch:helper", dest=DEVICE_PATH, op="copy", depends_on_signing=True, mode=0o755, uid=0, gid=0),
              SourceItem(source="patch:marker", dest=MARKER, op="copy", depends_on_signing=False, mode=0o644, uid=0, gid=0))
 

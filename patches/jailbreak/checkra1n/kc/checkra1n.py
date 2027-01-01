@@ -60,7 +60,7 @@ def _merge(stock, generic, patched):
     changed = boot != old
     clash = np.flatnonzero(changed & (new != old) & (new != boot))
     if len(clash):
-        raise ValueError(f"KPF 与启动补丁在 {4 * int(clash[0]):#x} 处冲突")
+        raise ValueError(f"KPF with the boot patch in {4 * int(clash[0]):#x} conflict at")
     return np.where(changed, boot, new).astype("<u4").tobytes()
 
 
@@ -147,7 +147,7 @@ def build(ctx, stock, generic, layout):
 class Checkra1n(KernelStep):
     feature = "checkra1n"
     after = ("kc.kernel64patcher",)
-    note = "checkra1n KPF 与 bsd_init 里的 kerninfo"
+    note = "checkra1n KPF and bsd_init in kerninfo"
     layout = None               # Layout，各系统填
 
     def build(self, ctx, source, work):

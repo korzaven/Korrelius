@@ -79,16 +79,16 @@ def adapt(kernel, layout):
     """返回 (新内核字节, 报告)。"""
     version = kernel.kexts[APFS]["CFBundleVersion"]
     if version != layout.version:
-        raise ValueError(f"需要 APFS {layout.version}，当前为 {version}")
+        raise ValueError(f"needs APFS {layout.version}, current is {version}")
     if kernel.read(layout.hook, 8) != struct.pack("<II", layout.container,
                                                   isa.bl(layout.hook + 4, layout.role_lookup)):
-        raise ValueError(f"APFS {version} fstab 查卷处的原指令不符")
+        raise ValueError(f"APFS {version} fstab the original instruction at the volume-query site does not match")
     for address, size, digest in layout.regions:
         if hashlib.sha256(kernel.read(address, size)).hexdigest() != digest:
-            raise ValueError(f"APFS {version} 代码 {address:#x} 与预期不符")
+            raise ValueError(f"APFS {version} code {address:#x} does not match expectation")
     for site in layout.containers:
         if kernel.read(site - 4, 8) != struct.pack("<II", SYSTEM_ROLE, isa.bl(site, layout.role_lookup)):
-            raise ValueError(f"APFS {version} 找 System 角色处 {site:#x} 的原指令不符")
+            raise ValueError(f"APFS {version} find System the role site {site:#x} the original instruction does not match")
     cave = allocate_hook(kernel, CAVE_SIZE)
     code = hook_code(cave, layout)
     find = cave + len(code)
@@ -104,7 +104,7 @@ def adapt(kernel, layout):
 
 class BootVolumes(KernelStep):
     after = ("kc.legacy_sep", "kc.rtbuddy_legacy")
-    note = "System / Data 按设备树的显式路径选卷"
+    note = "System / Data select volume by explicit devicetree path"
     layout = None            # Layout，各系统填
 
     def build(self, ctx, source, work):

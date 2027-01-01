@@ -25,12 +25,12 @@ SITES = {
 class AbortRecover(KernelStep):
     id = "kc.abort_recover"
     feature = "macos"
-    note = "内核代用户访存遇到其他中止时走恢复表（LSE 模拟碰到不带缓存的内存不再 panic）"
+    note = "when the kernel accesses memory on behalf of userspace and hits another abort, it uses the recovery table (LSE emulation hitting non-cached memory no longer panic)"
 
     def edit(self, ctx, ed):
         kernel, data = ed.kernel, ed.data
         for va, (old, new) in SITES.items():
             if struct.unpack("<I", kernel.read(va, 4))[0] != old:
-                raise ValueError(f"handle_kernel_abort 指纹不符 @ {va:#x}")
+                raise ValueError(f"handle_kernel_abort fingerprint does not match @ {va:#x}")
             if new is not None:
                 struct.pack_into("<I", data, kernel.offset(va, 4), new)

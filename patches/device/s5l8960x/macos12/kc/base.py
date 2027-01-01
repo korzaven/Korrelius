@@ -14,7 +14,7 @@ from patches.system.ios15.kc.rtbuddy_legacy import RtbuddyLegacy
 
 class Base(base.Base):
     id = "kc.base"
-    note = "J96 15.8.8 + 启动补丁 + 旧 SEP / ANS 兼容 + A7 驱动"
+    note = "J96 15.8.8 + the boot patch + old SEP / ANS compatible + A7 drivers"
 
     def apply(self, ctx, art=None):
         kernel = super().apply(ctx)

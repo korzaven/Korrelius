@@ -22,7 +22,7 @@ EDITS = (
 
 class UsbDevice(KernelStep):
     id = "kc.usb_device"
-    note = "按不支持 USB 受限模式（TRM）处理"
+    note = "treated as unsupported USB restricted mode (TRM)handle"
 
     def edit(self, ctx, ed):
         for site in EDITS:

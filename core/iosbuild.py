@@ -19,7 +19,7 @@ REPO = Path(__file__).resolve().parents[1]
 def _clang():
     found = shutil.which("clang")
     if not found:
-        log.die("缺少 clang：请先安装 clang（Linux 上还需 ld64.lld）")
+        log.die("missing clang: install it first clang (Linux also needs, on ld64.lld)")
     return found
 
 
@@ -41,7 +41,7 @@ def ios_sdk():
     result = run(["xcrun", "--sdk", "iphoneos", "--show-sdk-path"])
     sdk = (result.stdout or b"").decode(errors="replace").strip()
     if not sdk:
-        log.die("xcrun 未返回 iPhoneOS SDK 路径")
+        log.die("xcrun did not return iPhoneOS SDK path")
     return sdk
 
 
@@ -50,7 +50,7 @@ def install_name_tool():
         return ["xcrun", "install_name_tool"]
     found = host_deps.find("llvm-install-name-tool")
     if not found:
-        log.die("缺少 llvm-install-name-tool：请先安装 llvm")
+        log.die("missing llvm-install-name-tool: install it first llvm")
     return [found]
 
 

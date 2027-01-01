@@ -63,7 +63,7 @@ def _recording(port):
         return None
     logs = glob.glob(os.path.join(LOG_DIR, "serial-*.log"))
     if not logs:
-        log.die(f"{port} 被别的程序占着（进程 {'、'.join(busy)}），它的记录不在 state/serial/ 里")
+        log.die(f"{port} held by another program (process {', '.join(busy)}), its log is not in state/serial/ in")
     return max(logs, key=os.path.getmtime)
 
 
@@ -105,18 +105,18 @@ def follow():
         port = next(iter(ports()), None)
         shared = port and os.path.exists(port) and _recording(port)
         if shared:
-            log.log(f"{port} 已经有程序在读，跟着它的记录看：{os.path.relpath(shared, REPO)}")
+            log.log(f"{port} a program is already reading it, follow its log: {os.path.relpath(shared, REPO)}")
             for data in _tail(shared, os.path.getsize(shared)):
                 _show(data)
         fd = open_port(port) if port else None
         if fd is None:
             if not said:
-                log.log("没有能打开的 USB 串口线，插上后自动开始")
+                log.log("no openable USB serial cable, starts automatically once plugged in")
                 said = True
             time.sleep(1)
             continue
         path, said = log_path("cli"), False
-        log.log(f"串口 {port}，记录：{os.path.relpath(path, REPO)}")
+        log.log(f"serial {port}, record: {os.path.relpath(path, REPO)}")
         try:
             with open(path, "wb", buffering=0) as raw:
                 for data in _chunks(fd):
@@ -128,7 +128,7 @@ def follow():
             pass
         finally:
             os.close(fd)
-        log.warn("串口断开，等它重新接上…")
+        log.warn("serial disconnected, wait for it to reconnect…")
 
 
 def send(command, wait):
@@ -136,7 +136,7 @@ def send(command, wait):
     shared = port and os.path.exists(port) and _recording(port)
     fd = open_port(port) if port else None
     if fd is None:
-        log.die("没有能打开的 USB 串口线（有多根时用 REFRACT_SERIAL 指定）")
+        log.die("no openable USB serial cable (when there are several, use REFRACT_SERIAL specify)")
     source = _tail(shared, os.path.getsize(shared)) if shared else _chunks(fd)
     mark = f"__done_{uuid.uuid4().hex[:8]}__"
     line = f"{command}; echo {mark}\r".encode()
@@ -153,7 +153,7 @@ def send(command, wait):
     finally:
         os.close(fd)
     _show(out)
-    log.warn(f"{wait:g} 秒内没等到命令结束")
+    log.warn(f"{wait:g} s elapsed without the command finishing")
     return 1
 
 
@@ -161,11 +161,11 @@ def main(argv):
     p = argparse.ArgumentParser(prog="refract.py serial", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("action", nargs="?", choices=("send",))
     p.add_argument("command", nargs="?")
-    p.add_argument("--wait", type=float, default=30, metavar="秒", help="send：最多等多久，默认 30")
+    p.add_argument("--wait", type=float, default=30, metavar="s", help="send: how long to wait at most, default 30")
     args = p.parse_args(argv)
     if args.action:
         if not args.command:
-            p.error("send 后面要写命令")
+            p.error("send needs a command after it")
         return send(args.command, args.wait)
     try:
         follow()

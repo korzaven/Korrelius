@@ -44,7 +44,7 @@ def edits(bundle, read):
             word = read(site | F)
             found = _move(word)
             if found is None or found[1] not in range(256):
-                raise ValueError(f"{enum.name} {site:#x}: {word:#x} 不是 mov w, #编号")
+                raise ValueError(f"{enum.name} {site:#x}: {word:#x} is not mov w, #number")
             out[site | F] = word, 0x52800000 | enum.new(found[1]) << 5 | found[0]
         out.update({site | F: pair for site, pair in enum.edits.items()})
     return out

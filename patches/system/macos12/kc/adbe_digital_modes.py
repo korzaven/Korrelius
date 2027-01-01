@@ -51,13 +51,13 @@ def elements():
 class AdbeDigitalModes(KernelStep):
     id = "kc.adbe_digital_modes"
     feature = "macos"
-    note = "ADBE0 personality 加 TimingElements/ColorElements（CA 当前显示模式）"
+    note = "ADBE0 personality add TimingElements/ColorElements (CA current display mode)"
 
     def edit(self, ctx, ed):
         xml, bundle = ed.kernel.xml, hw(ctx)["display"]
         heads = list(re.finditer(PERSONALITY.format(re.escape(bundle)).encode(), xml))
         if len(heads) != 1:
-            raise ValueError(f"{bundle} personality 结构变化")
+            raise ValueError(f"{bundle} personality struct changed")
         at = heads[0].end()
         xml = xml[:at] + elements() + xml[at:]
         ed.set_prelink_info(xml)

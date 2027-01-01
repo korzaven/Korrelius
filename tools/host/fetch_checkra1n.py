@@ -70,13 +70,13 @@ def ssl_context():
     context = ssl.create_default_context()
     if context.cert_store_stats().get("x509_ca"):
         return context
-    print("警告：当前 Python 没有可用根证书，本次跳过 TLS 校验（下载后仍校验 SHA-256）。\n"
-          "      修复：运行 Python 目录下的 “Install Certificates.command”，或 pip install certifi。",
+    print("warning: current Python no usable root certificates, skipped this time TLS verify (still verifies after download SHA-256). \n"
+          " fix: run Python in the directory “Install Certificates.command”, or pip install certifi. ",
           file=sys.stderr)
     return ssl._create_unverified_context()
 
 
-def download(url, dest, context, manual="然后把它放到任意路径，设置 CHECKRA1N_DMG=<该文件> 后重跑 tools/setup.py。"):
+def download(url, dest, context, manual="then put it at any path, set CHECKRA1N_DMG=<that file> then re-run tools/setup.py. "):
     """下载到 dest：先 urllib，失败再用系统 curl（它走系统钥匙串，证书链通常正常）。"""
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     try:
@@ -88,13 +88,13 @@ def download(url, dest, context, manual="然后把它放到任意路径，设置
         first_error = exc
     curl = shutil.which("curl") or "/usr/bin/curl"
     if Path(curl).exists():
-        print(f"urllib 下载失败（{first_error}），改用 curl 重试…", file=sys.stderr)
+        print(f"urllib download failed ({first_error}), switch to curl retry…", file=sys.stderr)
         if subprocess.run([curl, "-fL", "--retry", "3", "--connect-timeout", "30",
                            "-o", str(dest), url]).returncode == 0:
             return
     raise SystemExit(
-        f"下载失败：{first_error}\n"
-        f"可手动下载：{url}\n"
+        f"download failed: {first_error}\n"
+        f"can download manually: {url}\n"
         f"{manual}")
 
 
@@ -129,7 +129,7 @@ def overlay_image(blob):
             if kind == UDIF_END or kind in UDIF_ZERO:
                 continue
             if kind != UDIF_ZLIB:
-                raise SystemExit(f"不支持的 UDIF 块类型: {kind:#x}")
+                raise SystemExit(f"unsupported UDIF block type: {kind:#x}")
             at = (start + sector) * 512
             image[at:at + count * 512] = zlib.decompress(blob[base + offset:base + offset + size])
     return image
@@ -146,7 +146,7 @@ def fetch(dest=DEST, dmg=None):
 
     if all((dest / name).is_dir() for name in ("overlay-files", "ramdisk-files", "loader.app")):
         return
-    print("下载并提取 checkra1n 0.12.4…")
+    print("download and extract checkra1n 0.12.4…")
     partial = dest.with_name(dest.name + ".partial")
     shutil.rmtree(partial, ignore_errors=True)
     with tempfile.TemporaryDirectory() as tmp:
@@ -156,15 +156,15 @@ def fetch(dest=DEST, dmg=None):
         if local:
             local = Path(local).expanduser()
             if not local.is_file():
-                raise SystemExit(f"CHECKRA1N_DMG 指向的文件不存在: {local}")
-            print(f"使用本地 DMG: {local}")
+                raise SystemExit(f"CHECKRA1N_DMG the file it points to does not exist: {local}")
+            print(f"use the local DMG: {local}")
             shutil.copy2(local, dmg_path)
             origin = str(local)
         else:
             download(URL, dmg_path, ssl_context())
         if hashlib.sha256(dmg_path.read_bytes()).hexdigest() != SHA256:
-            raise SystemExit(f"checkra1n DMG 的 SHA-256 不匹配：{origin}\n"
-                             "请确认是官网 0.12.4 beta 版本，或删除缓存后重试。")
+            raise SystemExit(f"checkra1n DMG SHA-256 does not match: {origin}\n"
+                             "please confirm it is the official site 0.12.4 beta version, or clear the cache and retry. ")
         with mounted(dmg_path) as volume:
             blob = (volume / BINARY).read_bytes()
 
@@ -191,6 +191,6 @@ def fetch(dest=DEST, dmg=None):
 
 if __name__ == "__main__":
     import argparse
-    parser = argparse.ArgumentParser(description="下载并提取 checkra1n 0.12.4 用户态到 donors/checkra1n")
-    parser.add_argument("--dmg", help="本地 checkra1n 0.12.4 DMG（离线或证书问题时的退路）")
+    parser = argparse.ArgumentParser(description="download and extract checkra1n 0.12.4 userland into donors/checkra1n")
+    parser.add_argument("--dmg", help="local checkra1n 0.12.4 DMG (a fallback when offline or on certificate trouble)")
     fetch(dmg=parser.parse_args().dmg)

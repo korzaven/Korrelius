@@ -126,7 +126,7 @@ class _Metadata:
     def own_list(self, address):
         size, count = self.cache.words(address, "<II")
         if size != 8:
-            raise ValueError(f"合并列表 {address:#x} 每项 {size} 字节")
+            raise ValueError(f"merge list {address:#x} each entry {size} bytes")
         for at in range(address + 8, address + 8 + count * 8, 8):
             entry = self.cache.words(at, "<q")[0]
             if entry & 0xffff == self.image and entry >> 16:
@@ -137,7 +137,7 @@ class _Metadata:
         """8 字节表头（每项大小、个数）加定长项；fields 是 (项内位置, 处理方法, 参数…)。"""
         size, count = self.cache.words(address, "<II")
         if size != shape[0]:
-            raise ValueError(f"ObjC 列表 {address:#x} 每项 {size} 字节，应为 {shape[0]}")
+            raise ValueError(f"ObjC list {address:#x} each entry {size} bytes, should be {shape[0]}")
         data = bytearray(self.cache.bytes(address, 8))
         for i in range(count):
             row = self.load(address + 8 + i * size, shape)
@@ -190,7 +190,7 @@ class _Metadata:
         flags, count = self.cache.words(address, "<II")
         relative, direct, size = flags & 0xffff0000, flags & DIRECT, flags & 0xfffc
         if count and size != (12 if relative else 24):
-            raise ValueError(f"方法表 {address:#x} 每项 {size} 字节")
+            raise ValueError(f"method table {address:#x} each entry {size} bytes")
         data = bytearray(struct.pack("<II", (flags & ~DIRECT if relative else flags) & ~3, count))
         targets = []
         for i in range(count):
@@ -213,7 +213,7 @@ class _Metadata:
         place = address if self.library.contains(address) else self.base + len(self.data)
         for at, target in targets:
             if not -1 << 31 <= target - place - at < 1 << 31:
-                raise ValueError(f"{self.library.path}: 离 __EXTRA_OBJC 超过 2 GB，相对方法表写不下")
+                raise ValueError(f"{self.library.path}: from __EXTRA_OBJC exceeds 2 GB, the relative method table does not fit")
             struct.pack_into("<i", data, at, target - place - at)
         return self.store(address, data)
 
@@ -324,12 +324,12 @@ def _runtime(library):
     opt = section("__objc_opt_ro")["vm"]
     version = cache.words(opt, "<I")[0]
     if version not in (12, 13, 15, 16):
-        raise ValueError(f"不认识的 objc_opt_t 版本 {version}")
+        raise ValueError(f"unrecognized objc_opt_t version {version}")
     headers = opt + cache.words(opt + (12 if version >= 15 else 8), "<i")[0]
     count, size = cache.words(headers, "<II")
     index = next((i for i in range(count) if headers + 8 + i * size + cache.words(headers + 8 + i * size, "<q")[0] == library.text.vm), None)
     if index is None:
-        raise ValueError(f"{library.path}: 不在 libobjc 的库列表里")
+        raise ValueError(f"{library.path}: not in libobjc in the library list of")
     offsets = section("__objc_scoffs")
     if offsets is None:                                                 # 14 及以前没有；tvOS 16 记在 objc_opt_t 里
         return index, (opt + cache.words(opt + 40, "<q")[0] if version == 16 else None, False)

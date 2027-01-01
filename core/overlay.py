@@ -26,7 +26,7 @@ def parse_source(value):
         return kind, parts[1], None
     if kind == "target" and len(parts) == 2:
         return kind, None, parts[1]
-    log.die(f"不支持的 overlay source: {value}")
+    log.die(f"unsupported overlay source: {value}")
 
 
 class SourceItem:
@@ -34,11 +34,11 @@ class SourceItem:
                  check=None, offset=None, before=None, after=None, mode=None,
                  uid=None, gid=None):
         if depends_on_signing is _UNSET:
-            log.die(f"overlay 条目 {dest} 未声明 depends_on_signing")
+            log.die(f"overlay entry {dest} does not declare depends_on_signing")
         if op not in ("copy", "copy-if-missing", "patch", "bytes-patch", "delete"):
-            log.die(f"overlay 条目 {dest} 的 op 无效: {op}")
+            log.die(f"overlay entry {dest} op invalid: {op}")
         if op == "bytes-patch" and (offset is None or before is None or after is None):
-            log.die(f"bytes-patch 条目 {dest} 必须声明 offset/before/after")
+            log.die(f"bytes-patch entry {dest} must declare offset/before/after")
         parse_source(source)
         self.source = source
         self.dest = dest.lstrip("/")
@@ -71,7 +71,7 @@ class SourceOverlay(Patch):
                     'cp -a "$src" "$dst"; fi',
         }.get(item.op)
         if operation is None:
-            log.die(f"{item.op} 不能使用 device copy")
+            log.die(f"{item.op} cannot use device copy")
         return f'src="{source}"; dst="{dest}"; test -e "$src"; {operation}'
 
     def items_for(self, ctx):
@@ -90,7 +90,7 @@ class SourceOverlay(Patch):
             return os.path.join(ctx.mount_rootfs(ctx.native if profile == "native" else profile), path)
         if kind == "device_s1":
             return os.path.join(ctx.donor_dir or ctx.mount_rootfs(ctx.native), path)
-        log.die(f"{self.id} 的来源不能执行 {item.op}: {item.source}")
+        log.die(f"{self.id} source cannot execute {item.op}: {item.source}")
 
     def signing_inputs(self, ctx):
         return {"paths": [self.local_source(ctx, item) for item in self.items_for(ctx)
@@ -123,7 +123,7 @@ class SourceOverlay(Patch):
                 else:
                     source = self.local_source(ctx, item)
                 if not os.path.exists(source):
-                    log.die(f"overlay 来源不存在: {source}")
+                    log.die(f"overlay source does not exist: {source}")
                 if item.op == "copy-if-missing":
                     exists = ssh.sh(f'test -e "{dest}" && echo yes || true').strip()
                     if exists:
@@ -143,10 +143,10 @@ class SourceOverlay(Patch):
         ssh.sync()
 
     def derive(self, ctx, name, item):
-        log.die(f"{self.id} 未实现 derive:{name}")
+        log.die(f"{self.id} does not implement derive:{name}")
 
     def patch(self, ctx, name, item):
-        log.die(f"{self.id} 未实现 patch:{name}")
+        log.die(f"{self.id} does not implement patch:{name}")
 
     def _apply_bytes_patch(self, ssh, item, dest):
         before = bytes.fromhex(item.before)
@@ -155,11 +155,11 @@ class SourceOverlay(Patch):
         if current == after:
             return
         if current != before:
-            log.die(f"{self.id} 补丁位置内容不匹配: {item.dest}+0x{item.offset:x}；"
-                    f"当前 {current.hex()}，原始 {before.hex()}，已应用 {after.hex()}")
+            log.die(f"{self.id} the patch-site content does not match: {item.dest}+0x{item.offset:x}; "
+                    f"current {current.hex()}, raw {before.hex()}, applied {after.hex()}")
         ssh.write_range(dest, item.offset, after)
         if ssh.read_range(dest, item.offset, len(after)) != after:
-            log.die(f"{self.id} bytes-patch 回读失败: {item.dest}+0x{item.offset:x}")
+            log.die(f"{self.id} bytes-patch read-back failed: {item.dest}+0x{item.offset:x}")
 
     def _check_remote(self, ssh, item, dest):
         check = item.check
@@ -172,10 +172,10 @@ class SourceOverlay(Patch):
             try:
                 plistlib.loads(data)
             except Exception as exc:
-                log.die(f"plist 解析失败 {item.dest}: {exc}")
+                log.die(f"plist parse failed {item.dest}: {exc}")
         expected = check.get("sha256")
         if expected:
             data = ssh.sh(f'cat "{dest}"')
             actual = hashlib.sha256(data).hexdigest()
             if actual != expected:
-                log.die(f"sha256 不匹配 {item.dest}: {actual}")
+                log.die(f"sha256 does not match {item.dest}: {actual}")

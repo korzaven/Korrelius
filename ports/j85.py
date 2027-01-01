@@ -29,7 +29,7 @@ PORTS = {
         "data_protection_modes": ["none", "encrypted"],
         "source_profiles": {
             "j96": donor("j96", "19H422"), "j97": donor("j97", "19H422"),
-            "j96_13": parts("j96", "17H35", "内核"),
+            "j96_13": parts("j96", "17H35", "kernel"),
             "mac": {"build": "21G115", "rootfs_entry": "078-70950-018.dmg", "ipsw": "UniversalMac_12.6_21G115_Restore.ipsw"},
         },
         "derived": {"kernel": "j96-19H422/KernelCache", "fstab_dt": "j97-19H422/DeviceTree.jsonc",

@@ -14,7 +14,7 @@ OLD, NEW = 0x52800048, 0x52800848        # mov w8, #2 → mov w8, #0x42
 def cc_fips_test(data):
     at = SITE - BASE
     if struct.unpack_from("<I", data, at)[0] != OLD:
-        raise ValueError("cc_fips_test 不是 21G115 版本")
+        raise ValueError("cc_fips_test is not 21G115 version")
     struct.pack_into("<I", data, at, NEW)
 
 

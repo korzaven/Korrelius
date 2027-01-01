@@ -50,7 +50,7 @@ def k12(va):
     if KERNEL12 == "iphone7":
         return va
     if va not in N102_MOVE:
-        raise KeyError(f"{va:#x} 在 kernelcache.release.n102 里的位置没有核对过")
+        raise KeyError(f"{va:#x} in kernelcache.release.n102 the position inside has not been verified")
     return N102_MOVE[va]
 
 
@@ -113,7 +113,7 @@ if PMU in ORDER:
     # kern.monotonicclock* 的 sysctl 处理函数：arg1 是注册时的 this
     RECEIVER_SEEDS = {**globals().get("RECEIVER_SEEDS", {}), PMU: {k12(0xfffffff007ffcea0): {1: "AppleD2186PMURTC"}, k12(0xfffffff007ffcee4): {1: "AppleD2186PMURTC"},
                                                                   k12(0xfffffff007ffcfbc): {1: "AppleD2186PMURTC"}}}
-    SETTLED_CALLS = {k12(0xfffffff007e7fb98): "看门狗命令表 0x895fda0 里的成员函数指针全是非虚函数（第二个字为 0）"}
+    SETTLED_CALLS = {k12(0xfffffff007e7fb98): "the watchdog command table 0x895fda0 the member-function pointers in it are all non-virtual functions (the second word is 0)"}
     LOAD_SEEDS = {k12(0xfffffff007ffc16c): "AppleD2186PMU"}   # ADC 的中断回调：[this+0x40]，前面 0x7ffc144 同一个字段
     ABSENT[PMU] = {"AppleARMIO", "AppleARMSPMIDevice", "AppleARMPMUAccessoryPS"}
 # 按名字在新内核里取：15 起有带类型的分配函数，长得像、参数不同，按内容会配错；看门狗和 sysctl 用到的内核函数太小，按内容认不出

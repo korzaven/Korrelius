@@ -22,7 +22,7 @@ def complete(table):
 class CDPStrings(SourceOverlay):
     id = "apple.cdp_strings"
     versions = ("ios13", "ios14", "ios15", "ios16")
-    note = "补齐 iCloud 登录页缺的密码文案"
+    note = "fill in iCloud the password text missing on the login page"
 
     def _tables(self, ctx):
         root = Path(ctx.mount_userland())

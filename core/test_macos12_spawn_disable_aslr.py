@@ -51,7 +51,7 @@ def run(words, psa_flags, apptype, ip_flags):
             if not eq:
                 step = w >> 5 & 0x7FFFF
         else:
-            raise AssertionError(f"没想到的指令 {w:#010x}")
+            raise AssertionError(f"unexpected instruction {w:#010x}")
         pc += step
     assert pc == len(words)
     return mem[21, 0x48]

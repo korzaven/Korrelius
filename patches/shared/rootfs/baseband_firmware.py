@@ -17,7 +17,7 @@ class BasebandFirmware(SourceOverlay):
     role = "finalize"
     feature = "baseband"
     after = ("rootfs.finish",)
-    note = "本机基带固件与票据"
+    note = "this device baseband firmware and ticket"
     preboot = True              # 13 只读系统卷上的，见 system/ios13
 
     def items_for(self, ctx):

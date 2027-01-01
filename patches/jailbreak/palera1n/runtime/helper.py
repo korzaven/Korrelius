@@ -17,12 +17,12 @@ def inspect(path):
     data = Path(path).read_bytes()
     magic, cpu, subtype, kind, count, total, _, _ = struct.unpack_from('<8I', data)
     if (magic, cpu, kind) != (0xfeedfacf, 0x100000c, 2) or subtype & 0xff == 2:
-        raise ValueError('小程序 要是普通的 arm64 iOS 程序')
+        raise ValueError('applet if it is a plain one arm64 iOS program')
     position, libraries, minimum, text = 32, [], None, []
     for _ in range(count):
         cmd, size = struct.unpack_from('<II', data, position)
         if size < 8 or position + size > 32 + total:
-            raise ValueError('小程序的 Mach-O 命令损坏')
+            raise ValueError('the applet Mach-O the command is corrupt')
         if cmd == 0xc:
             offset = struct.unpack_from('<I', data, position + 8)[0]
             libraries.append(data[position + offset:position + size].split(b'\0')[0].decode())
@@ -31,7 +31,7 @@ def inspect(path):
         elif cmd == 0x32:
             platform, minimum = struct.unpack_from('<II', data, position + 8)
             if platform != 2:
-                raise ValueError('小程序不是 iOS 真机程序')
+                raise ValueError('the applet is not iOS real-device program')
         elif cmd == 0x19:
             nsections = struct.unpack_from('<I', data, position + 64)[0]
             for i in range(nsections):
@@ -41,17 +41,17 @@ def inspect(path):
                     text.append((va, data[offset:offset + length]))
         position += size
     if minimum != 0xc0000 or libraries != ['/usr/lib/libSystem.B.dylib']:
-        raise ValueError('小程序的最低系统或依赖变了')
+        raise ValueError('the applet us minimum system or dependencies changed')
     forbidden = ('cas', 'swp', 'ldadd', 'ldclr', 'ldeor', 'ldset', 'ldsmax', 'ldsmin',
                  'ldumax', 'ldumin', 'stadd', 'stclr', 'steor', 'stset', 'ldapr',
                  'paci', 'pacd', 'auti', 'autd', 'braa', 'brab', 'blraa', 'blrab',
                  'retaa', 'retab', 'xpaci', 'xpacd', 'bti')
     decoder = Cs(CS_ARCH_ARM64, CS_MODE_LITTLE_ENDIAN)
     if not text:
-        raise ValueError('小程序没有代码段')
+        raise ValueError('the applet has no code segment')
     for va, code in text:
         if any(ins.mnemonic.startswith(forbidden) for ins in decoder.disasm(code, va)):
-            raise ValueError('小程序里有 ARMv8.1 以后的指令')
+            raise ValueError('the applet contains ARMv8.1 the instructions after')
     return dict(architecture='arm64/ARMv8-A', min_ios='12.0', libraries=libraries,
                 arm_executed=False, kernel_rw_supplied=False, paleinfo_fd_supplied=False)
 

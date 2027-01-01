@@ -12,7 +12,7 @@ from patches.lib.kernel.step import KernelStep
 class NativeDrivers(KernelStep):
     id = "kc.native_drivers"
     after = ("kc.kernel64patcher", "kc.checkra1n")
-    note = "A7 的驱动"
+    note = "A7 the driver of"
 
     def ahead(self, ctx):
         port.ahead("patches.device.s5l8960x.ios13.kc.native", REFRACT_BOARD=ctx.t["device"]["id"])

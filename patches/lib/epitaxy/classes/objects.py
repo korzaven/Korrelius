@@ -112,7 +112,7 @@ def analyze(bundles, k12=None):
                     raw = k12.kernel.read(a, 1024) if True else b""
                     out["strings"][a] = raw[:raw.index(b"\0") + 1]
                 else:
-                    out["skipped"].append((a, "cstring 里不是串"))
+                    out["skipped"].append((a, "cstring inside is not a string"))
                 continue
             if sec in ("__TEXT.__text", "__TEXT_EXEC.__text"):
                 continue
@@ -138,7 +138,7 @@ def analyze(bundles, k12=None):
                 end = max(end, vt_end[a])
             end = a + PORT.EXTENT[a] if a in PORT.EXTENT else _clip_kmod(k12, a, end)
             if end - a > DATA_CAP and a not in PORT.EXTENT:
-                raise ValueError(f"{bundle}: 数据对象 {a:#x} 到下一个被引用地址有 {end - a:#x}，定不出真实长度，查清后写进 objects.EXTENT")
+                raise ValueError(f"{bundle}: data object {a:#x} to the next referenced address there is {end - a:#x}, cannot determine the true length, after resolving, write into objects.EXTENT")
             kind = "data" if sec.startswith("__DATA.") else "blobs"
             out[kind].append((a, end))
         for kind in ("blobs", "data"):

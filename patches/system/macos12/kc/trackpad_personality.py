@@ -23,19 +23,19 @@ def _integer(region, key, value):
     pattern = re.compile(rb"<key>" + key + rb"</key><integer[^>]*?(?:/>|>[^<]*</integer>)")
     hits = pattern.findall(region)
     if len(hits) != 1 or b' ID="' in hits[0]:
-        raise ValueError(f"{key.decode()} 结构变化：{hits}")
+        raise ValueError(f"{key.decode()} struct changed: {hits}")
     return pattern.sub(b"<key>" + key + b'</key><integer size="64">' + hex(value).encode() + b"</integer>", region)
 
 
 class TrackpadPersonality(KernelStep):
     id = "kc.trackpad_personality"
     feature = "macos"
-    note = "妙控板 2（USB）personality 用 macOS 的 parser-type 与原生 MultitouchHID 插件（虚拟妙控板）"
+    note = "trackpad 2 (USB)personality use macOS parser-type with native MultitouchHID plugin (the virtual trackpad)"
 
     def edit(self, ctx, ed):
         xml = ed.kernel.xml
         if xml.count(PERSONALITY) != 1:
-            raise ValueError("妙控板 2 personality 结构变化")
+            raise ValueError("trackpad 2 personality struct changed")
         start = xml.index(PERSONALITY)
         options = xml.index(b"<key>parser-options</key>", start)
         end = xml.index(b">", xml.index(b"<integer", options)) + 1
@@ -43,7 +43,7 @@ class TrackpadPersonality(KernelStep):
             end = xml.index(b"</integer>", end) + len(b"</integer>")
         region = xml[start:end]
         if region.count(b" - Apple") != 1 or region.count(PLUGIN[0]) != 1:
-            raise ValueError("妙控板 2 personality 范围不对")
+            raise ValueError("trackpad 2 personality range is wrong")
         region = region.replace(*PLUGIN)
         for key, value in INTEGERS.items():
             region = _integer(region, key, value)

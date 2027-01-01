@@ -24,7 +24,7 @@ class ShowApps(SourceOverlay):
     versions = ("ios15", "ios16")
     feature = "palera1n"
     role = "finalize"
-    note = "iPad 桌面显示越狱应用的图标"
+    note = "iPad desktop shows jailbreak app icons"
     items = (SourceItem(source="patch:helper", dest=DEVICE_PATH, op="copy", depends_on_signing=True, mode=0o755, uid=0, gid=0),)
 
     def items_for(self, ctx):

@@ -36,7 +36,7 @@ _w_empty:
 class PmuNull(KernelStep):
     id = "kc.pmu_null"
     after = ("kc.strip", "kc.lse_emul")
-    note = "AppleARMPMU 采样判空"
+    note = "AppleARMPMU sample null check"
 
     def edit(self, ctx, ed):
         source = Path(ctx.wk("pmu_null.S"))

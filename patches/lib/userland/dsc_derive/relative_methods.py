@@ -92,17 +92,17 @@ class Image:
 def segment_deltas(old, new):
     """按段号对应，返回 [(旧段, 地址增量)]；同一段里所有节的增量必须一致。"""
     if [s["name"] for s in old.segments] != [s["name"] for s in new.segments]:
-        raise ValueError("段的数量或顺序变了")
+        raise ValueError("the number or order of segments changed")
     result = []
     for before, after in zip(old.segments, new.segments):
         if before["sections"]:
             deltas = {a["vm"] - b["vm"] for b, a in zip(before["sections"], after["sections"])}
             if len(deltas) != 1:
-                raise ValueError(f"{before['name']} 里各节的地址增量不一致")
+                raise ValueError(f"{before['name']} section address increments inside are inconsistent")
             delta = deltas.pop()
         else:
             if (before["vm"] - after["vm"]) % 0x4000:
-                raise ValueError(f"{before['name']} 没有节且页内偏移变了，无法换算")
+                raise ValueError(f"{before['name']} has no section and the in-page offset changed, cannot be converted")
             delta = after["vm"] - before["vm"]
         result.append((before, delta))
     return result
@@ -133,11 +133,11 @@ def fix(old_bytes, new_bytes):
         if not flags & SMALL:
             continue
         if flags & 0xFFFC != ENTRY:
-            raise ValueError(f"small 方法列表 {methods:#x} 的 entsize 是 {flags & 0xFFFC}")
+            raise ValueError(f"small method list {methods:#x} entsize is {flags & 0xFFFC}")
         old_methods = back(methods)
         old_position = old.offset(old_methods)
         if struct.unpack_from("<II", old.data, old_position) != (flags, count):
-            raise ValueError(f"方法列表 {methods:#x} 在旧文件里对不上")
+            raise ValueError(f"method list {methods:#x} does not match in the old file")
         for index in range(count * 3):
             field = 8 + index * 4
             value = struct.unpack_from("<i", old.data, old_position + field)[0]
@@ -145,16 +145,16 @@ def fix(old_bytes, new_bytes):
                 continue
             target = move(old_methods + field + value)
             if target is None:
-                raise ValueError(f"方法列表 {methods:#x} 第 {index // 3} 项的目标 "
-                                 f"{old_methods + field + value:#x} 不在本库里")
+                raise ValueError(f"method list {methods:#x} the {index // 3} the target of the entry "
+                                 f"{old_methods + field + value:#x} not in this library")
             adjusted = target - (methods + field)
             if not -(1 << 31) <= adjusted < (1 << 31):
-                raise ValueError("相对偏移超出 int32")
+                raise ValueError("the relative offset exceeds int32")
             if index % 3 == 0:
                 before = _string(old, old.pointer(old_methods + field + value))
                 after = _string(new, new.pointer(target))
                 if before is None or before != after:
-                    raise ValueError(f"方法列表 {methods:#x} 第 {index // 3} 项换算后的方法名对不上："
+                    raise ValueError(f"method list {methods:#x} the {index // 3} the converted entry method name does not match: "
                                      f"{before!r} → {after!r}")
             if struct.unpack_from("<i", new.data, position + field)[0] != adjusted:
                 struct.pack_into("<i", new.data, position + field, adjusted)
@@ -189,10 +189,10 @@ def verify(data):
             name, types, imp = struct.unpack_from("<iii", image.data, position + 8 + index * ENTRY)
             selector = image.pointer(entry + name)
             if selector is None or string(selector) is None:
-                raise ValueError(f"{entry:#x}: name 偏移 {name:#x} 指不到 selref/字符串")
+                raise ValueError(f"{entry:#x}: name offset {name:#x} cannot point to selref/string")
             if string(entry + 4 + types) is None:
-                raise ValueError(f"{entry:#x}: types 偏移 {types:#x} 指不到字符串")
+                raise ValueError(f"{entry:#x}: types offset {types:#x} cannot point to the string")
             if imp and not text["vm"] <= entry + 8 + imp < text["vm"] + text["size"]:
-                raise ValueError(f"{entry:#x}: imp 偏移 {imp:#x} 不在 __TEXT")
+                raise ValueError(f"{entry:#x}: imp offset {imp:#x} not in __TEXT")
             total += 1
     return total

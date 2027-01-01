@@ -194,7 +194,7 @@ class Jobs:
                 os.remove(part)
             with self.lock:
                 if not job.get("cancelled"):
-                    self.results[name] = {"kind": kind, "error": "" if code == 0 else error or job["note"] or f"退出码 {code}"}
+                    self.results[name] = {"kind": kind, "error": "" if code == 0 else error or job["note"] or f"exit code {code}"}
                 self.current = self.proc = None
 
 
@@ -217,7 +217,7 @@ def verify(body):
     from ports.ipsw_sources import SOURCES
     name = body.get("name")
     if name not in SOURCES or _size(os.path.join(IPSW, name)) is None:
-        raise ValueError("没有这个文件，或没有它的官方校验值")
+        raise ValueError("this file does not exist, or there is no official checksum for it")
     JOBS.add("verify", [name])
     return {"ok": True}
 
@@ -242,7 +242,7 @@ def _downloading(part):
 def delete(body):
     name = body.get("name") or ""
     if name != os.path.basename(name) or not name.endswith(".ipsw"):
-        raise ValueError("不认识的文件")
+        raise ValueError("unrecognized file")
     if RUNNER.running():
         return {"ok": False, "reason": "busy"}          # 阶段可能正在读它
     path = os.path.join(IPSW, name)
@@ -270,9 +270,9 @@ def main(kind, path):
         while chunk := stream.read(8 << 20):
             digest.update(chunk)
             done += len(chunk)
-            log.progress("校验", done, total)
+            log.progress("verify", done, total)
     if digest.hexdigest() != source["sha256"]:
-        log.die("sha256 与官方的不一致，删掉重新下载")
+        log.die("sha256 does not match the official one, delete and re-download")
 
 
 if __name__ == "__main__":

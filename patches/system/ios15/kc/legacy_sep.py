@@ -174,7 +174,7 @@ def install_transfer(ed, work):
 
 class LegacySep(KernelStep):
     id = "kc.legacy_sep"
-    note = "旧 SEP 协议、密钥与凭据管理兼容，Touch ID 用的旧式收发引擎"
+    note = "old SEP protocol, the key is compatible with credential management, Touch ID the old-style transceiver engine used"
 
     def edit(self, ctx, ed):
         work = ctx.wk("legacy_sep")

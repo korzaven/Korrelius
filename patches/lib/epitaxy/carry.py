@@ -32,24 +32,24 @@ class Carrier:
     def __call__(self, va):
         if not self.old.owner(va):
             if va in self.data:
-                return Carried(self.data[va], "原样", "数据对应")
-            return Carried(None, "没有", "数据地址没有对应")
+                return Carried(self.data[va], "as-is", "data maps to")
+            return Carried(None, "no", "the data address has no match")
         start = self.starts[max(0, bisect.bisect_right(self.starts, va) - 1)]
         if not start <= va < self.old.end[start]:
-            return Carried(None, "没有", "不在任何函数里")
+            return Carried(None, "no", "not in any function")
         if start not in self.pairs:
-            return Carried(None, "没有", f"所在函数 {start:#x} 没有对应")
+            return Carried(None, "no", f"the function it is in {start:#x} no match")
         target = self.pairs[start]
         a, b = self._instructions(self.old, start), self._instructions(self.new, target)
-        note = f"函数 {start:#x} → {target:#x}"
+        note = f"function {start:#x} → {target:#x}"
         if va == start:
-            return Carried(target, "原样" if a[0][1] == b[0][1] else "需看", note)
+            return Carried(target, "as-is" if a[0][1] == b[0][1] else "needs to look at", note)
         at = next((i for i, (pc, _) in enumerate(a) if pc >= va), None)
         for i, j, n in native.SequenceMatcher(None, [t for _, t in a], [t for _, t in b], autojunk=False).get_matching_blocks():
             if at is not None and i <= at < i + n:
-                whole = "原样" if n >= 4 or n == len(a) else "需看"          # 孤零零一两条相同不算证据
+                whole = "as-is" if n >= 4 or n == len(a) else "needs to look at"          # 孤零零一两条相同不算证据
                 return Carried(b[j + at - i][0], whole, note)
-        return Carried(None, "没有", note + "，那条指令变了")
+        return Carried(None, "no", note + ", that instruction changed")
 
     @staticmethod
     def _instructions(image, start):
@@ -77,7 +77,7 @@ def main(argv):
     for path in map(Path, argv[2:]):
         rows = [(va, carry(va)) for va in sorted({int(x, 16) for x in ADDRESS.findall(path.read_text())})]
         if rows:
-            print(f"{path.name}  原样 {sum(c.state == '原样' for _, c in rows)} / {len(rows)}")
+            print(f"{path.name} as-is {sum(c.state == 'as-is' for _, c in rows)} / {len(rows)}")
         for va, c in rows:
             print(f"  {va:#x} → {c.address and hex(c.address)}  {c.state}  {c.why}")
 

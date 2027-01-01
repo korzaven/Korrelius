@@ -37,7 +37,7 @@ def build(ctx, root):
 class Autobrightness(layer.Layer):
     id = "rootfs.autobrightness"
     settings = {SETTING: True}
-    note = "refract-autobrightnessd：亮度下限约 4 nits（FloorNits 默认值）"
+    note = "refract-autobrightnessd: brightness floor about 4 nits (FloorNits default value)"
 
     build = staticmethod(build)
 

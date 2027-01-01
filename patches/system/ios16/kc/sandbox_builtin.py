@@ -25,7 +25,7 @@ NEW = (0x7100581f,                              # cmp  w0, #0x16
 
 class SandboxBuiltin(KernelStep):
     id = "kc.sandbox_builtin"
-    note = "内置 profile 缺失按无 profile 放行"
+    note = "builtin profile missing, treated as none profile allowed through"
 
     def edit(self, ctx, ed):
         for at, old, new in zip(range(SITE, SITE + 12, 4), OLD, NEW):

@@ -120,7 +120,7 @@ def _rebind(binary, stubs_path, required=()):
                     done.add(name)
         off += size
     if not set(required) <= done:
-        raise ValueError(f"导入表里没找到要改指的符号：{set(required) - done}")
+        raise ValueError(f"could not find the symbol to repoint in the import table: {set(required) - done}")
     binary.write_bytes(data)
 
 
@@ -166,7 +166,7 @@ def build(ctx, root):
             if "/" + STUBS in ios_binary.loads(binary):
                 _rebind(binary, "/" + STUBS, required)
             if names and not _rename_services(binary, names):
-                raise ValueError(f"{src} 里没找到要改的服务名")
+                raise ValueError(f"{src} the service name to change was not found inside")
             binary.chmod(0o755)
             hashes.append(ios_binary.sign(binary, entitlements, identifier=identifier))
     layer.compile(ACTIVATE_SRC, root / ACTIVATE, "-O1", "-fobjc-arc", frameworks=system)
@@ -193,7 +193,7 @@ def build(ctx, root):
     lockdown.mkdir(parents=True)
     for name in ("iPhoneCA.pem", "iPhoneDeviceCA.pem"):
         shutil.copy2(ipad / "System/Library/Lockdown" / name, lockdown / name)
-    log.log(f"iOS 激活守护进程层：桩库 {hashes[0]} / mobileactivationd {hashes[1]} / fairplayd {hashes[2]} / activate {hashes[3]} / apsid {hashes[4]}")
+    log.log(f"iOS the activation daemon layer: stub library {hashes[0]} / mobileactivationd {hashes[1]} / fairplayd {hashes[2]} / activate {hashes[3]} / apsid {hashes[4]}")
     return hashes
 
 
@@ -217,7 +217,7 @@ def install(ctx):
 
 class IosActivation(layer.Layer):
     id = "rootfs.ios_activation"
-    note = "iPadOS 15.8.8 的 mobileactivationd 并列改名搬来（com.refract.ios.activationd，按需启动）"
+    note = "iPadOS 15.8.8 mobileactivationd renamed side by side and moved in (com.refract.ios.activationd, start on demand)"
 
     build = staticmethod(build)
 

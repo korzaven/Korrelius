@@ -37,7 +37,7 @@ class Tweaks(SourceOverlay):
     requires = ("rootfs.rootless_bootstrap", "rootfs.launchd_cache")
     after = ("rootfs.rootless_bootstrap",)
     prefix = "/var/jb"
-    note = "tweak 注入：systemhook + launchd 弱加载 + ellekit"
+    note = "tweak inject: systemhook + launchd weak load + ellekit"
     items = (SourceItem(source="patch:systemhook", dest=common.SYSTEMHOOK_SYS, op="copy", depends_on_signing=True, mode=0o755, uid=0, gid=0),
              SourceItem(source="patch:launchd", dest=LAUNCHD, op="copy", depends_on_signing=True, mode=0o755, uid=0, gid=0),
              SourceItem(source="patch:deb", dest=DEB, op="copy", depends_on_signing=False, mode=0o644, uid=0, gid=0))

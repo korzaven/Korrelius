@@ -8,7 +8,7 @@ from patches.system.ios16.rootfs import media
 
 class Media(media.Media):
     id = "rootfs.media"
-    note = "12.5.8 的 H264H6、MP4VH6 解码器和 H264H4 编码器"
+    note = "12.5.8 H264H6, MP4VH6 the decoder and H264H4 encoder"
     libraries = (
         "/System/Library/VideoDecoders/H264H6.videodecoder",
         "/System/Library/VideoDecoders/MP4VH6.videodecoder",

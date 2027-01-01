@@ -20,13 +20,13 @@ class KcScalerColors(Patch):
     versions = ("ios14", "ios15", "ios16")
     requires = ()
     after = ("kc.native_drivers",)
-    note = "A7 的硬件缩放器补上 YUV→RGB 颜色转换（缩略图颜色）"
+    note = "A7 the hardware scaler fills in YUV→RGB color conversion (thumbnail color)"
 
     def apply(self, ctx, art):
         data = bytearray(open(art, "rb").read())
         found = list(TABLE.finditer(data))
         if len(found) != 1:
-            raise ValueError(f"缩放驱动的 A7 版本表匹配到 {len(found)} 处")
+            raise ValueError(f"the scaler driver A7 the version table matched {len(found)} places")
         struct.pack_into("<I", data, found[0].start(1), 3)
         out = ctx.wk("kc.scaler-colors.raw")
         open(out, "wb").write(data)

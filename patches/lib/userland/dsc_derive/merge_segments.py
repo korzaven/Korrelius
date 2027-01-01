@@ -51,7 +51,7 @@ def groups(segments):
         if (previous['name'] not in FIXED and segment['name'] not in FIXED
                 and b0 <= a1 and a0 <= b1):
             if segment['vm'] < previous['vm'] + previous['vmsize']:
-                raise ValueError(f'{previous["name"]} 与 {segment["name"]} 的内容重叠')
+                raise ValueError(f'{previous["name"]} and {segment["name"]} the content overlaps')
             current.append(index)
         else:
             result.append(current)
@@ -80,10 +80,10 @@ def _fix_local_symbols(data, commands):
         raise ValueError(f'ilocalsym = {ilocal}')
     symoff, = struct.unpack_from('<I', data, symtab + 8)
     if data[symoff + 4] & 0xe0:
-        raise ValueError('符号表第 0 项是调试符号，不是提取器的占位符')
+        raise ValueError('symbol table entry 0 the entry is a debug symbol, not the extractor placeholder')
     indirect, count = struct.unpack_from('<II', data, dysymtab + 56)
     if 0 in struct.unpack_from(f'<{count}I', data, indirect):
-        raise ValueError('间接符号表引用了第 0 项')
+        raise ValueError('the indirect symbol table references the 0 items')
     data[symoff + 4] = 0
     struct.pack_into('<II', data, dysymtab + 8, 0, nlocal + 1)
     for i, (kind, blob) in enumerate(commands):
@@ -174,7 +174,7 @@ def merge(source, destination):
         output.append(blob)
     area = b''.join(output)
     if len(area) > sizeofcmds:
-        raise ValueError('合并后的 load command 比原来大')
+        raise ValueError('the merged one load command larger than the original')
     data[32:32 + sizeofcmds] = area + bytes(sizeofcmds - len(area))
     struct.pack_into('<II', data, 16, len(output), len(area))
     Path(destination).write_bytes(data)

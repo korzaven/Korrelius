@@ -57,7 +57,7 @@ class Runner:
         """password：用 sudo -S 跑这一个阶段，只写进 sudo 的 stdin 一次，不记录、不保留。theme：页面当前配色，开机图跟着用。"""
         with self.start_lock:       # 检查与占位要原子
             if self.running():
-                self.put("[!] 有阶段正在运行。\n")
+                self.put("[!] a stage is running. \n")
                 return False
             self.starting = True
             self.cancelled = False
@@ -79,14 +79,14 @@ class Runner:
         with self.start_lock:
             try:
                 if self.cancelled:
-                    self.put("[!] 已在启动前停止，阶段没有运行。\n")
-                    self.put("[*] 阶段结束，退出码 130\n")
+                    self.put("[!] stopped before starting, the stage did not run. \n")
+                    self.put("[*] stage ended, exit code 130\n")
                     return
                 proc = self.proc = subprocess.Popen(
                     command, cwd=REPO, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, bufsize=1, text=True,
                     env={**os.environ, **env}, stdin=subprocess.PIPE)
             except Exception as exc:
-                self.put(f"[ERROR] 启动失败：{exc}\n")
+                self.put(f"[ERROR] boot failed: {exc}\n")
                 return
             finally:
                 self.starting = False
@@ -95,7 +95,7 @@ class Runner:
                 proc.stdin.write(password + "\n")
                 proc.stdin.flush()      # 管道留着回答提问
             except OSError as exc:
-                self.put(f"[ERROR] 密码没能交给 sudo：{exc}\n")
+                self.put(f"[ERROR] the password could not be handed to sudo: {exc}\n")
         for line in proc.stdout:
             head, mark, fields = line.partition(MARK)
             if mark:
@@ -110,19 +110,19 @@ class Runner:
             proc.stdin.close()
         except OSError:
             pass
-        self.put(f"[*] 阶段结束，退出码 {code}\n")
+        self.put(f"[*] stage ended, exit code {code}\n")
 
     def stop(self):
         with self.start_lock:
             if self.starting:
                 self.cancelled = True
-                self.put("[!] 已请求停止（阶段还没启动，取消启动）。\n")
+                self.put("[!] stop requested (the stage has not started yet, cancel the start). \n")
                 return
             proc = self.proc
         if proc is not None and proc.poll() is None:
             children = _descendants(proc.pid)
             proc.terminate()
-            self.put("[!] 已请求停止。\n")
+            self.put("[!] stop requested. \n")
             threading.Thread(target=_reap, args=(proc, children), daemon=True).start()
 
 

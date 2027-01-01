@@ -9,7 +9,7 @@ NEW = 0xD503201F                     # nop
 class GethostuuidOpen(KernelStep):
     id = "kc.gethostuuid_open"
     feature = "macos"
-    note = "gethostuuid 不做沙盒 hw.uuid 检查（同 macOS），apsd 拿得到主机 UUID"
+    note = "gethostuuid no sandboxing hw.uuid check (same macOS), apsd can reach the host UUID"
 
     def edit(self, ctx, ed):
         site = _sites.load(ctx, "GETHOSTUUID_OPEN")

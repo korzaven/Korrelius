@@ -8,7 +8,7 @@ class BaseStream(Patch):
     layer = "rootfs"
     role = "stream"
     feature = "macos"
-    note = "macOS 12.6 系统卷（排除 x86 缓存）"
+    note = "macOS 12.6 system volume (exclude x86 cache)"
 
     def apply(self, ctx, art=None):
         from core.patch import stream_skip
@@ -19,7 +19,7 @@ class BaseStream(Patch):
         marker = f"/mnt6/.refract-{ctx.t['version']}-rootfs"
         if session.sh(f"test -f {marker} && echo yes || true").strip() == b"yes":
             return
-        log.log(f'写入 macOS {ctx.t["os_version"]} 系统 → s{ctx.t["mounts"]["system_b"]}…')
+        log.log(f'write macOS {ctx.t["os_version"]} system → s{ctx.t["mounts"]["system_b"]}…')
         build(ctx)                                  # 先出改写层，拿到只有 x86 的 Mach-O 清单
         # 覆盖层（rootfs.userland / ipados 等，Patch.replaces）随后整文件替换的路径这里不写
         deploy_base(ctx, session, ctx.mount_userland(), "/mnt6", x86_only(ctx) | stream_skip(ctx))

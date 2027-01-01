@@ -95,7 +95,7 @@ class Fileset:
     def read(self, va, n):
         s = self._seg(va)
         if s is None or va + n > s[0] + s[1]:
-            raise ValueError(f"地址不在文件里: {va:#x}+{n:#x}")
+            raise ValueError(f"the address is not in the file: {va:#x}+{n:#x}")
         o = s[2] + va - s[0]
         return self.d[o:o + n]
 
@@ -134,7 +134,7 @@ class Fileset:
             q = st + so
             _, psize, fmt, _, _, pcount = struct.unpack_from("<IHHQIH", d, q)
             if fmt != 8:
-                raise ValueError(f"链式修正格式 {fmt} 不是 KERNEL_CACHE")
+                raise ValueError(f"chained-fixup format {fmt} is not KERNEL_CACHE")
             _, seg_vm, _, seg_fo, _ = self.top[i]
             for pg in range(pcount):
                 start = struct.unpack_from("<H", d, q + 22 + 2 * pg)[0]
@@ -165,7 +165,7 @@ class Fileset:
                 pc = sec["addr"] + i
                 w0, w1 = struct.unpack_from("<II", raw, i)
                 if w0 & 0x9f000000 != 0x90000000:
-                    raise ValueError(f"stub {pc:#x} 不是 adrp")
+                    raise ValueError(f"stub {pc:#x} is not adrp")
                 page = isa.adr_target(w0, pc)
                 lo = (w1 >> 10) & 0xfff
                 got = page + (lo if name == "__auth_stubs" else lo * 8)

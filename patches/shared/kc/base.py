@@ -6,7 +6,7 @@ class Base(Patch):
     id = "kc.base"
     layer = "kc"
     role = "base"
-    note = "施主内核与 KPlooshFinder 启动补丁"
+    note = "the donor kernel and KPlooshFinder the boot patch"
 
     def apply(self, ctx, art=None):
         stock, output = ctx.wk("kc.stock.raw"), ctx.wk("kc.base.raw")

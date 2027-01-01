@@ -64,7 +64,7 @@ def _split_bootstrap():
     with tarfile.open(fileobj=io.BytesIO(raw), mode="r:") as src:
         for m in src:
             if not (m.isfile() or m.isdir() or m.issym() or m.islnk()):
-                raise ValueError(f"bootstrap tar 含不支持的成员类型：{m.name!r}")
+                raise ValueError(f"bootstrap tar contains an unsupported member type: {m.name!r}")
             name = relative(m.name)
             if name is None:
                 continue
@@ -74,11 +74,11 @@ def _split_bootstrap():
             parts = name.split("/")
             for i in range(1, len(parts)):
                 if seen[kind].get("/".join(parts[:i])) == "sym":
-                    raise ValueError(f"bootstrap tar 成员穿过符号链接父目录：{m.name!r}")
+                    raise ValueError(f"bootstrap tar member passes through a symlinked parent directory: {m.name!r}")
             if m.islnk():
                 link_kind, link = storage(relative(m.linkname))
                 if link_kind != kind or not link or seen[kind].get(link) not in ("file",):
-                    raise ValueError(f"bootstrap tar 硬链接目标无效或跨卷：{m.name!r} -> {m.linkname!r}")
+                    raise ValueError(f"bootstrap tar hardlink target invalid or crosses volumes: {m.name!r} -> {m.linkname!r}")
                 m.linkname = link
             m.name = name
             seen[kind][name] = "sym" if m.issym() else "dir" if m.isdir() else "file"
@@ -194,7 +194,7 @@ def deploy(ctx, rd, system, data):
     private_key, public_key = ssh_access.client_key(KEYDIR, "rsa", "refract-ios16-rootful")
     rd.sh(f"test -f {data}/.refract-ios16-data")
     if rd.sh(f"test -e {data}/jb && echo yes || true").strip() == b"yes":
-        raise RuntimeError("Data16 已装 rootless（/var/jb），rootful 只能装在干净的 System16/Data16 上")
+        raise RuntimeError("Data16 installed rootless (/var/jb), rootful can only be installed on a clean System16/Data16 on")
     if rd.sh(f"test -f {system}/.procursus_strapped && echo yes || true").strip() != b"yes":
         system_tar, data_tar = _split_bootstrap()
         # umask 022：-p 照归档保留成员自身的权限，tar 自行补建的中间目录（归档里没有的）不会继承

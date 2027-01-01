@@ -38,7 +38,7 @@ def resign(data, name):
     """原地换成 4K 页签名，返回新 cdhash。改动要先写进 data。"""
     off, size = struct.unpack_from("<QQ", data, 0x28)
     if off + size != len(data):
-        raise ValueError(f"{name}: 签名不在文件末尾")
+        raise ValueError(f"{name}: the signature is not at the file end")
 
     def hash_pages(new_size):
         struct.pack_into("<Q", data, 0x30, new_size)
@@ -59,13 +59,13 @@ def build(src, edits):
         data = bytearray(path.read_bytes())
         for at, old, new in located(data, edits):
             if data[at:at + len(old)] != old:
-                raise ValueError(f"{path.name} {at:#x}: 内容不是预期的原值")
+                raise ValueError(f"{path.name} {at:#x}: content is not the expected original value")
             data[at:at + len(new)] = new
             done += 1
         rows.append(resign(data, path.name).hex())
         (src.dyld4k / path.name).write_bytes(data)
     if not rows or done != len(edits):
-        raise ValueError(f"共享缓存有 {len(edits)} 处改动，只写进 {done} 处，共 {len(rows)} 个子缓存")
+        raise ValueError(f"the shared cache has {len(edits)} change at, write only into {done} places, total {len(rows)} subcaches")
     record(src, "dyld_cache", rows)
     return len(rows)
 
@@ -87,14 +87,14 @@ def deploy(rd, mnt, src, edits):
         offset, _ = struct.unpack_from("<QQ", data, 0x28)
         old = rd.read_range(remote, 0, 0x38)
         if old[:0x28] != data[:0x28] or struct.unpack_from("<Q", old, 0x28)[0] != offset:
-            raise ValueError(f"{name}: 设备上的文件和本地原件对不上")
+            raise ValueError(f"{name}: the file on the device does not match the local original")
         if _written(rd, remote, old, data, offset, located(data, edits)):
-            print(f"{name} 没变", flush=True)
+            print(f"{name} unchanged", flush=True)
             continue
         for at, _, new in located(data, edits):
             rd.write_range(remote, at, new)
             if rd.read_range(remote, at, len(new)) != new:
-                raise ValueError(f"{name} {at:#x}: 改动写回校验失败")
+                raise ValueError(f"{name} {at:#x}: write-back verification of the change failed")
         with tempfile.NamedTemporaryFile() as tmp:
             tmp.write(data[offset:])
             tmp.flush()
@@ -103,7 +103,7 @@ def deploy(rd, mnt, src, edits):
         rd.write_range(remote, 0x30, data[0x30:0x38])
         length = int(rd.sh(f'ls -l "{remote}"').split()[4])
         if rd.read_range(remote, 0x28, 0x10) != data[0x28:0x38] or length != len(data):
-            raise ValueError(f"{name}: 写回校验失败")
+            raise ValueError(f"{name}: write-back verification failed")
         print(f"{name} ok", flush=True)
     rd.sh("sync")
 
@@ -114,7 +114,7 @@ class DyldCache(Patch):
     role = "overlay"
     requires = ("rootfs.base_stream",)
     resumable = False            # 别的步骤改了内容也要重写
-    note = "写入各步骤对共享缓存的改动，换成 4K 页签名"
+    note = "writes each step changes to the shared cache, change to 4K page signature"
 
     def signing_inputs(self, ctx):
         return recorded(ctx, "dyld_cache")

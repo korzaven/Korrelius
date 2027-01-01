@@ -37,7 +37,7 @@ PROFILE = dict(
 class TouchId(KernelStep):
     id = "kc.touchid"
     after = ("kc.native_drivers", "kc.wifi", "kc.legacy_sep")
-    note = "Touch ID：iOS 12 SEP 收发桥"
+    note = "Touch ID: iOS 12 SEP transceive bridge"
 
     def edit(self, ctx, ed):
         mesa_bridge.install(ed, ctx.wk("touchid"), PROFILE)

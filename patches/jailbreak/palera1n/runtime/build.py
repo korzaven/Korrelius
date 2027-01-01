@@ -24,7 +24,7 @@ def _sha(path):
 def prepare(work, mode):
     source, stub, device_path, extra = MODES[mode]
     if json.loads((SRC / "UPSTREAM.json").read_text())["sha256"] != _sha(SRC / "jsmn.h"):
-        raise ValueError("jsmn.h 和 UPSTREAM.json 记的不是同一份")
+        raise ValueError("jsmn.h and UPSTREAM.json what is recorded is not the same copy")
     output = Path(work) / f"refract-{mode}-runtime"
     facts = helper.build(SRC / source, SRC / stub, output, f"com.refract.ios15.{mode}-runtime")
     cdhash, kind = TrustCache._cdhash_any(str(output))

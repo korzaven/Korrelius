@@ -194,7 +194,7 @@ class Task:
             with core() if room else contextlib.nullcontext():
                 out = True, work()
         except Exception as e:                                          # 连同出错位置一起送回去
-            e.add_note("子进程：\n" + traceback.format_exc())
+            e.add_note("child process: \n" + traceback.format_exc())
             out = False, e
         self._child.send_bytes(pickle.dumps(out, pickle.HIGHEST_PROTOCOL))
 
@@ -280,7 +280,7 @@ def relay(items, ready, step, after, baton, cost=None):
                 continue
             i, task, process = running.pop(pipe)
             if not pipe.poll():
-                raise RuntimeError(f"{items[i]}：子进程没交结果就退出了")
+                raise RuntimeError(f"{items[i]}: child process exited without returning a result")
             ok, value = pickle.loads(pipe.recv_bytes())
             if not ok:
                 raise value

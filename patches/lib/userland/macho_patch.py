@@ -24,7 +24,7 @@ def edit(data, sites, what):
     for offset, before, after in sites:
         before, after = _bytes(before), _bytes(after)
         if data[offset:offset + len(before)] != before:
-            raise ValueError(f"{what} 不是补丁对应的版本：{offset:#x} 处原内容不符")
+            raise ValueError(f"{what} not the version the patch targets: {offset:#x} original content does not match at this site")
         data[offset:offset + len(after)] = after
     return data
 
@@ -39,7 +39,7 @@ def add_library(data, library):
     text = data.find(b"__text\0\0\0\0\0\0\0\0\0\0__TEXT")
     first, end = struct.unpack_from("<I", data, text + 48)[0], 32 + size
     if end + length > first or any(data[end:end + length]):
-        raise ValueError(f"Mach-O 头部没有空间加入 /{library}")
+        raise ValueError(f"Mach-O the header has no room to add /{library}")
     data[end:end + length] = command
     struct.pack_into("<II", data, 16, count + 1, size + length)
 
@@ -73,5 +73,5 @@ def cdhash(path):
     info = subprocess.run(["codesign", "-dvvv", str(path)], capture_output=True, text=True).stderr
     found = re.search(r"CDHash=([0-9a-f]{40})", info)
     if found is None:
-        raise ValueError(f"{path}: 读不到 CDHash")
+        raise ValueError(f"{path}: cannot read CDHash")
     return found.group(1)

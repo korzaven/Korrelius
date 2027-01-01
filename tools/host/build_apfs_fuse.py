@@ -42,7 +42,7 @@ def build():
         if vendor.trusted(BIN):
             print("apfs-fuse already built:", BIN)
             return BIN
-        print("apfs-fuse SHA-256 不在清单里，从源码重建:", BIN)
+        print("apfs-fuse SHA-256 is not in the manifest, rebuild from source:", BIN)
 
     for tool in ("git", "cmake"):
         if not shutil.which(tool):

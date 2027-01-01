@@ -74,7 +74,7 @@ class Payload:
                     addend = symbol - (1 << 24) if symbol & (1 << 23) else symbol
                     continue
                 if not info & (1 << 27):
-                    raise ValueError(f"目标文件有 按节编号的重定位: {kind}")
+                    raise ValueError(f"the target file has relocation by section number: {kind}")
                 target = symbol_target(self.symbols[symbol]) + addend
                 at = section["offset"] + location
                 pc = address + at
@@ -91,10 +91,10 @@ class Payload:
                             scale = 16
                     offset = target & 0xfff
                     if offset % scale:
-                        raise ValueError("装载地址没对齐")
+                        raise ValueError("the load address is not aligned")
                     word = (word & ~(0xfff << 10)) | ((offset // scale) << 10)
                 else:
-                    raise ValueError(f"不支持的重定位: {kind}")
+                    raise ValueError(f"unsupported relocation: {kind}")
                 struct.pack_into("<I", code, at, word)
                 addend = 0
         return code, labels

@@ -48,7 +48,7 @@ class MergeBootargsTests(unittest.TestCase):
         custom = " ".join(f"k{i}=" + "x" * 20 for i in range(12))
         with self.assertRaises(target.BootArgsError) as ctx:
             target.merge_bootargs(custom, ())
-        self.assertIn("超过上限", str(ctx.exception))
+        self.assertIn("over the limit", str(ctx.exception))
 
     def test_limit_leaves_room_for_appended_args(self):
         room = target.BOOTARGS_MAX - target.BOOTARGS_RESERVE

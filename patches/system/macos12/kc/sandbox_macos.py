@@ -12,7 +12,7 @@ NAMED = ((1, 0x10), (22, 0x7fc))                                  # (call, 原�
 class SandboxMacos(KernelStep):
     id = "kc.sandbox_macos"
     feature = "macos"
-    note = "沙盒按 macOS 分工：exec 不套 seatbelt-profiles；SET_PROFILE/按名字的配置接受不生效"
+    note = "the sandbox by macOS division of labor: exec does not wrap seatbelt-profiles; SET_PROFILE/name-based config accept has no effect"
 
     def edit(self, ctx, ed):
         cfg = _sites.load(ctx, "SANDBOX_MACOS")

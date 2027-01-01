@@ -141,17 +141,17 @@ FIELD_SEEDS = {
 }
 
 SETTLED = {
-    0xfffffff006cf0fe0: "sysctl_req 的 oldfunc（+0x28）/ newfunc（+0x48），C 结构里的函数指针；16.6 的 AppleD2186PMU 用同样的偏移",
-    0xfffffff006cf10a8: "sysctl_req 的 oldfunc（+0x28）/ newfunc（+0x48），C 结构里的函数指针；16.6 的 AppleD2186PMU 用同样的偏移",
-    0xfffffff006cf113c: "sysctl_req 的 oldfunc（+0x28）/ newfunc（+0x48），C 结构里的函数指针；16.6 的 AppleD2186PMU 用同样的偏移",
-    0xfffffff006cf1160: "sysctl_req 的 oldfunc（+0x28）/ newfunc（+0x48），C 结构里的函数指针；16.6 的 AppleD2186PMU 用同样的偏移",
-    0xfffffff0065cb838: "C 回调表",
-    0xfffffff006351960: "OSData 槽 27 getBytesNoCopy，15、16、17 相同。对象由 0x6351890 / 0x63518fc 经指针参数交回来，接着按 {长度, 内容} 写进回复；16.7、17.7 原生的 0x5efcc0c、0x647bdec 取同一个槽",
-    0xfffffff0063525ec: "内存描述符槽 35，15、16 相同",
-    0xfffffff00684f9ec: "内存描述符槽 43 appendBytes，15、16 相同",
-    0xfffffff00684fa68: "同上",
-    0xfffffff0063cbc70: "直接取 AppleUSBAudioDevice 自己的虚表槽 134，在 IOService 范围内，没有位移",
-    0xfffffff005e0ed4c: "等 AppleSTDP2700 出现才往下走，J81 没有这个硬件",
+    0xfffffff006cf0fe0: "sysctl_req oldfunc (+0x28)/ newfunc (+0x48), C the function pointer in the struct; 16.6 AppleD2186PMU use the same offset",
+    0xfffffff006cf10a8: "sysctl_req oldfunc (+0x28)/ newfunc (+0x48), C the function pointer in the struct; 16.6 AppleD2186PMU use the same offset",
+    0xfffffff006cf113c: "sysctl_req oldfunc (+0x28)/ newfunc (+0x48), C the function pointer in the struct; 16.6 AppleD2186PMU use the same offset",
+    0xfffffff006cf1160: "sysctl_req oldfunc (+0x28)/ newfunc (+0x48), C the function pointer in the struct; 16.6 AppleD2186PMU use the same offset",
+    0xfffffff0065cb838: "C callback table",
+    0xfffffff006351960: "OSData slot 27 getBytesNoCopy, 15, 16, 17 identical. the object is by 0x6351890 / 0x63518fc returned via a pointer argument, then by {length, content} write into the reply; 16.7, 17.7 native 0x5efcc0c, 0x647bdec takes the same slot",
+    0xfffffff0063525ec: "the memory-descriptor slot 35, 15, 16 identical",
+    0xfffffff00684f9ec: "the memory-descriptor slot 43 appendBytes, 15, 16 identical",
+    0xfffffff00684fa68: "same as above",
+    0xfffffff0063cbc70: "read directly AppleUSBAudioDevice its own vtable slot 134, in IOService within range, no displacement",
+    0xfffffff005e0ed4c: "etc. AppleSTDP2700 proceed only when it appears, J81 this hardware is absent",
 }
 
 # 171～173 只转发给成员对象的 36/37/39 槽，成员在 16 里整体 +1，三个的次序没变

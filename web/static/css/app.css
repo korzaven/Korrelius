@@ -195,7 +195,7 @@ button.ready small { color: var(--rose); }
 /* 晶体：左边一束光进来，右边散成三束；光束从晶体中心（图上 48%, 51%）伸出 */
 .crystal { position: relative; width: 280px; height: 176px; }
 .crystal img { position: absolute; top: -56px; left: 0; width: 280px; height: 280px; filter: brightness(.74) saturate(1.5); }
-[data-theme=dark] .crystal img { filter: drop-shadow(0 0 34px rgba(150, 170, 255, .28)); }
+[data-theme=dark] .crystal img { filter: drop-shadow(0 0 34px rgba(255, 255, 255, .16)); }
 .ray { position: absolute; left: 136px; top: 87px; width: 460px; height: 1.5px; transform-origin: 0 50%; rotate: var(--a); background: linear-gradient(90deg, transparent 24%, var(--c) 30%, transparent); opacity: .75; }
 .ray.in { left: -324px; transform-origin: 100% 50%; --a: 7.8deg; background: linear-gradient(270deg, transparent 24%, var(--ink-3) 30%, transparent); }
 .ray:nth-of-type(2) { --a: 15.5deg; --c: var(--part-keep); } .ray:nth-of-type(3) { --a: 19.6deg; --c: var(--part-used); } .ray:nth-of-type(4) { --a: 24deg; --c: var(--part-clean); }
@@ -227,7 +227,7 @@ button.ready small { color: var(--rose); }
 .ver.native::before { border-color: var(--ink-3); border-radius: 1px; background: var(--dot); rotate: 45deg; }
 /* 线画在圆点那一高度：标签块高 18 + 17.5，圆点中心离块中心约 11 */
 .rail { align-self: center; height: 1.5px; margin: 0 calc(50% / var(--span, 1)); translate: 0 -12px; background: linear-gradient(90deg, var(--ink-3), var(--rose)); opacity: .55; }
-:root { --dot: #e2e3e6; } :root[data-theme=dark] { --dot: #282e3e; }
+:root { --dot: #e2e3e6; } :root[data-theme=dark] { --dot: #2a2a2c; }
 .key { display: flex; flex-wrap: wrap; gap: 4px 22px; padding-top: 12px; border-top: 1px solid var(--rule); color: var(--ink-3); }
 .key .ver { padding: 0 0 0 18px; }
 .key .ver::before { top: 4px; left: 0; margin: 0; }

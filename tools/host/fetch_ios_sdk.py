@@ -21,14 +21,14 @@ def fetch():
         return Path(chosen)
     if DEST.is_dir():
         return DEST
-    print(f"下载 {NAME}…", flush=True)
+    print(f"download {NAME}…", flush=True)
     partial = DEST.with_name(NAME + ".partial")
     shutil.rmtree(partial, ignore_errors=True)
     partial.mkdir(parents=True)
     archive = partial / "sdk.tar.xz"
-    download(URL, archive, ssl_context(), f"手动下载后解压到 {DEST.parent}，得到 {DEST}")
+    download(URL, archive, ssl_context(), f"after downloading manually, extract to {DEST.parent}, giving {DEST}")
     if hashlib.sha256(archive.read_bytes()).hexdigest() != SHA256:
-        raise SystemExit(f"{NAME} 的 SHA-256 不匹配：{URL}")
+        raise SystemExit(f"{NAME} SHA-256 does not match: {URL}")
     with tarfile.open(archive) as tar:
         tar.extractall(partial)
     (partial / NAME).rename(DEST)

@@ -49,7 +49,7 @@ def _repoint(kernel, data, pc, old, new):
     """adrp xd ; add xd, xd, #lo12 → new（先核对它确实指向 old）。"""
     word, add = struct.unpack_from("<II", data, kernel.offset(pc, 8))
     if isa.address_target(word, add, pc) != old:
-        raise ValueError(f"{pc:#x} 不是指向 {old:#x} 的 adrp+add")
+        raise ValueError(f"{pc:#x} does not point to {old:#x} adrp+add")
     data[kernel.offset(pc, 8):kernel.offset(pc, 8) + 8] = isa.address(pc, new, word & 31)
 
 
@@ -72,7 +72,7 @@ def _references(kernel, lo, hi):
 class SandboxCollection(KernelStep):
     id = "kc.sandbox_collection"
     requires = ("kc.base", "kc.strip", "kc.sandbox_platform")
-    note = "内置 profile 集合换 iOS 版"
+    note = "builtin profile the set switched iOS version"
 
     def edit(self, ctx, ed):
         kernel, data = ed.kernel, ed.data
@@ -82,7 +82,7 @@ class SandboxCollection(KernelStep):
 
         for address, old in OLD.items():
             if word(address) != old:
-                raise ValueError(f"内置集合加载参数指令变化: {address:#x}")
+                raise ValueError(f"builtin set load-parameter instruction changed: {address:#x}")
         blob = ios_data(ctx, IOS_HEADER, IOS_SIZE)
 
         # 整段除已知引用外无人指向（tvOS 集合的唯一引用是本步要改的 ADRP 处，平台 profile 已由 sandbox_platform 改走）
@@ -90,17 +90,17 @@ class SandboxCollection(KernelStep):
         refs = _references(kernel, *HOLE)
         stray = [(hex(t), s if isinstance(s, str) else hex(s)) for t, s in refs if s not in known]
         if stray:
-            raise ValueError(f"Sandbox __TEXT 待复用区还有别的引用: {stray[:8]}")
+            raise ValueError(f"Sandbox __TEXT the reuse region still has other references: {stray[:8]}")
         for t, s in refs:
             if s == SECOND_REF and t != SECOND or s in BLOCK_REFS and not BLOCK <= t < BLOCK + BLOCK_SIZE:
-                raise ValueError(f"{s:#x} 指向 {t:#x}，不在预期块内")
+                raise ValueError(f"{s:#x} points to {t:#x}, not in the expected block")
 
         block = kernel.read(BLOCK, BLOCK_SIZE)
         second = kernel.read(SECOND, SECOND_SIZE)
         target = HOLE[0]
         new_block = (target + IOS_SIZE + 15) & ~15 | (BLOCK & 15)
         if target & 15 or new_block + BLOCK_SIZE > HOLE[1]:
-            raise ValueError("Sandbox __TEXT 放不下 iOS 集合 + 0x664 块")
+            raise ValueError("Sandbox __TEXT does not fit iOS set + 0x664 block")
         # 集合以 NUL 结尾：其后补非零护栏，免得后续按"全零即空闲"分配的步骤从这个 NUL 开始占位
         span = (SECOND_SIZE + 0x10 + 15) & ~15
         new_second = allocate_prelink(kernel, span)

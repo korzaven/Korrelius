@@ -85,12 +85,12 @@ SAME_AS = {                                                      # A8 的同族�
 }
 
 CALLBACKS = {
-    **dict.fromkeys((0xfffffff00868d318, 0xfffffff00868d3d4, 0xfffffff00868d468, 0xfffffff00868d488), "sysctl_req 的 oldfunc / newfunc"),
-    **dict.fromkeys((0xfffffff008049304, 0xfffffff0080ac3d0, 0xfffffff0080aed48, 0xfffffff0080b349c), "C 回调结构 {对象, …, 函数}，不是虚表"),
-    0xfffffff007d56b58: "成员函数指针来自 __DATA 里的 {名字, 函数, 0} 表，都不是虚函数",
+    **dict.fromkeys((0xfffffff00868d318, 0xfffffff00868d3d4, 0xfffffff00868d468, 0xfffffff00868d488), "sysctl_req oldfunc / newfunc"),
+    **dict.fromkeys((0xfffffff008049304, 0xfffffff0080ac3d0, 0xfffffff0080aed48, 0xfffffff0080b349c), "C callback struct {object, …, function}, not a vtable"),
+    0xfffffff007d56b58: "the member function pointer comes from __DATA in {name, function, 0} table, none are virtual functions",
     **dict.fromkeys((0xfffffff0087118f0, 0xfffffff008711964, 0xfffffff008711a68, 0xfffffff008711a88, 0xfffffff00871215c, 0xfffffff0087150b0, 0xfffffff0087155f8, 0xfffffff008715670),
-                    "一起搬的 GPU 加速器类（直接继承 IOService）自己的槽 188～194，新旧编号相同"),
-    **dict.fromkeys((0xfffffff008752a28, 0xfffffff008752a5c, 0xfffffff00875359c, 0xfffffff0087535d0), "GPU 命令队列 +0xa18 内嵌的对象，虚表 0x79dc198 全是驱动自己的函数"),
+                    "moved together GPU the accelerator class (directly inherits IOService)its own slot 188~194, new and old numbers are the same"),
+    **dict.fromkeys((0xfffffff008752a28, 0xfffffff008752a5c, 0xfffffff00875359c, 0xfffffff0087535d0), "GPU command queue +0xa18 the embedded object, vtable 0x79dc198 all are the driver own functions"),
 }
 # GPU 对象池的第一个字段指回加速器（0x8745f1c 写入），经它读 +0x378
 LOADS = {0xfffffff00868c340: "AppleD2089PMU",                                             # ADC 的中断回调：[this+0x40]，前面 0x868c1d0 同一个字段

@@ -15,11 +15,11 @@ class MemoryThresholds(DeviceTreeStep):
     id = "dt.memory_thresholds"
     feature = "macos"
     versions = ("macos12",)
-    note = "不按可用内存杀进程（照 macOS）"
+    note = "does not kill processes by available memory (image macOS)"
 
     def edit(self, ctx, tree):
         node = find_node_by_path(tree, ["defaults"])
         if node is None or set(THRESHOLDS) & set(props(node)):
-            raise ValueError("DeviceTree 里没有 /defaults，或已经有 jetsam 水位线")
+            raise ValueError("DeviceTree has no /defaults, or already has jetsam watermark")
         for name, value in THRESHOLDS.items():
             add_prop(node, name, value)

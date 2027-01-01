@@ -48,7 +48,7 @@ class Source:
         mnt = self.cache / "mnt" / name
         root = Path(dmgs.attach(dmg, mnt))        # Linux 上是 mnt/root，不是 mnt
         if not dmgs.owners_on(mnt):
-            raise RuntimeError(f"{name} 未以 owners 模式挂载（{mnt}）")
+            raise RuntimeError(f"{name} not with owners mode mount ({mnt})")
         return root
 
     def os_root(self):
@@ -82,7 +82,7 @@ def recorded(ctx, name):
     """record 记下的，写成 signing_inputs 的形式。"""
     path = source(ctx).out / f"{name}.cdhashes"
     if not path.exists():
-        log.die(f"没有 {path}，启动包会缺签名：先对这个系统跑一遍 patch-rootfs")
+        log.die(f"no {path}, the boot package will lack a signature: run once against this system first patch-rootfs")
     return {"entries": [(bytes.fromhex(line), TrustCache.HASH_SHA256) for line in path.read_text().split()]}
 
 
@@ -95,7 +95,7 @@ def put(rd, local, dest, mode=0o755):
     if int(rd.sh(f'ls -l "{dest}"').split()[4]) != len(data) or \
             rd.read_range(dest, 0, 0x40) != data[:0x40] or \
             rd.read_range(dest, max(0, len(data) - 0x40), min(0x40, len(data))) != data[-0x40:]:
-        raise RuntimeError(f"{dest}: 写回校验失败")
+        raise RuntimeError(f"{dest}: write-back verification failed")
 
 
 def add_boot_job(cache, mode, arguments, path, home):
@@ -121,7 +121,7 @@ def system_a(ctx, relative):
     ctx.ssh.mount(ctx.t["mounts"]["native"], "/mnt1", ro=True)
     data = ctx.ssh.sh(f'cat "/mnt1/{relative}"')
     if not data:
-        raise RuntimeError(f"SystemA 上 {relative} 为空")
+        raise RuntimeError(f"SystemA on {relative} is empty")
     return data
 
 

@@ -48,7 +48,7 @@ class _Client:
             out = subprocess.run([self.irecovery, "-s"], input=script.encode(), capture_output=True,
                                  timeout=20).stdout.decode(errors="replace")
         except subprocess.TimeoutExpired:
-            raise IBootLost("读 iBEC 的 NVRAM 超时")
+            raise IBootLost("read iBEC NVRAM timeout")
         values = [line.strip() for line in out.replace("\r", "\n").split("\n") if TOKEN.match(line.strip())]
         return values[-1] if values else None
 
@@ -56,7 +56,7 @@ class _Client:
         try:
             run([self.irecovery, "-c", cmd], timeout=20)
         except subprocess.TimeoutExpired:
-            raise IBootLost(f"iBEC 不应答：{cmd}")
+            raise IBootLost(f"iBEC does not reply: {cmd}")
 
     def close(self):
         pass
@@ -114,7 +114,7 @@ def _retire(base, src, label):
                 shutil.move(os.path.join(work, name), os.path.join(dst, "workdirs", system_id, name))
     if src != base:
         shutil.rmtree(src, ignore_errors=True)
-    log.log(f"旧状态已挪到 {os.path.relpath(dst, base)}")
+    log.log(f"the old state was moved to {os.path.relpath(dst, base)}")
 
 
 def retire_current():
@@ -138,7 +138,7 @@ def ensure(ctx, irecovery):
     ecid = parse_irecovery(out.decode(errors="replace"))
     if not ecid:
         # iBEC 没应答：多半是它起不来被看门狗复位了（设备回 DFU 或直接重启进系统），交给发链的一方重发/报错
-        raise IBootLost("iBEC 里读不到 ECID（设备已离开 Recovery，可能被看门狗复位）")
+        raise IBootLost("iBEC cannot read in ECID (the device has left Recovery, may have been reset by the watchdog)")
     base = target.state_dir()
     record = _record(base)
     previous = record.get("current")
@@ -148,7 +148,7 @@ def ensure(ctx, irecovery):
         if token and record.get("current") == [ecid, token]:
             return False
         if token and os.path.isdir(os.path.join(base, ecid, token)):
-            log.log(f"设备 {ecid} 代次 {token}：切换到它的记录")
+            log.log(f"device {ecid} generation {token}: switching to its record")
             record["current"] = [ecid, token]
             _save_record(base, record)
             if previous:
@@ -161,7 +161,7 @@ def ensure(ctx, irecovery):
             client.command(f"setenv {VAR} {token}")
             client.command("saveenv")
             if client.getenv(VAR) != token:
-                log.die("iBEC 里写入设备标记失败")
+                log.die("iBEC failed to write the device marker into")
     finally:
         client.close()
 
@@ -170,7 +170,7 @@ def ensure(ctx, irecovery):
     retired = 0
     if fresh and owner in (ecid, ""):
         # 分代以前装的：没法知道升级前有没有刷过机，照旧沿用
-        log.log(f"设备 {ecid} 首次分代（标记 {token}），沿用现有记录")
+        log.log(f"device {ecid} first generation (marker {token}), keeps the existing record")
         _move_items(base, new_dir)
     else:
         if owner in (ecid, ""):
@@ -180,11 +180,11 @@ def ensure(ctx, irecovery):
             if old != token and os.path.isdir(os.path.join(base, ecid, old)):
                 _retire(base, os.path.join(base, ecid, old), f"{ecid}-{old}")
                 retired += 1
-        reason = "NVRAM 里没有标记" if fresh else f"标记 {token} 没有本地记录"
+        reason = "NVRAM has no marker in it" if fresh else f"marker {token} has no local record"
         if retired:
-            log.log(f"设备 {ecid}：{reason}，判定刷过机，开新一代 {token}；以前的记录作废，需要重新 extract-im4m、快照、安装")
+            log.log(f"device {ecid}: {reason}, judged re-flashed, start a new generation {token}; the previous record is voided, needs to redo extract-im4m, snapshot, install")
         else:
-            log.log(f"设备 {ecid}：第一次见到，开新一代 {token}")
+            log.log(f"device {ecid}: seen for the first time, start a new generation {token}")
     os.makedirs(new_dir, exist_ok=True)
     record["current"] = [ecid, token]
     _save_record(base, record)

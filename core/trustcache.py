@@ -49,14 +49,14 @@ class TrustCache:
         from patches.lib.userland import macho_patch
         sig = macho_patch.sign_detached(plist)
         cdhash = self._cdhash(plist, sig)
-        log.log(f"  新缓存 cdhash(sha256): {cdhash.hex()}")
+        log.log(f" new cache cdhash(sha256): {cdhash.hex()}")
 
         # 3. 插入静态 TC
         with open(self.ctx.donor("trustcache"), "rb") as stream:
             merged = self.merge(img4.extract(stream.read()), {cdhash: self.HASH_SHA256})
         with open(raw, "wb") as stream:
             stream.write(merged)
-        log.log(f"  TrustCache: {(len(merged) - 24) // 22} 条")
+        log.log(f"  TrustCache: {(len(merged) - 24) // 22} entries")
         return {"plist": plist, "sig": sig, "raw": raw}
 
     @staticmethod
@@ -64,7 +64,7 @@ class TrustCache:
         version, = struct.unpack_from("<I", data, 0)
         count, = struct.unpack_from("<I", data, 20)
         if version != 1 or len(data) != 24 + count * 22:
-            log.die("TrustCache v1 布局错误")
+            log.die("TrustCache v1 layout error")
         return data[:20], {data[24 + i * 22:44 + i * 22]: data[24 + i * 22:46 + i * 22]
                            for i in range(count)}
 
@@ -83,7 +83,7 @@ class TrustCache:
             version, count = struct.unpack_from("<I", data, 0)[0], struct.unpack_from("<I", data, 20)[0]
             size = {1: 22, 2: 24}.get(version)
             if size is None or len(data) != 24 + count * size or version != new[0]:
-                log.die("TrustCache 布局错误")
+                log.die("TrustCache layout error")
             tables.append({data[i:i + 20]: data[i:i + size] for i in range(24, len(data), size)})
         entries = {**tables[1], **tables[0]}
         return (new[:20] + struct.pack("<I", len(entries)) + b"".join(entries[key] for key in sorted(entries)),
@@ -97,10 +97,10 @@ class TrustCache:
         command.append(path)
         result = subprocess.run(command, capture_output=True, text=True)
         if result.returncode:
-            log.die(f"无法读取 cdhash: {path}\n{result.stderr}")
+            log.die(f"cannot read cdhash: {path}\n{result.stderr}")
         match = re.search(r"CandidateCDHash sha256=([0-9a-f]{40})", result.stderr)
         if match is None:
-            log.die(f"codesign 未输出 sha256 cdhash: {path}")
+            log.die(f"codesign produced no sha256 cdhash: {path}")
         return bytes.fromhex(match.group(1))
 
     HASH_SHA1 = 1
@@ -112,12 +112,12 @@ class TrustCache:
         （Cydia 底包里的旧工具）取 sha1 cdhash，TrustCache 条目的类型字节写 1。"""
         result = subprocess.run(["codesign", "-d", "-vvvv", path], capture_output=True, text=True)
         if result.returncode:
-            log.die(f"无法读取 cdhash: {path}\n{result.stderr}")
+            log.die(f"cannot read cdhash: {path}\n{result.stderr}")
         for name, kind in (("sha256", TrustCache.HASH_SHA256), ("sha1", TrustCache.HASH_SHA1)):
             match = re.search(rf"CandidateCDHash {name}=([0-9a-f]{{40}})", result.stderr)
             if match:
                 return bytes.fromhex(match.group(1)), kind
-        log.die(f"codesign 未输出 cdhash: {path}")
+        log.die(f"codesign produced no cdhash: {path}")
 
     def build_full(self):
         builder = importlib.import_module(self.ctx.t["trustcache_builder"])

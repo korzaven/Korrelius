@@ -130,7 +130,7 @@ def _stub(pc, reg, wide, check):
 class Wlan(KernelStep):
     id = "kc.wlan"
     feature = "macos"
-    note = "macOS 的 Wi-Fi 程序：读状态不要授权（写要 root 或授权），扫描不降级成只读缓存、结束码和缓存更新通知按 macOS 的约定"
+    note = "macOS Wi-Fi program: reading state needs no authorization (writing needs root or authorize), scan does not fall back to a read-only cache, exit code and cache-update notification per macOS the convention of"
 
     def edit(self, ctx, ed):
         kernel, data = ed.kernel, ed.data
@@ -138,7 +138,7 @@ class Wlan(KernelStep):
             ctx, (CHECK, FALLBACK, PROC_PID_GOT, SITES, SCAN_SITES, SCAN_DONE_SITE))
         word = lambda va: struct.unpack_from("<I", data, kernel.offset(va, 4))[0]
         if tuple(word(check + 4 * i) for i in range(2)) != CHECK_HEAD:
-            raise ValueError("IO80211 ioctl 权限检查函数变化")
+            raise ValueError("IO80211 ioctl permission-check function changed")
         ents = []
         for va in _adrp_add_targets(word, check, ENT_SCAN_WORDS):
             try:
@@ -147,20 +147,20 @@ class Wlan(KernelStep):
             except ValueError:
                 pass
         if len(ents) != 1:
-            raise ValueError(f"IO80211 ioctl 权限检查查的 entitlement 变化（CHECK 里指向 {ENT_TEXT[:-1].decode()} 的引用有 {len(ents)} 处）")
+            raise ValueError(f"IO80211 ioctl what the permission check checks entitlement change (CHECK points to inside {ENT_TEXT[:-1].decode()} the references of it have {len(ents)} places)")
         if tuple(word(fallback + 4 * i) for i in range(3)) != FALLBACK_WORDS:
-            raise ValueError("IO80211 ioctl 权限检查的兜底判断变化")
+            raise ValueError("IO80211 ioctl permission-check fallback test changed")
         symbols = kernel.symbols()
         if "_proc_pid" not in symbols or "_proc_suser" not in symbols:
-            raise ValueError("内核缺符号 _proc_pid / _proc_suser")
+            raise ValueError("the kernel is missing a symbol _proc_pid / _proc_suser")
         if struct.unpack_from("<Q", data, kernel.offset(proc_pid_got, 8))[0] != symbols["_proc_pid"]:
-            raise ValueError("IO80211 权限检查兜底调的不是 proc_pid")
+            raise ValueError("IO80211 the permission-check fallback call is not proc_pid")
         for site, reg, wide, context in sites:
             if word(site) != isa.bl(site, check):
-                raise ValueError(f"IO80211 ioctl 调用点 {site:#x} 不是 bl 权限检查")
+                raise ValueError(f"IO80211 ioctl call site {site:#x} is not bl permission check")
             for delta, old in context:
                 if word(site + delta) != old:
-                    raise ValueError(f"IO80211 ioctl 调用点 {site:#x}{delta:+#x} 指令变化（命令字寄存器对不上）")
+                    raise ValueError(f"IO80211 ioctl call site {site:#x}{delta:+#x} instruction changed (the command-word register does not match)")
 
         struct.pack_into("<I", data, kernel.offset(fallback, 4), isa.bl(fallback, symbols["_proc_suser"]))
         cave = allocate_prelink(kernel, 4 * STUB_WORDS * len(sites), near=check, reach=1 << 27)
@@ -173,11 +173,11 @@ class Wlan(KernelStep):
         for site, old, new in scan_sites:
             off = kernel.offset(site, 4 * len(old))
             if struct.unpack_from(f"<{len(old)}I", data, off) != old:
-                raise ValueError(f"IO80211 扫描补丁位置 {site:#x} 变化")
+                raise ValueError(f"IO80211 scan the patch position {site:#x} change")
             struct.pack_into(f"<{len(new)}I", data, off, *new)
 
         if tuple(word(scan_done + 4 * i) for i in range(len(SCAN_DONE_WORDS))) != SCAN_DONE_WORDS:
-            raise ValueError(f"IO80211 scanDone {scan_done:#x} 变化")
+            raise ValueError(f"IO80211 scanDone {scan_done:#x} change")
         cave = allocate_prelink(kernel, 4 * (len(SCAN_DONE_CACHED) + 1), near=scan_done, reach=1 << 27)
         stub = (*SCAN_DONE_CACHED, isa.b(cave + 4 * len(SCAN_DONE_CACHED), scan_done + 4))
         struct.pack_into(f"<{len(stub)}I", data, kernel.offset(cave, 4 * len(stub)), *stub)

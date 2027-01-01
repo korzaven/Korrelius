@@ -81,7 +81,7 @@ def _indirect_names(data, name, size):
 
 def _ldr_imm(word):
     if word & 0xffc00000 != 0xf9400000:            # ldr Xt, [Xn, #imm]（无符号偏移）
-        raise ValueError(f"不是 ldr x 立即数形式: {word:#x}")
+        raise ValueError(f"is not ldr x immediate form: {word:#x}")
     return ((word >> 10) & 0xfff) * 8
 
 
@@ -134,9 +134,9 @@ def _plan_got(extracted, cache):
         if found is None and name and "<redacted>" in index:
             found = index["<redacted>"]                 # __got[0] 名字被抹掉，对应 __stubs[0]
         if found is None:
-            raise ValueError(f"__got 里找不到 {candidates or hex(value)}")
+            raise ValueError(f"__got cannot find in {candidates or hex(value)}")
         if values.setdefault(found, value) != value:
-            raise ValueError(f"__got[{found}] {names[found]} 对到两个地址")
+            raise ValueError(f"__got[{found}] {names[found]} maps to two addresses")
         return found
 
     def got_load(address):
@@ -167,7 +167,7 @@ def _plan_got(extracted, cache):
                     candidates = names_at(function)
                     stub = next((stub_names.index(n) for n in candidates if n in stub_names), None)
                     if stub is None:
-                        raise ValueError(f"{address:#x}: 跳转目标 {candidates} 没有本库桩")
+                        raise ValueError(f"{address:#x}: jump target {candidates} no stub in this library")
                     slot_for(function, stub_names[stub])
                     refs.append(("call", address - base, stub))
     # __stubs：adrp x16 + ldr x16 + br x16
@@ -181,17 +181,17 @@ def _plan_got(extracted, cache):
     _, objc = _section(data, "__objc_stubs")
     for address in range(objc["vm"], objc["vm"] + objc["size"], 32):
         if word(address) & 0x9f00001f != 0x90000001 or word(address + 16) != 0xd61f0200:
-            raise ValueError(f"{address:#x}: __objc_stubs 形式不对")
+            raise ValueError(f"{address:#x}: __objc_stubs the form is wrong")
         selref = isa.adr_target(word(address), address) + _ldr_imm(word(address + 4))
         if not selrefs["vm"] <= selref < selrefs["vm"] + selrefs["size"]:
-            raise ValueError(f"{address:#x}: 选择子不在本库 __objc_selrefs")
+            raise ValueError(f"{address:#x}: the selector is not in this library __objc_selrefs")
         refs.append(("selref", address - base, (selref - selrefs["vm"]) // 8))
         refs.append(("got", address + 8 - base, got_load(address + 8)))
     at = got_seg["file"] + got["vm"] - got_seg["vm"]
     for i, value in values.items():
         current = struct.unpack_from("<Q", data, at + i * 8)[0]
         if current and current != value:
-            raise ValueError(f"__got[{i}] 已有值 {current:#x}")
+            raise ValueError(f"__got[{i}] already has a value {current:#x}")
         struct.pack_into("<Q", data, at + i * 8, value)
     extracted.write_bytes(data)
     return dict(refs=refs, slots=sorted(values), names=names)
@@ -244,7 +244,7 @@ def _rename_binds(path, plan, final):
     for field in (24, 32):
         others = bindings(data, *struct.unpack_from("<II", data, dyld + field))
         if any(layout[r["segment"]]["vm"] + r["offset"] in names for r in others):
-            raise ValueError("__got 槽出现在 weak/lazy bind 里")
+            raise ValueError("__got the slot appears at weak/lazy bind in")
     records = bindings(data, *struct.unpack_from("<II", data, dyld + 16))
     renamed = 0
     for record in records:
@@ -272,7 +272,7 @@ def _check_binds(path, plan, final):
              for f in (16, 24, 32) for r in bindings(data, *struct.unpack_from("<II", data, dyld + f))}
     missing = [plan["names"][i] for i, slot in final.items() if slot not in bound]
     if missing:
-        raise ValueError(f"__got 槽没有生成 bind: {missing[:5]}")
+        raise ValueError(f"__got the slot was not generated bind: {missing[:5]}")
     return {plan["names"][i]: bound[slot] for i, slot in final.items() if bound[slot] != plan["names"][i]}
 
 
@@ -285,18 +285,18 @@ def _retarget(binary, bundle):
         cmd, size = struct.unpack_from("<II", data, off)
         if cmd == 0x32:
             if struct.unpack_from("<I", data, off + 8)[0] != 3:
-                raise ValueError("AGXMetalA8 LC_BUILD_VERSION 不是 tvOS")
+                raise ValueError("AGXMetalA8 LC_BUILD_VERSION is not tvOS")
             struct.pack_into("<I", data, off + 8, 2)
             hits += 1
         off += size
     if hits != 1:
-        raise ValueError("AGXMetalA8 LC_BUILD_VERSION 数量不对")
+        raise ValueError("AGXMetalA8 LC_BUILD_VERSION count is wrong")
     # -[AGXDevice featureProfile] 返回 0x7530（tvOS GPUFamily1）。iOS Metal 的 initLimits/initGPUFamilySupport
     # 只认 iOS 档位（0/1/4…9），0x7530 下 limits 全 0，backboardd 断言 maxColorAttachments > 0（第 31 轮黑屏）。
     # A8 在 iOS 是档位 1（featureProfile:supportsFeatureSet: 里 iOS_GPUFamily2 需要 1，family3 需要 4）。
     old = struct.pack("<II", 0x528EA600, 0xD65F03C0)        # mov w0, #0x7530 ; ret
     if data.count(old) != 1:
-        raise ValueError("AGXMetalA8 featureProfile 返回点变化")
+        raise ValueError("AGXMetalA8 featureProfile the return point changed")
     data[data.find(old):data.find(old) + 4] = struct.pack("<I", 0x52800020)   # mov w0, #1
     binary.write_bytes(data)
     info_path = bundle / "Info.plist"
@@ -362,13 +362,13 @@ def _nonuniform(binary, methods=NONUNIFORM, *, work, cave=NONUNIFORM_CAVE):
     src.write_text(NONUNIFORM_SOURCE)
     code, _ = assemble(src, src.with_suffix(".o"))
     if end > cave or any(data[cave:cave + len(code)]):
-        raise ValueError(f"{binary.name} 头后零填充不够放 dispatchThreads 补丁")
+        raise ValueError(f"{binary.name} the zero padding after the header is not enough dispatchThreads patch")
     data[cave:cave + len(code)] = code
     for stub, impl in methods:
         if data[stub:stub + 8] != NONUNIFORM_STUB or data[impl:impl + 4] not in (
                 bytes.fromhex("ff8301d1"), bytes.fromhex("ff8302d1"),        # sub sp, sp, #0x60 / #0xa0
                 bytes.fromhex("ffc302d1"), bytes.fromhex("ff0303d1")):       # A8X：#0xb0 / #0xc0
-            raise ValueError(f"{binary.name} dispatch 方法 {stub:#x}/{impl:#x} 变了")
+            raise ValueError(f"{binary.name} dispatch method {stub:#x}/{impl:#x} changed")
         struct.pack_into("<II", data, stub, isa.adr(stub, impl, 16), isa.b(stub + 4, cave))
     binary.write_bytes(data)
     return dict(cave=hex(cave), size=len(code), methods=[hex(s) for s, _ in methods])
@@ -391,7 +391,7 @@ def build(tv_root, src):
     with CacheIndex(tv / CACHE) as source, CacheIndex(src.shared_cache) as target:
         missing = [l["path"] for l in source.images[LIBRARY].loads if l["path"] not in target.images]
         if missing:
-            raise ValueError(f"iOS cache 缺依赖: {missing}")
+            raise ValueError(f"iOS cache missing dependency: {missing}")
         extracted = derive.extract(source, LIBRARY, work / "extracted")
         plan = _plan_got(extracted, source)
         entry = derive.build_one(LIBRARY, extracted, work / "libraries", work, source, target,
@@ -424,12 +424,12 @@ def _build_gl(tv, work):
         cmd, size = struct.unpack_from("<II", data, off)
         if cmd == 0x32:
             if struct.unpack_from("<I", data, off + 8)[0] != 3:
-                raise ValueError("AGXGLDriver LC_BUILD_VERSION 不是 tvOS")
+                raise ValueError("AGXGLDriver LC_BUILD_VERSION is not tvOS")
             struct.pack_into("<I", data, off + 8, 2)
             hits += 1
         off += size
     if hits != 1:
-        raise ValueError("AGXGLDriver LC_BUILD_VERSION 数量不对")
+        raise ValueError("AGXGLDriver LC_BUILD_VERSION count is wrong")
     binary.write_bytes(data)
     info_path = bundle / "Info.plist"
     raw = info_path.read_bytes()
@@ -468,7 +468,7 @@ class Agx(Patch):
     role = "overlay"
     feature = "core"
     requires = ("rootfs.base_stream",)
-    note = "tvOS AGXMetalA8 移植到 iOS 用户态"
+    note = "tvOS AGXMetalA8 port to iOS userland"
 
     def signing_inputs(self, ctx):
         return recorded(ctx, "agx")

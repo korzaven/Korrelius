@@ -19,7 +19,7 @@ class Thermal(SourceOverlay):
     id = "rootfs.thermal"
     versions = ("ios13", "ios14", "ios15", "ios16")
     requires = ("rootfs.base_stream", "rootfs.model_files")
-    note = "原机温控模型与正常休眠判断"
+    note = "the stock thermal model and normal-sleep decision"
     profile = None              # 13、14 填 ThermalProfile，见 <系统>/rootfs/thermal.py
     items = (SourceItem(source="patch:thermalmonitord", dest=build.DAEMON, op="patch", depends_on_signing=True, mode=0o755, uid=0, gid=0),)
 

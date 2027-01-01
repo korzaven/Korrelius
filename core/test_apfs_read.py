@@ -40,7 +40,7 @@ class ReadBlockTests(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 volume.read_block(7)
         self.assertEqual(ssh.calls, apfs.Apfs.READ_TRIES)
-        self.assertIn("块 7", die.call_args[0][0])
+        self.assertIn("block 7", die.call_args[0][0])
 
 
 class BlockDisk:

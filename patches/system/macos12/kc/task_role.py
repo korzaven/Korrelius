@@ -6,7 +6,7 @@ from patches.system.macos12.kc import _sites
 class TaskRole(KernelStep):
     id = "kc.task_role"
     feature = "macos"
-    note = "task_policy_set 的 TASK_CATEGORY_POLICY 允许自设 role、放行 GRAPHICS_SERVER（WindowServer 连接端口）"
+    note = "task_policy_set TASK_CATEGORY_POLICY allow a custom setting role, allowed through GRAPHICS_SERVER (WindowServer connect port)"
 
     def edit(self, ctx, ed):
         for va, old, new in _sites.load(ctx, "TASK_ROLE"):

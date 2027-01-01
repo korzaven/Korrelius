@@ -17,7 +17,7 @@ except (ImportError, OSError, TypeError) as exc:      # Windows：没有 fcntl�
     flowmod = slots = slots_device = state_backup = Ramdisk = None
     IMPORT_ERROR = exc
 
-SKIP = unittest.skipIf(IMPORT_ERROR is not None, f"本机无法导入 core.flow / core.slots_device：{IMPORT_ERROR}")
+SKIP = unittest.skipIf(IMPORT_ERROR is not None, f"this host cannot import core.flow / core.slots_device: {IMPORT_ERROR}")
 
 
 def _superblock(name):
@@ -68,7 +68,7 @@ class WipeSliceBookkeepingTests(unittest.TestCase):
 
     def test_rebuild_runs_even_if_bookkeeping_fails(self):
         def broken():
-            raise OSError("volumes.json 写不进去")
+            raise OSError("volumes.json cannot be written")
         with self.assertRaises(OSError):
             slots_device.wipe_slice(SimpleNamespace(), mock.Mock(), 6, on_deleted=broken)
         self.assertIn(("append", "SystemMac12", 6), FakeApfs.calls)
@@ -82,9 +82,9 @@ class WipeSliceBookkeepingTests(unittest.TestCase):
         self.assertEqual(order[1], ("append", "SystemMac12", 6))
 
     def test_rebuild_error_wins_over_bookkeeping_error(self):
-        FakeApfs.fail_append = RuntimeError("newfs 失败")
+        FakeApfs.fail_append = RuntimeError("newfs failed")
         def broken():
-            raise OSError("记账失败")
+            raise OSError("bookkeeping failed")
         with self.assertRaises(RuntimeError):
             slots_device.wipe_slice(SimpleNamespace(), mock.Mock(), 6, on_deleted=broken)
 
@@ -94,7 +94,7 @@ class FakeStream:
     role = "stream"
     manual = False
     id = "rootfs.fake_stream"
-    note = "测试"
+    note = "test"
 
     def __init__(self, events, fail_before_mount=False):
         self.events = events
@@ -102,7 +102,7 @@ class FakeStream:
 
     def apply(self, ctx):
         if self.fail_before_mount:
-            raise RuntimeError("构建改写层失败")
+            raise RuntimeError("building the rewrite layer failed")
         ctx.ssh.mount(ctx.t["mounts"]["system_b"], "/mnt6")
         self.events.append("write")
 
@@ -140,11 +140,11 @@ class RootfsMarkNotInstalledTests(unittest.TestCase):
         return flow
 
     def test_failure_before_any_write_keeps_system_installed(self):
-        self.ctx.installation.prepare.side_effect = RuntimeError("donor 门禁")
+        self.ctx.installation.prepare.side_effect = RuntimeError("donor gating")
         with self.assertRaises(RuntimeError):
             self.flow(FakeStream(self.events)).rootfs()
         self.assertNotIn("mark", self.events)
-        self.assertTrue(os.path.exists(self.old_marker), "System 没动时旧断点不该清")
+        self.assertTrue(os.path.exists(self.old_marker), "System when System is untouched, old checkpoints should not be cleared")
         self.assertIsNone(self.ctx.before_system_rw)
 
     def test_failure_inside_stream_before_mount_keeps_system_installed(self):
@@ -174,7 +174,7 @@ class RootfsMarkNotInstalledTests(unittest.TestCase):
         hook.assert_called_once_with()
 
     def test_bookkeeping_failure_aborts_before_mount(self):
-        slots.mutate.side_effect = OSError("记录写不进去")
+        slots.mutate.side_effect = OSError("the record cannot be written")
         with self.assertRaises(OSError):
             self.flow(FakeStream(self.events)).rootfs()
         self.assertFalse(any(isinstance(e, tuple) and "mount_apfs" in e[1] for e in self.events))

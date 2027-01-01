@@ -222,7 +222,7 @@ class RootlessBootstrap(Patch):
     settings = ssh_access.SETTINGS
     requires = ("rootfs.finish", "rootfs.launchd_cache")
     after = ("rootfs.finish", "rootfs.baseband_firmware")
-    note = "bootstrap-ssh → /var/jb，OpenSSH + Sileo 首次开机安装"
+    note = "bootstrap-ssh → /var/jb, OpenSSH + Sileo first-boot install"
 
     def fetch(self, ctx):
         artifacts.fetch()

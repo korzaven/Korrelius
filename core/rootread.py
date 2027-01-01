@@ -35,7 +35,7 @@ def _mounted_image(path):
 def _attach_twin(image):
     clone = f"{image}.noowners-{os.getpid()}"
     if ctypes.CDLL(None, use_errno=True).clonefile(os.fsencode(image), os.fsencode(clone), 0):
-        raise PermissionError(f"无法克隆 {image}（{os.strerror(ctypes.get_errno())}）：ipsw/ 要放在 APFS 卷上，或改用 sudo 运行")
+        raise PermissionError(f"cannot clone {image} ({os.strerror(ctypes.get_errno())}): ipsw/ must be on APFS on a volume, or switch to sudo run")
     point = tempfile.mkdtemp(prefix="refract-noowners-")
     shadow = point + ".shadow"
 
@@ -60,7 +60,7 @@ def _twin(path):
                 return twin + real[len(point):]
         found = None if dmg.LINUX else _mounted_image(os.path.dirname(path))
         if not found:
-            raise PermissionError(f"读不了 {path}：不在 dmg 挂载里，请检查它的属主（之前用 sudo 跑过？）")
+            raise PermissionError(f"cannot read {path}: not in dmg in the mount, please check its owner (previously used sudo has run?)")
         _TWINS[found[1]] = _attach_twin(found[0])
         return _TWINS[found[1]] + real[len(found[1]):]
 
@@ -148,7 +148,7 @@ def require_owner_access():
     """写系统卷要原样带上属主。macOS 上普通用户就够；Linux（apfs-fuse）没有第二份挂载可用，仍要 root。"""
     if dmg.LINUX and os.geteuid() != 0:
         from . import log
-        log.die("Linux 上写系统需要 root：请用 sudo 运行该阶段")
+        log.die("Linux writing the system on needs root: please use sudo run this stage")
 
 
 def add_to_tar(archive, root, rel, uid=None, gid=None):

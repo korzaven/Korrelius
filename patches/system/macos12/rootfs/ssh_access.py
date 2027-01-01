@@ -11,7 +11,7 @@ class SshAccess(Patch):
     requires = ("rootfs.userland",)
     after = ("rootfs.userland",)
     settings = ssh_access.SETTINGS
-    note = "ssh_usb_only=True 时 SSH 只能经 USB；默认 Wi-Fi 也能连。两种都只认密钥"
+    note = "ssh_usb_only=True when SSH can only go through USB; default Wi-Fi can still connect. both recognize only the key"
 
     def apply(self, ctx, art=None):
         from patches.system.macos12.rootfs.firstboot import SSH_USB_FLAG

@@ -25,7 +25,7 @@ def sections(obj):
     data = Path(obj).read_bytes()
     magic, _, _, _, ncmds, _, _, _ = struct.unpack_from('<8I', data, 0)
     if magic != 0xfeedfacf:
-        raise SystemExit(f'{obj} 不是 64 位 Mach-O 目标文件')
+        raise SystemExit(f'{obj} is not 64 -bit Mach-O object file')
     result = {}
     at = 32
     for _ in range(ncmds):
@@ -88,13 +88,13 @@ def main():
 
     items = symbols(obj, addr, size)
     if not items:
-        raise SystemExit(f'{source} 的 __text 没有符号')
+        raise SystemExit(f'{source} __text has no symbols')
     for value, name in items:
         if value % 4:
-            raise SystemExit(f'符号 {name} 未按 4 字节对齐: {value:#x}')
+            raise SystemExit(f'symbol {name} not on a 4 byte alignment: {value:#x}')
 
-    lines = [f'# 由 tools/palera1n-kpf/scripts/gen_blob.py 从 {Path(source).name} 生成，请勿手改。',
-             '# arm64 指令流以字节数据嵌入，符号偏移与原汇编一致。',
+    lines = [f'# by tools/palera1n-kpf/scripts/gen_blob.py from {Path(source).name} generate, do not edit by hand. ',
+             '# arm64 the instruction stream is embedded as byte data, symbol offsets match the original assembly. ',
              '.section __TEXT,__const' if DARWIN else '.section .rodata',
              '.p2align 4']
     for i, (value, name) in enumerate(items):
@@ -108,7 +108,7 @@ def main():
             lines.append(f'.incbin "{blob}", {value}, {end - value}')
     lines.append('')
     Path(output).write_text('\n'.join(lines))
-    print(f'{Path(output).name}: {len(items)} 个符号, {size} 字节')
+    print(f'{Path(output).name}: {len(items)} symbols, {size} bytes')
 
 
 if __name__ == '__main__':

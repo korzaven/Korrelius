@@ -81,7 +81,7 @@ def biometrickitd(data):
     for va, old, new in SITES:
         at = va - BASE
         if struct.unpack_from("<I", data, at)[0] != old:
-            raise ValueError("biometrickitd 不是 21G115 版本")
+            raise ValueError("biometrickitd is not 21G115 version")
         struct.pack_into("<I", data, at, new)
 
 

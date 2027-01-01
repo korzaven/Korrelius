@@ -25,7 +25,7 @@ def entries(kernel):
     raw = kernel.read(const["vm"], const["vs"])
     hits = [i for i in range(0, len(raw) - 7, 8) if raw[i:i + 8] == MAGIC]
     if len(hits) != 1:
-        raise ValueError(f"固件哈希表头不唯一：{hits}")
+        raise ValueError(f"the firmware hash table header is not unique: {hits}")
     count, array = struct.unpack("<QQ", kernel.read(const["vm"] + hits[0] + 0x10, 16))
     out = {}
     for entry in struct.unpack(f"<{count}Q", kernel.read(array, 8 * count)):
@@ -41,7 +41,7 @@ def tail(kernel, size):
                + [a + 8 for a in kernel.slide_slots() if start <= a < end])
     at = (used + 15) & ~15
     if at + size > end:
-        raise ValueError(f"{HOST} 末尾放不下 Wi-Fi 固件摘要")
+        raise ValueError(f"{HOST} does not fit at the end Wi-Fi firmware digest")
     return at
 
 
@@ -56,7 +56,7 @@ def adapt(kernel, firmware, prefix):
         digest = hashlib.sha256(blob).digest()
         _, flags, _, extra = struct.unpack("<QIIQ", kernel.read(struct.unpack("<Q", kernel.read(entry + 8, 8))[0], 24))
         if entry + 8 not in native:
-            raise ValueError(f"{name}.{ext} 的指针不在 KASLR 表里")
+            raise ValueError(f"{name}.{ext} the pointer is not in KASLR in the table")
         record = struct.pack("<QIIQI32s", at + 0x18, flags, len(blob), extra, 32, digest)
         data[kernel.offset(at):kernel.offset(at) + len(record)] = record
         struct.pack_into("<Q", data, kernel.offset(entry + 8), at)
@@ -72,7 +72,7 @@ class Wifi(KernelStep):
     feature = "wifi"
     versions = ("ios13", "ios14", "ios15")          # 16 还要补芯片分派，见 ios16/kc/wifi.py
     after = ("kc.native_drivers",)
-    note = "Wi-Fi B1 固件适配"
+    note = "Wi-Fi B1 firmware adaptation"
 
     def build(self, ctx, source, work):
         data, files = adapt(Kernel(source), ctx.native_firmware("wifi"), hw(ctx)["wifi_firmware"])

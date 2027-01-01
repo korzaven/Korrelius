@@ -11,7 +11,7 @@ OLD, NEW = 0x37001368, 0xd503201f
 
 class ApfsUnenc(KernelStep):
     id = "kc.apfs_unenc"
-    note = "允许未加密 Data 卷"
+    note = "allow unencrypted Data volume"
 
     def edit(self, ctx, ed):
         ed.write(SITE, OLD, NEW)

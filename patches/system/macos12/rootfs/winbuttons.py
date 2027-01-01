@@ -45,7 +45,7 @@ def build(ctx, root):
 class WindowButtons(layer.Layer):
     id = "rootfs.winbuttons"
     settings = {"window_button_targets": True}
-    note = "refract-winbuttons：发布前台窗口三个标准按钮的位置（com.refract.winbuttons），触摸插件把附近的点按吸上去"
+    note = "refract-winbuttons: publishes the positions of a foreground window three standard buttons (com.refract.winbuttons), the touch plugin snaps nearby taps onto them"
 
     build = staticmethod(build)
 

@@ -55,7 +55,7 @@ class ProbeTests(unittest.TestCase):
         # 安装流程已把 SystemA 只读挂在 /mnt1；再挂到探测点会 Resource busy。
         class Mounted(FakeRamdisk):
             def mount(self, slice_no, mnt, ro=False):
-                raise AssertionError("已挂载的卷不应再挂载")
+                raise AssertionError("an already-mounted volume should not be mounted again")
 
             def sh(self, cmd, data=None, check=True, timeout=120):
                 if cmd.startswith("cat "):

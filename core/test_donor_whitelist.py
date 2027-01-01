@@ -25,7 +25,7 @@ class DonorWhitelistTests(unittest.TestCase):
                                if item.source.startswith("device_s1:")}
                 with self.subTest(target=name):
                     self.assertEqual(sorted(p for p in sources if not any(p == e or p.startswith(e + "/") for e in entries)), [],
-                                     "以下原机文件不在 donor 白名单中")
+                                     "the following stock files are not in donor in the whitelist")
 
 
 if __name__ == "__main__":

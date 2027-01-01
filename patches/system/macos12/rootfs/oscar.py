@@ -45,5 +45,5 @@ def build(ctx, root):
 
 class Oscar(layer.Layer):
     id = "rootfs.oscar"
-    note = "iPadOS 15.8.8 的 oscard、Oscar 固件（coremotion-oscar2-ipad5b）与启动项"
+    note = "iPadOS 15.8.8 oscard, Oscar firmware (coremotion-oscar2-ipad5b)with the boot entry"
     build = staticmethod(build)

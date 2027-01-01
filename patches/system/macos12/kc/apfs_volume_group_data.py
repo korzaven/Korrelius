@@ -32,23 +32,23 @@ def install(ctx, ed):
     kernel, data = ed.kernel, ed.data
     for va, word in fingerprints.items():
         if struct.unpack_from("<I", kernel.data, kernel.offset(va, 4))[0] != word:
-            raise ValueError(f"APFS handle_mount @ {va:#x} 原指令不符")
+            raise ValueError(f"APFS handle_mount @ {va:#x} the original instruction does not match")
     if isa.branch_target(fingerprints[call_update], call_update) != nx_volume_group_update:
-        raise ValueError("挂钩点前不是 nx_volume_group_update")
+        raise ValueError("before the hook point is not nx_volume_group_update")
 
     symbols = {k.lstrip("_"): v for k, v in kernel.symbols().items()}
     missing = [n for n in KPI if n not in symbols]
     if missing:
-        raise ValueError(f"内核缺符号: {', '.join(missing)}")
+        raise ValueError(f"the kernel is missing a symbol: {', '.join(missing)}")
     for name, (at, word) in SETMNT.items():
         if struct.unpack_from("<I", kernel.data, kernel.offset(symbols[name] + at, 4))[0] != word:
-            raise ValueError(f"{name} 函数体不符")
+            raise ValueError(f"{name} the function body does not match")
 
     work = Path(ctx.wk("apfs_volume_group_data"))
     objs = kcc.compile_sources([HERE / "apfs_volume_group_data.c", HERE / "apfs_volume_group_data.S"], work)
     code, data_size, _ = kcc.link(objs, 0xfffffff000000000, 0, symbols)
     if data_size:
-        raise ValueError("卷组 Data 识别代码不应有可写状态")
+        raise ValueError("volume group Data detection code should have no writable state")
     base = allocate_prelink(kernel, len(code), near=site)
     code, _, labels = kcc.link(objs, base, 0, symbols)
     code = bytearray(code)
@@ -65,7 +65,7 @@ def install(ctx, ed):
 class ApfsVolumeGroupData(KernelStep):
     id = "kc.apfs_volume_group_data"
     feature = "macos"
-    note = "APFS 识别根卷组的 Data（互联位、MNTK_SYSTEMDATA）与 VM 卷（swap）"
+    note = "APFS identify the root volume group Data (interconnect bit, MNTK_SYSTEMDATA)and VM volume (swap)"
 
     def edit(self, ctx, ed):
         return install(ctx, ed)

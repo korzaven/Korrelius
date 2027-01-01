@@ -52,7 +52,7 @@ def _host(cache, release):
     symbols = {**symbols, "prefix": len(code)}
     code = bytes(code) + FIRMWARE_PREFIX
     if len(code) > release.host_size:
-        raise ValueError("baseband_eur4.S 超出可用空间")
+        raise ValueError("baseband_eur4.S exceeds the available space")
     return code, symbols
 
 
@@ -98,7 +98,7 @@ def cache_edits(cache, release):
 
 class BasebandProduct(SourceOverlay):
     feature = "baseband"
-    note = "CommCenter、BBUpdater 认本机的 Mav7 基带"
+    note = "CommCenter, BBUpdater recognizes this device Mav7 baseband"
     release = None              # 14 起填 Release
 
     def cache_edits(self, ctx, cache):

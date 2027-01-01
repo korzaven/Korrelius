@@ -81,7 +81,7 @@ class _Ported:
                 self._exp = self.port.exports()
             return self._exp.get(name)
         if getattr(self, "frozen", False):
-            raise ValueError(f"{self.b} 还没 emit，依赖顺序不对")
+            raise ValueError(f"{self.b} not yet emit, dependency order is wrong")
         s = self.fs.syms.get(name)
         return 1 if s and s[1] == self.b else None
 
@@ -150,7 +150,7 @@ def _hid_info(fs, spec):
     for p in pers.values():
         p["CFBundleIdentifier"] = p["IOPersonalityPublisher"] = spec["bundle"]
     if not pers:
-        raise ValueError(f"{spec['bundle']} 没有 personality，类不会被匹配")
+        raise ValueError(f"{spec['bundle']} no personality, the class will not be matched")
     info["_PrelinkBundlePath"] = spec["path"]
     return info
 
@@ -192,7 +192,7 @@ def build(input_path, output_dir, mac_kernel):
             errors[b] = port.errors[:6]
         info = _libs(_base_info(fs, b), fs, host, ported)
         if info.pop("_missing", None):
-            errors.setdefault(b, []).append(("依赖", f"宿主没有 {fs.kinfo[b]['OSBundleLibraries']}"))
+            errors.setdefault(b, []).append(("dependencies", f"the host lacks {fs.kinfo[b]['OSBundleLibraries']}"))
         info["_PrelinkBundlePath"] = fs.kinfo[b].get("_PrelinkBundlePath", f"/System/Library/Extensions/{b}.kext")
         items.append((port, b, info))
     spec = IOHIDSYSTEM
@@ -203,7 +203,7 @@ def build(input_path, output_dir, mac_kernel):
     if hid.errors:
         errors[spec["bundle"]] = hid.errors[:6]
     if errors:
-        raise ValueError(f"未解引用：{errors}")
+        raise ValueError(f"unresolved reference: {errors}")
     for v in ported.values():                       # 规划完：之后再解析到未 emit 的移植 kext 就是顺序错
         v.frozen = True
     items.append((hid, spec["bundle"], _libs(_hid_info(fs, spec), fs, host, ported)))

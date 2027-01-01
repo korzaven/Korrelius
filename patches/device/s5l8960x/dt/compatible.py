@@ -5,7 +5,7 @@ from patches.lib.devicetree import DeviceTreeStep, find_node_by_path, props, set
 class Compatible(DeviceTreeStep):
     id = "dt.compatible"
     versions = ("ios14", "ios15", "ios16", "ios17")
-    note = "配件串口、USB OHCI 节点的匹配名"
+    note = "accessory serial port, USB OHCI the node match name"
 
     def edit(self, ctx, tree):
         set_compatible(find_node_by_path(tree, ["arm-io", "uart6", "iap"]), "iap,uart")

@@ -45,7 +45,7 @@ def before():
     try:
         _backup("before")
     except (BackupError, OSError, tarfile.TarError) as exc:
-        log.warn(f"写设备之前备份 state/ 失败，继续写设备：{exc}（备份目录 {backup_dir()}，可用 {DIR_ENV} 改到别处）")
+        log.warn(f"backing up before writing the device state/ failed, continue writing the device: {exc} (backup directory {backup_dir()}, available {DIR_ENV} redirect elsewhere)")
     _started = True
 
 
@@ -58,7 +58,7 @@ def after():
     try:
         _backup("after")
     except (BackupError, OSError, tarfile.TarError) as exc:
-        log.warn(f"写完设备后备份 state/ 失败（写入本身已完成），请手动复制一份 state/：{exc}")
+        log.warn(f"backing up after writing the device state/ failed (the write itself completed), please copy one manually state/: {exc}")
 
 
 def backup_dir():
@@ -73,7 +73,7 @@ def _backup(label):
         try:
             prune(dest)
         except OSError as exc:
-            log.warn(f"清理旧的 state/ 备份失败：{exc}")
+            log.warn(f"clean up old state/ backup failed: {exc}")
     return path
 
 
@@ -119,20 +119,20 @@ def create(source, dest, label):
     """打包 source 到 dest，返回包的路径；内容和最近一个完好的包相同时返回那个包，source 是空的返回 None。"""
     source = os.path.realpath(source)
     if _inside(dest, source):
-        raise BackupError(f"备份目录 {dest} 在 {source} 里面，换个位置")
+        raise BackupError(f"backup directory {dest} in {source} inside, use another location")
     entries = scan(source)
     if not any(entry["type"] == "file" for entry in entries.values()):
         return None
     existing = backups(dest)
     if existing and read_manifest(existing[-1]) == entries and verify(existing[-1], entries):
-        log.log(f"state/ 和最近的备份相同，不重复备份：{existing[-1]}")
+        log.log(f"state/ is identical to the most recent backup, does not back up again: {existing[-1]}")
         return existing[-1]
 
     _make_dirs(dest)
     need = sum(entry.get("size", 0) for entry in entries.values()) + SPACE_MARGIN
     free = shutil.disk_usage(dest).free
     if free < need:
-        raise BackupError(f"磁盘空间不足：需要 {need >> 20} MiB，{dest} 只剩 {free >> 20} MiB")
+        raise BackupError(f"disk space too low: needs {need >> 20} MiB, {dest} only has {free >> 20} MiB")
     path = _new_name(dest, label)
     partial = path + ".partial"
     fd = os.open(partial, os.O_CREAT | os.O_EXCL | os.O_RDWR | getattr(os, "O_BINARY", 0), 0o600)
@@ -142,14 +142,14 @@ def create(source, dest, label):
             stream.flush()
             os.fsync(stream.fileno())
         if not verify(partial, entries):
-            raise BackupError("备份核对不上（打包时 state/ 被改过，或写入出错），请重试")
+            raise BackupError("the backup does not verify (during packaging state/ was modified, or a write error), please retry")
         _give_back(partial)
         os.rename(partial, path)
     except BaseException:
         if os.path.lexists(partial):
             os.remove(partial)
         raise
-    log.log(f"state/ 已备份并核对：{path}")
+    log.log(f"state/ backed up and verified: {path}")
     return path
 
 

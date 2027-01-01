@@ -21,7 +21,7 @@ def build(ctx, root):
 
 class Jetsam(layer.Layer):
     id = "rootfs.jetsam"
-    note = "jetsam 表：macOS 原样（以前的版本改过，写回去）"
+    note = "jetsam table: macOS as-is (a previous version changed it, write back)"
     checkpoint_version = "stock-v1"
 
     build = staticmethod(build)

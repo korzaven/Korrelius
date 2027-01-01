@@ -37,22 +37,22 @@ SITES = {
 def install(source, version, output_dir):
     kc, old = KC(source), Kernel(firmware.get(K12_PATH))
     if FAMILY not in kc.k.kexts:
-        raise ValueError(f"{FAMILY} 没有搬成，没法接格式转换")
+        raise ValueError(f"{FAMILY} was not moved, cannot hook the format conversion")
     home = next(s for s in kc.k.ksegments(FAMILY) if s["name"] == "__TEXT_EXEC")
     word = lambda k, a: struct.unpack("<I", k.read(a, 4))[0]
 
     def moved(a):
         if not CODE <= a < CODE + SIZE <= CODE + home["vs"]:
-            raise ValueError(f"{a:#x}: 不在 {FAMILY} 的代码里")
+            raise ValueError(f"{a:#x}: not in {FAMILY} in the code of")
         return a - CODE + home["vm"]
     for site, (was, _) in SITES.items():
         want = was if was < 1 << 32 else isa.bl(site, was)
         if word(old, site) != want or word(kc.k, moved(site)) != want:
-            raise ValueError(f"{site:#x}: 不是要换的那条指令")
+            raise ValueError(f"{site:#x}: not the instruction to be replaced")
     symbols = {n: kc.k.symbols()[s] for n, s in KERNEL.items()} | dict(old_copyin=moved(COPYIN), old_copyout=moved(COPYOUT), old_post=moved(POST))
     for name, (site, was) in TABLES.items():
         if isa.address_target(word(old, site), word(old, site + 4), site) != was:
-            raise ValueError(f"{site:#x}: 不是取 {name}")
+            raise ValueError(f"{site:#x}: not a read {name}")
         symbols[name] = isa.address_target(word(kc.k, moved(site)), word(kc.k, moved(site) + 4), moved(site))
     objs = kcc.compile_sources([Path(__file__).with_name("wifi_abi.c")], Path(output_dir) / "wifi_abi", {"VERSION": version})
     claims = _claims(kc)

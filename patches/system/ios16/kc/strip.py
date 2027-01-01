@@ -9,7 +9,7 @@ from patches.lib.kernel.step import KernelStep
 class Strip(KernelStep):
     id = "kc.strip"
     after = ("kc.legacy_sep", "kc.rtbuddy_legacy", "kc.boot_volumes", "kc.sks_rpc", "kc.sks_data", "kc.art_wait")
-    note = "剥 tvOS 专用 kext 腾空间"
+    note = "strip tvOS dedicated kext free up space"
 
     def build(self, ctx, source, work):
         return strip.build(source, work)

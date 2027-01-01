@@ -77,7 +77,7 @@ class Flow:
             self._fetch()
         self._ensure_sshramdisk()
         self._ensure_iboot()
-        log.log("donor 与派生输入已就绪。")
+        log.log("donor and derived inputs are ready. ")
 
     def _fetch(self):
         """下好各步骤要用的包（越狱等），已有的跳过。patch-rootfs、build 可以不经过 init 单独跑，开头也要补。"""
@@ -88,7 +88,7 @@ class Flow:
         """缺 SSH ramdisk 时用 SSHRD_Script 生成（脚本会读取机型并等待设备进入 DFU）。
         设备已经在 ramdisk 里就用不着镜像，下次从 DFU 进 ramdisk 时再生成。"""
         if self.rd.missing_images() and self.rd.ready():
-            log.log("设备已在 ramdisk 里，先不生成镜像。")
+            log.log("the device is already in ramdisk in, do not generate the image for now. ")
             return
         self.rd.ensure_images()
 
@@ -96,10 +96,10 @@ class Flow:
     def ramdisk(self, only=False):
         # 识别分区要先进 ramdisk；之后的阶段（含端到端）直接沿用正在运行的 ramdisk。
         if self.rd.ready():
-            log.log("ramdisk 已在运行（SSH 已连通），跳过引导。")
+            log.log("ramdisk is already running (SSH connected), skip the boot. ")
             return
         self.init(install=not only)     # 进 ramdisk 之后就没有 DFU 了，需要 DFU 的准备全在这里做完
-        log.log(f"进入 iOS {self.ctx.t['ramdisk_version']} SSH ramdisk…")
+        log.log(f"enter iOS {self.ctx.t['ramdisk_version']} SSH ramdisk…")
         self.rd.boot(only)
 
     def _need_ramdisk(self):
@@ -130,13 +130,13 @@ class Flow:
         state = _state()
         dest = _donor_dir(state)
         from . import donors
-        log.log("这一代还没有原机快照：先从 s1 的原机系统抓取…")
+        log.log("this generation has no stock snapshot yet: first from s1 capture from the stock system…")
         try:
             slots_device.snapshot_device(self.ctx, self.rd, dest, state["device_id"], SOURCE_BUILD)
         except donors.DonorError as exc:
-            log.die(f"自动抓原机快照失败（s1 上可能已不是原机系统）：{exc}")
+            log.die(f"automatically capturing the stock snapshot failed (s1 may no longer be the stock system): {exc}")
         if not donor_ready(_state()):
-            log.die("原机快照抓取后校验不通过")
+            log.die("the stock snapshot failed verification after capture")
         self.ctx.donor_dir = dest
         self.ctx._donor_checked = True
 
@@ -156,7 +156,7 @@ class Flow:
             donors.refresh_if_stale(self.rd, self.ctx.t["mounts"]["native"], donor,
                                     os.path.basename(donor), SOURCE_BUILD)
         except donors.DonorError as exc:
-            log.die(f"原机快照更新失败：{exc}")
+            log.die(f"stock snapshot update failed: {exc}")
         self.ctx._donor_checked = True
 
     def _slot_prepare_volumes(self):
@@ -192,7 +192,7 @@ class Flow:
         if not single:
             if keep:
                 if slot["data"] not in present:
-                    log.die(f"s{slot['data']} 不存在，没有数据可保留")
+                    log.die(f"s{slot['data']} does not exist, no data to keep")
                 keep_data.check(self.ctx, state, Apfs(self.ctx).enc_state(present[slot["data"]][2]) == "encrypted")
             if bagkey.wanted(self.sel):
                 bagkey.reserve(self.ctx, self.rd, slot["data"])      # 删任何卷之前：放不下就在这里停
@@ -259,7 +259,7 @@ class Flow:
             from .slots_cli import _state
             recorded = _state().get("container")
             if recorded and recorded == self.rd.container_uuid():       # 刷机会重建容器：没变就还是这张 ticket
-                log.log(f"已有 IM4M 和 LLB 备份，设备没刷过机，跳过：{saved}")
+                log.log(f"already have IM4M and LLB backup, the device was not re-flashed, skip: {saved}")
                 return saved
         return llb.extract_im4m()
 
@@ -314,7 +314,7 @@ class Flow:
             from .slots_cli import state_path
             sid = self.ctx.slot["id"]
             slots.mutate(state_path(), lambda s: slots.mark_not_installed(s, sid))
-            log.log(f"开始改写 s{self.ctx.t['mounts']['system_b']}：{sid} 记为未装，写完并打完补丁后再记为已装")
+            log.log(f"start rewriting s{self.ctx.t['mounts']['system_b']}: {sid} marked not installed, mark it installed only after writing and patching finish")
 
     # ============================ patch-rootfs =======================
     def patch_rootfs(self, finalize_only=False):
@@ -339,7 +339,7 @@ class Flow:
                 from .slots_device import write_data_marker
                 self.ctx.installation.mount_data()
                 if self.rd.sh(f"test -e {self.ctx.data_mount}{DATA_MARKER} && echo yes || true").strip() == b"yes":
-                    log.log("Data 上已有系统标记，保留")
+                    log.log("Data already has a system marker, kept")
                 else:
                     write_data_marker(self.rd, self.ctx.data_mount, self.ctx.slot["id"])
                 from patches.lib.keys import bagkey
@@ -351,7 +351,7 @@ class Flow:
                         self.ctx.installation.mount_system()     # rootfs.set_roles 已把两个卷都卸了
                         online.remember(self.ctx, self.sel, self.rd)
                     except (Exception, log.Die) as exc:      # 只影响以后的在线更新，不算安装失败
-                        log.warn(f"没记下这次装的文件，以后在线更新要 --adopt：{exc}")
+                        log.warn(f"did not record the files installed this time, future online updates need --adopt: {exc}")
         finally:
             if self.ctx.installation:
                 self.ctx.installation.close()
@@ -365,7 +365,7 @@ class Flow:
         self.ctx.hook("before_stage", "install")
         self.volumes()
         self.rootfs()
-        log.log("系统文件已写完。后面的步骤要是中断，不用重装：重跑 patch-rootfs 和 build 就会接着做")
+        log.log("the system files are fully written. if the later steps are interrupted, no need to reinstall: re-run patch-rootfs and build will continue from there")
         self.patch_rootfs()
 
     def _checkpoint_dir(self):
@@ -399,7 +399,7 @@ class Flow:
                 if p.role in ("overlay", "finalize"):
                     self.ctx.stream_skip |= {str(x).lstrip("/") for x in p.replaces(self.ctx)}
             if self.ctx.stream_skip:
-                log.log(f"写系统跳过 {len(self.ctx.stream_skip)} 个由后续补丁替换/删除的文件")
+                log.log(f"writing the system skips {len(self.ctx.stream_skip)} that later patches replace/deleted files")
         ckpt = self._checkpoint_dir()
         os.makedirs(ckpt, exist_ok=True)
         for p in self.sel.get("rootfs", []):
@@ -410,7 +410,7 @@ class Flow:
             if resumable and self._checkpointed(p):
                 if marker.read_text() != now:
                     marker.write_text(f"{now}|kept")
-                log.log(f"✓ {p.id} 已完成（断点），跳过")
+                log.log(f"✓ {p.id} done (checkpoint), skip")
                 skipped += 1
                 continue
             log.log(f"→ {p.id}")
@@ -427,7 +427,7 @@ class Flow:
             if resumable:
                 marker.write_text(now)
             ran += 1
-        log.log(f"rootfs {roles} 完成，执行 {ran} 个 patch，断点跳过 {skipped} 个。")
+        log.log(f"rootfs {roles} done, ran {ran} patch, checkpoint skipped {skipped}. ")
 
     def _checkpointed(self, p):
         """补丁按断点算完成了。没带代码指纹、或指纹还没算 tools/ 的是以前留下的断点，照旧认；_run_patches 顺便补上现在的指纹，
@@ -479,16 +479,16 @@ class Flow:
         否则旧的系统库、驱动不被信任，整机进不了系统。都更新完后再 build，就只剩现在这份。
         在线更新还能退回时，更新之前那份也一直留着：退回以后不 build 就重启，旧文件照样被信任。"""
         from .online import ROLLBACK_TC
-        sources = [(self.ctx.wk(ROLLBACK_TC), "在线更新可以退回：更新之前")]
+        sources = [(self.ctx.wk(ROLLBACK_TC), "the online update can be rolled back: before the update")]
         if self._rootfs_behind():
-            sources.append((self.ctx.wk("boot_TC.img4"), "设备上的 rootfs 补丁还没更新到现在的代码：上一份启动包"))
+            sources.append((self.ctx.wk("boot_TC.img4"), "on the device rootfs the patches have not been updated to the current code: the previous boot bundle"))
         merged, added = Path(raw).read_bytes(), 0
         for old, why in sources:
             if not os.path.isfile(old):
                 continue
             merged, kept = TrustCache.keep(merged, img4.extract(Path(old).read_bytes()))
             if kept:
-                log.log(f"  {why}信任的 {kept} 个文件继续信任")
+                log.log(f"  {why}trusted {kept} files remain trusted")
             added += kept
         if not added:
             return raw
@@ -524,13 +524,13 @@ class Flow:
         if not parts_ready:
             self._fetch()
             self._bind_build_volumes()
-            log.log(f"构建启动组件 → {self.ctx.work}")
+            log.log(f"build boot components → {self.ctx.work}")
             self._build_parts([n for n in self._outdated_components() if n != "TC"])
         self._build_tc(w("boot_TC.img4"))
-        log.log("五个组件构建完成：")
+        log.log("five components built: ")
         for n in ("boot_iBSS", "boot_iBEC", "boot_DT", "boot_TC", "boot_KC"):
             f = w(n + ".img4")
-            log.log(f"  {n}.img4  {os.path.getsize(f) if os.path.exists(f) else '缺'}")
+            log.log(f"  {n}.img4  {os.path.getsize(f) if os.path.exists(f) else 'missing'}")
         self._write_manifest()
         self.ctx.close_source_mounts()
         return self.ctx.work
@@ -628,7 +628,7 @@ class Flow:
 
     def _refresh_components(self, stale):
         """只重建 stale 里的组件，其余原样复用。"""
-        log.log(f"重建启动组件：{', '.join(stale)}（其余复用）")
+        log.log(f"rebuild boot components: {', '.join(stale)} (the rest reused)")
         self._code
         self._bind_build_volumes()
         builders = {"iBSS": self._build_ibss, "iBEC": self._build_ibec, "DT": self._build_dt,
@@ -649,7 +649,7 @@ class Flow:
         self._code
         reused = [n for n in self.COMPONENTS if n not in names and n != "TC"]
         if reused:
-            log.log(f"没变，复用：{'、'.join(reused)}")
+            log.log(f"unchanged, reuse: {', '.join(reused)}")
         builders = {"iBSS": self._build_ibss, "iBEC": self._build_ibec, "DT": self._build_dt,
                     "KC": self._build_kc, "logo": self._build_logo}
         for name in names:
@@ -658,7 +658,7 @@ class Flow:
     def _install_with_parts(self):
         """rootfs、patch-rootfs 与 _build_parts 并行（两边都要好几分钟）；rootfs.kernelcache 排在最后，等 KC。"""
         self._bind_build_volumes()
-        log.log(f"后台构建启动组件（TrustCache 除外）→ {self.ctx.work}")
+        log.log(f"building boot components in the background (TrustCache excluded)→ {self.ctx.work}")
         self.ctx.hold_source_mounts += 1
         pool = ThreadPoolExecutor(max_workers=1)
         self._parts = pool.submit(self._build_parts)
@@ -690,7 +690,7 @@ class Flow:
         self.t.img4_sign(source, out, "ibss")
 
     def _build_ibec(self, out):
-        log.log("iBEC（iBoot64Patcher boot-args + kairos root-matching + 签名）…")
+        log.log("iBEC (iBoot64Patcher boot-args + kairos root-matching + sign)…")
         patched = self.ctx.wk("iBEC.patched")
         kaired = self.ctx.wk("iBEC.kairos")
         source = self.ctx.donor("ibec_dec")
@@ -712,11 +712,11 @@ class Flow:
 
     def _build_dt(self, out):
         self._ahead()
-        log.log("DeviceTree（选挂 dt patch + 签名 rdtr）…")
+        log.log("DeviceTree (optional-mount dt patch + sign rdtr)…")
         dt = self.sel.get("dt", [])
         base = next((p for p in dt if p.role == "base"), None)
         if base is None:
-            log.die("未选中 dt base（清单 bases['dt']）")
+            log.die("no selected dt base (manifest bases['dt'])")
         art = base.apply(self.ctx)
         arts = [art]
         for p in dt:
@@ -742,11 +742,11 @@ class Flow:
 
     def _build_kc(self, out):
         self._ahead()
-        log.log("KernelCache（选挂 kc patch + 压缩 + watchtower + 签名 rkrn）…")
+        log.log("KernelCache (optional-mount kc patch + compress + watchtower + sign rkrn)…")
         kc = self.sel.get("kc", [])
         base = next((p for p in kc if p.role == "base"), None)
         if base is None:
-            log.die("未选中 kc base（清单 bases['kc']）")
+            log.die("no selected kc base (manifest bases['kc'])")
         raw = base.apply(self.ctx)
         arts = [raw]
         for p in kc:
@@ -782,7 +782,7 @@ class Flow:
         """当前选择对应的 KC（complzss，即 kc.lzss）。启动包已按同一布局构建就复用，否则只构建 KC。"""
         lzss = self.ctx.wk("kc.lzss")
         if getattr(self, "_parts", None):
-            log.log("等待后台 KC 构建…")
+            log.log("waiting for the background KC build…")
             self._parts.result()
             return lzss
         stale = self._outdated_components()
@@ -795,7 +795,7 @@ class Flow:
     def _pack_kc(self, raw, out):
         """raw 内核 → 改版本串 → 压缩、接上 watchtower、签 rkrn。"""
         stamped = self.ctx.wk("kc.stamped.raw")
-        log.log("  内核版本串：" + kcversion.stamp(raw, stamped, self.ctx.t["device"].get("kernel_chip")))
+        log.log(" kernel version string: " + kcversion.stamp(raw, stamped, self.ctx.t["device"].get("kernel_chip")))
         self.t.pack_kernel(stamped, self.ctx.donor("kernel"), self.ctx.wk("kc.lzss"), out)
 
     # ============================ boot ===============================
@@ -820,9 +820,9 @@ class Flow:
         from .llb import Llb
         kind, _ = Llb(self.ctx, self.rd).current()
         if kind != "logo":
-            log.log("设备在 ramdisk，LLB 是原版（开机进 iOS 12）：需要手动进 DFU")
+            log.log("the device is in ramdisk, LLB is the original (boots into iOS 12): needs manual entry into DFU")
             return
-        log.log("LLB 已设为开机默认进 DFU：重启设备，等它回到 DFU…")
+        log.log("LLB set to boot by default into DFU: reboot the device, wait for it to return to DFU…")
         # 后台延迟重启，让这条 SSH 先正常返回
         self.rd.sh("( /bin/sleep 1; /sbin/reboot ) >/dev/null 2>&1 &", check=False, timeout=20)
 
@@ -859,7 +859,7 @@ class Flow:
         dev = self.ctx.t["device"]
         model = dev["model"]
         if f"MODEL: {model}" not in q and model not in q.lower():
-            log.die(f"连接的设备不是 {model}（irecovery -q 未匹配）。加 --no-identity-check 跳过。")
+            log.die(f"the connected device is not {model} (irecovery -q did not match). add --no-identity-check skip. ")
 
     def _ensure_iboot(self):
         """解密要求设备处于 DFU，进 ramdisk 后就无法补做，缺文件时必须在此之前完成。"""
@@ -868,7 +868,7 @@ class Flow:
         if all(firmware.iboot_path(self.ctx, key).exists() for key in firmware.IBOOT) and not needs_device:
             return      # 已解密、iBEC 补丁也没有要设备配合的准备：不需要 DFU（设备可能已在 ramdisk 里，识别分区先于安装）
         if self.rd.ready():
-            log.die("安装前还有准备要在 DFU 里做（解密原机 iBSS/iBEC），设备现在在 ramdisk 里：进 DFU 后重跑")
+            log.die("there is still prep to do before install, in DFU done in (decrypt the stock iBSS/iBEC), the device is now in ramdisk in: enter DFU then re-run")
         self.rd.dfu_ensure()
         for key in firmware.IBOOT:
             self.ctx.derived(key)
@@ -924,7 +924,7 @@ def send_chain(ctx, imgs, os_version):
         while time.time() < deadline:
             time.sleep(1)
             if (target.running() or 0) > others:
-                log.log("设备已启动。")
+                log.log("the device has booted. ")
                 return True
             if bootchain.in_dfu(ctx.tool("irecovery")):
                 return False

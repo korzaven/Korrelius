@@ -120,7 +120,7 @@ def harvest(k12, k13, tables):
 def main(argv):
     k12, k13 = K12(), K13()
     tables = collect(k12, k13)
-    print(f"配上的虚表 {len(tables)} 对", flush=True)
+    print(f"the matched vtable {len(tables)} OK", flush=True)
     pairs = harvest(k12, k13, tables)
     path = Path(argv[0]) if argv else OUT
     existing = json.loads(path.read_text()) if path.exists() else {}
@@ -131,4 +131,4 @@ def main(argv):
             added.append((x, y))
     existing.update((hex(x), [hex(y), "vt", round(sim, 2)]) for (x, y), sim in zip(added, similarities(k12, k13, added)))
     path.write_text(json.dumps(existing, indent=0))
-    print(f"虚函数对应 {len(pairs)} 个，新增 {len(added)} 个，写到 {path}")
+    print(f"the virtual function maps to {len(pairs)}, added {len(added)}, write to {path}")

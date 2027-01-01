@@ -53,7 +53,7 @@ def profile_of(data):
         offset, before, _ = profile["preserve"]
         if data[offset:offset + 4] == before and all(data[o:o + 4] == b for o, b in profile["cookie"]):
             return name
-    raise ValueError("不认识这版 MobileKeyBag（补丁点字节都对不上），拒绝打补丁")
+    raise ValueError("does not recognize this version MobileKeyBag (none of the patch-point bytes match), refuse to patch")
 
 
 def patch_framework(data):
@@ -80,7 +80,7 @@ def build_helper(ctx, profile="16H88"):
     if profile.startswith("macos"):
         # 跑在 macOS 用户态上：macOS 平台、arm64（A8X 无 PAC）；按 A8 生成代码（A8X 没有 LSE、fp16 运算）
         if sys.platform != "darwin":
-            log.die("macOS 的 systembag 加载工具需要在 macOS 上编译")
+            log.die("macOS systembag the load tool needs to be in macOS compile on")
         libs = []
         if spec.get("self_decrypt"):
             defines.append("-DSELF_DECRYPT_PAYLOAD")
@@ -111,7 +111,7 @@ def _remote(ssh, cmd, check=True):
     out = (result.stdout or b"").decode(errors="replace")
     err = (result.stderr or b"").decode(errors="replace")
     if check and result.returncode:
-        log.die(f"远端命令失败({result.returncode}): {cmd}\n{out}{err}")
+        log.die(f"remote command failed({result.returncode}): {cmd}\n{out}{err}")
     return result.returncode, out, err
 
 
@@ -138,15 +138,15 @@ def _run_helper(ssh, helper, cmd):
     for attempt in range(2):
         rc, out, err = _remote(ssh, cmd, check=False)
         if rc == 137 and attempt == 0:
-            log.log("helper 启动被杀死，重新部署后重试一次…")
+            log.log("helper boot was killed, retry once after redeploying…")
             _prepare_remote(ssh)
             ssh.deploy_path(helper, f"{REMOTE}/create_systembag")
             _seal_remote_files(ssh, "create_systembag")
             continue
         if rc:
-            log.die(f"远端命令失败({rc}): {cmd}\n{out}{err}")
+            log.die(f"remote command failed({rc}): {cmd}\n{out}{err}")
         return
-    log.die("helper 连续两次启动失败")
+    log.die("helper two consecutive boot failures")
 
 
 class DataBCleanupError(RuntimeError):
@@ -187,7 +187,7 @@ def _wipe_data_b(ssh, data):
     ssh.sh(entries + '/bin/rm -rf "$p"; done', check=False)
     leftover = filter_residual(ssh, ssh.sh(entries + 'echo "$p"; done', check=False))
     if leftover:
-        raise DataBCleanupError("DataB 清理后仍有残留，拒绝重建 systembag:\n" + leftover)
+        raise DataBCleanupError("DataB residue remains after cleanup, refuse to rebuild systembag:\n" + leftover)
 
 def load_systembag(ctx):
     """Data 已挂好：把它自己的钥匙包加载进 SEP 并重新映射，文件本身不动。工具放内存盘，不往任何卷上写。
@@ -209,7 +209,7 @@ def load_systembag(ctx):
             if code != 137:
                 break
         if code:
-            log.die(f"Data 的钥匙包加载失败({code})，不能保留数据。Data 里的文件没有改动\n{out}{err}")
+            log.die(f"Data keybag load failed({code}), cannot keep the data. Data the files inside are unchanged\n{out}{err}")
     finally:
         release()
 
@@ -233,24 +233,24 @@ def ensure_systembag(ctx, force=False):
         ssh.sh(f"/sbin/umount {data}")
         ssh.sh(f"/sbin/mount_apfs -o protect {device} {data}")
         mount_line = ssh.sh(f'/sbin/mount | grep "on {data} " || true').decode(errors="replace").strip()
-        log.log(f"systembag 创建挂载状态: {mount_line}")
+        log.log(f"systembag create the mount state: {mount_line}")
         ssh.sh(f"test ! -e {data}/keybags && test ! -L {data}/keybags")
     else:
         mode = ssh.sh(f'/sbin/mount | grep -q "{device} on {data}" && echo mounted || '
                       f'{{ /sbin/mount_apfs -o protect {device} {data} && echo protect || '
                       f'{{ /sbin/mount_apfs {device} {data} && echo plain; }}; }}').decode().strip()
-        log.log(f"Data 卷挂载方式: {mode}")
+        log.log(f"Data the volume mount method: {mode}")
         if ssh.sh(f"test -s {data}/keybags/systembag.kb && echo yes || true").strip() == b"yes":
             if getattr(ctx, "keep_data", False):
                 from patches.lib.keys.keep_data import unlock
                 unlock(ctx)
             else:
-                log.log("systembag 已存在，跳过创建。")
+                log.log("systembag already exists, skip creation. ")
             return
         if getattr(ctx, "keep_data", False):
-            log.die("要保留的 Data 上没有钥匙包，停止")
+            log.die("the one to keep Data has no keybag, stop")
 
-    log.log("创建 systembag（保留 BAG1）…")
+    log.log("create systembag (kept BAG1)…")
     framework, profile = build_framework(ctx)
     helper = build_helper(ctx, profile)
     _prepare_remote(ssh)
@@ -265,6 +265,6 @@ def ensure_systembag(ctx, force=False):
     _run_helper(ssh, helper, cmd)
     ssh.sh(f"echo refract-write-test > {data}/.refract-write-test && "
            f"/bin/rm -f {data}/.refract-write-test")
-    log.log("systembag 创建后 DataB 写入预检通过。")
+    log.log("systembag after creation DataB write pre-check passed. ")
     ssh.sh(f'rm -rf "{REMOTE}"; test -s {data}/keybags/systembag.kb')
     ssh.sync()

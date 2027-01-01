@@ -36,7 +36,7 @@ NEW = (*(_moved_up(word) for word in OLD[1:-1]), *TAIL)
 
 def session_filter(data):
     if struct.unpack_from(f"<{len(OLD)}I", data, FIRST) != OLD:
-        raise ValueError("IOHIDNXEventTranslatorSessionFilter 不是 21G115 版本")
+        raise ValueError("IOHIDNXEventTranslatorSessionFilter is not 21G115 version")
     struct.pack_into(f"<{len(NEW)}I", data, FIRST, *NEW)
 
 

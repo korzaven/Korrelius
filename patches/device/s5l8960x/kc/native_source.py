@@ -53,8 +53,8 @@ A_FAMILIES = ("com.apple.driver.ApplePMGR",)    # 整族按 12 搬（family_spec
 VIRTUAL = {
     "com.apple.driver.AppleARMWatchDogTimer": dict(
         parent="com.apple.driver.AppleARMPlatform", lo=0xfffffff007d56158, hi=0xfffffff007d57590,
-        note="AppleARMWatchDogTimer（12 的 0x500 大小，13 的 AppleARMPlatform 里没有）；AppleD2089PMUWatchDogTimer 继承它。"
-             "范围 = 构造函数到最后一个元类函数（下一个类 0x740c e20 的构造从 0x7d57590 起）"),
+        note="AppleARMWatchDogTimer (12 0x500 size, 13 AppleARMPlatform has no); AppleD2089PMUWatchDogTimer inherits it. "
+             "range = from the constructor to the last metaclass function (the next class 0x740c e20 its constructor from 0x7d57590 from)"),
 }
 
 
@@ -419,55 +419,55 @@ EXTENT = {
 
 SETTLED = {0xfffffff000000000 | a: why for sites, why in (
     ((0x8749cdc, 0x8749d20, 0x8749d2c, 0x8749d70, 0x8749f78),
-     "AGXAcceleratorG3_B0[0x1258] 是 AGXFirmware 对象内部 +0x3f0 处的指针（0x8749af0 存入），AGXFirmware 整类原样搬，布局不变"),
+     "AGXAcceleratorG3_B0[0x1258] is AGXFirmware inside the object +0x3f0 the pointer at (0x8749af0 store into), AGXFirmware move the whole class as-is, layout unchanged"),
     ((0x804cec8, 0x804ced8, 0x804cef0, 0x804cf24, 0x804cf70),
-     "AppleBCMWLANCore[0xa78] 是驱动自己分配的结构（0x7ff2148 存入），不是内核类"),
+     "AppleBCMWLANCore[0xa78] is a struct the driver allocated itself (0x7ff2148 store into), not a kernel class"),
 ) for a in sites}
 
 
 # 候选类映射不一致、按多数规则（+1）取的虚调用：AGXG3 里不是 +1 的只有 channel（槽 ≥26）、AGXEventMachine（槽 ≥55）、AGXMemoryMap（槽 27），
 # 下面都已查明不是它们。按接收者出处（类, 偏移）或调用地址登记。
 SETTLED_FIELDS = {
-    ("AGXAccelerator", 0x2f0): "取出后按字符串键调槽 34；存进去的是 safeMetaCast 的结果（0x8733304），不是 channel；13 的 AGXG4P 同处 16 处都是 +1",
-    ("AGXRenderTargetMemory", 0x100): "资源：调槽 28/29 时 channel 是参数", ("AGXRenderTargetMemory", 0x110): "同上",
-    ("AGXParameterManagement", 0x40): "同上",
+    ("AGXAccelerator", 0x2f0): "after extraction, call the slot by string key 34; what is stored is safeMetaCast the result of (0x8733304), is not channel; 13 AGXG4P same place 16 all sites are +1",
+    ("AGXRenderTargetMemory", 0x100): "resource: call the slot 28/29 when channel is a parameter", ("AGXRenderTargetMemory", 0x110): "same as above",
+    ("AGXParameterManagement", 0x40): "same as above",
 }
 
 
 SETTLED_CALLS = {0xfffffff000000000 | a: why for sites, why in (
-    ((0x877f8d4, 0x877f918, 0x877f958, 0x877f998, 0x877f9e0, 0x877fa28, 0x877fadc, 0x875e80c, 0x877cf6c), "OSDictionary::setObject(名字, 值)"),
-    ((0x8742100,), "0x8761bf0 返回它用 OSDictionary::withCapacity 建的字典"),
-    ((0x877d714, 0x877d74c), "new 0x88 = IOService 大小：槽 65 是 IORegistryEntry 的，槽 83 是 attach 之后的 IOService 方法"),
-    ((0x80a8a88, 0x80a8b28, 0x80a8bc4, 0x80a8c58, 0x80a8ce4, 0x80a9234, 0x80a99cc), "IOCommandGate::commandSleep/commandWakeup（事件, [期限,] 0）"),
+    ((0x877f8d4, 0x877f918, 0x877f958, 0x877f998, 0x877f9e0, 0x877fa28, 0x877fadc, 0x875e80c, 0x877cf6c), "OSDictionary::setObject(name, value)"),
+    ((0x8742100,), "0x8761bf0 return it for use OSDictionary::withCapacity the built dictionary"),
+    ((0x877d714, 0x877d74c), "new 0x88 = IOService size: slot 65 is IORegistryEntry, slot 83 is attach the one after IOService method"),
+    ((0x80a8a88, 0x80a8b28, 0x80a8bc4, 0x80a8c58, 0x80a8ce4, 0x80a9234, 0x80a99cc), "IOCommandGate::commandSleep/commandWakeup (event, [deadline,] 0)"),
     ((0x80ad748, 0x80b54ac, 0x80b5694, 0x80b54d4, 0x80af008, 0x80b54fc, 0x80ae38c, 0x80ae3a8, 0x80ae3c8, 0x80ae3e4, 0x80ae308, 0x80ae344,
       0x80b11c8, 0x80b4fa8, 0x80bd264, 0x80b5190, 0x80b5218, 0x80b5238, 0x80b531c, 0x80b7b98, 0x80b7df8, 0x80b7e4c, 0x80bc390, 0x80bc678,
       0x80bc700, 0x80bd48c, 0x80bd4dc, 0x80bd818),
-     "HSIC 自己不碰 USB 管道（都在 Shim 里）：命令门的 sleep/wakeup、字典 setObject、数组 getObject、总线包对象"),
+     "HSIC does not touch it itself USB pipe (all at Shim in): the command gate sleep/wakeup, dictionary setObject, array getObject, the bus package object"),
     ((0x86ec080, 0x86ede60), "IOService::start / isOpen(0)"),
-    ((0x7d56b58,), "看门狗命令表 0x87ce1d0 里的成员函数指针全是非虚函数（第二个字为 0）"),
-    ((0x874caf8, 0x8757350, 0x8757378, 0x8757390, 0x8757428, 0x8757528, 0x874a020), "GART 表（加速器 +0x1708）里的 GART：存表的 0x874c4a0 刚读过它的 +0x2d0，channel 没这么大"),
-    ((0x877f604, 0x877f640), "事件机：与 0x877ebf8 同一形式"),
-    ((0x8749768,), "13 的 AGXG4P 同一处是 +1"),
-    ((0x874dc90, 0x875f888, 0x8762f40), "带三个 0 参数；channel 的槽 30 没有参数"),
+    ((0x7d56b58,), "the watchdog command table 0x87ce1d0 the member-function pointers in it are all non-virtual functions (the second word is 0)"),
+    ((0x874caf8, 0x8757350, 0x8757378, 0x8757390, 0x8757428, 0x8757528, 0x874a020), "GART table (accelerator +0x1708)in GART: the one storing the table 0x874c4a0 just read its +0x2d0, channel not that large"),
+    ((0x877f604, 0x877f640), "event machine: and 0x877ebf8 the same form"),
+    ((0x8749768,), "13 AGXG4P at the same place is +1"),
+    ((0x874dc90, 0x875f888, 0x8762f40), "carries three 0 parameter; channel the slot of 30 no parameters"),
     ((0x87548d8, 0x8754908, 0x8754978, 0x8754994, 0x87549c8, 0x87549e0, 0x8754a4c, 0x8754a70, 0x8755164, 0x8755194, 0x8755240, 0x8755258,
       0x87552b0, 0x87552c8, 0x87555a0, 0x8755670, 0x87556a8, 0x87556f8, 0x8755be4, 0x8755c14, 0x8755cd0, 0x8755ce8, 0x87693e0, 0x8769470,
       0x8769608, 0x87696c0, 0x876982c, 0x876988c, 0x876991c, 0x8769e20, 0x8769e54, 0x8769e90, 0x8769fd8, 0x876a068, 0x876a290, 0x876a2e8,
       0x876a348),
-     "资源（IOAccelResource2）：调槽 28/29 时 channel 是参数"),
-    ((0x8758c14, 0x8758c98, 0x8759a74), "GART 页表的 IOBufferMemoryDescriptor：complete(0) 之后 release"),
-    ((0x8224d94, 0x8227654, 0x82276a0), "13 的 AppleH7ADBE0 同一处是 +1（IOService）"),
-    ((0x8712fac, 0x8714e60), "旧加速器家族，12 里没有 kext 派生它，不会执行"),
-    ((0x87790b4,), "刚读过它的 +0x1f8，channel 没这么大"),
-    ((0x874d484, 0x874dab4), "命令队列 / GL 上下文（IOAccelSubmitter2）取 pid，返回值随后交给 proc_name；加速器同槽返回常数 0x80"),
+     "resource (IOAccelResource2): call the slot 28/29 when channel is a parameter"),
+    ((0x8758c14, 0x8758c98, 0x8759a74), "GART of the page table IOBufferMemoryDescriptor: complete(0) after release"),
+    ((0x8224d94, 0x8227654, 0x82276a0), "13 AppleH7ADBE0 at the same place is +1 (IOService)"),
+    ((0x8712fac, 0x8714e60), "the old accelerator family, 12 has no kext derives it, will not execute"),
+    ((0x87790b4,), "just read its +0x1f8, channel not that large"),
+    ((0x874d484, 0x874dab4), "command queue / GL context (IOAccelSubmitter2)read pid, the return value is then handed to proc_name; the accelerator same slot returns a constant 0x80"),
 ) for a in sites}
 
 
 # kext 私有的非 OSObject 类，虚表原样搬、槽不移位。接收者不明的虚调用按 OSObject 规则 +1，若其实是这种对象就调错
 # （上机：[AGXFirmware+0x160] 槽 24→25 越界取到 0）。槽数 >12 的私有类要查清它在哪里创建、流到哪些地方，并给这些地方定好类型，再登记。
 SETTLED_PLAIN = {
-    0xfffffff007592c38: "25 槽；只由加速器工厂虚槽 0x968 创建（唯一调用 0x8759dd4），存进 [AGXFirmware+0x160]",
-    0xfffffff00758ee68: "16 槽；只内嵌在命令队列 +0x9a0、GL 上下文 +0x13a0，取地址后交给 3D channel 槽 31（0x8740084 参数 1）",
-    0xfffffff0074f2ef8: "30 槽；唯一的全局对象 0x87eb8b0，只经 0x8218d48 取出（唯一调用 0x820ff00），存进显示对象 [+0x10f8]，再传给 0x822a3d4",
+    0xfffffff007592c38: "25 slot; only by the accelerator factory vtable slot 0x968 create (the only call 0x8759dd4), store into [AGXFirmware+0x160]",
+    0xfffffff00758ee68: "16 slot; embedded only in the command queue +0x9a0, GL context +0x13a0, after taking the address, hand it to 3D channel slot 31 (0x8740084 parameter 1)",
+    0xfffffff0074f2ef8: "30 slot; the only global object 0x87eb8b0, only through 0x8218d48 extract (the only call 0x820ff00), store into the display object [+0x10f8], then pass to 0x822a3d4",
 }
 
 
@@ -496,8 +496,8 @@ ABSENT = {
 
 
 ACCEPTED = {                                                    # 12 的外部函数地址 → 为什么没问题
-    0xfffffff00811d870: "13 去掉了补默认参数的包装，参数由 family_build.CALL_ARGS 在调用点补",
-    0xfffffff008729a14: "13 把父资源拆成单独函数，AGXG3 这里传的是 0",
-    **dict.fromkeys((0xfffffff0081fa134, 0xfffffff0081fa1a4, 0xfffffff0081fa224), "RuntimeProperty 编号变了，enums.py 已换算"),
+    0xfffffff00811d870: "13 removed the default-parameter wrapper, the parameter is by family_build.CALL_ARGS patch at the call site",
+    0xfffffff008729a14: "13 split the parent resource into a separate function, AGXG3 what is passed here is 0",
+    **dict.fromkeys((0xfffffff0081fa134, 0xfffffff0081fa1a4, 0xfffffff0081fa224), "RuntimeProperty the number changed, enums.py already converted"),
 }
 

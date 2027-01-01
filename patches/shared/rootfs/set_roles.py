@@ -23,12 +23,12 @@ class RootfsSetRoles(Patch):
     scope = "device"
     after = ("rootfs.finish",)
     last = True          # apply() 里 installation.close() 卸载 System/Data，必须是 finalize 最后一步
-    note = "只给原机那一对卷写 System/Data role，其余写 0"
+    note = "write only to the original device volume pair System/Data role, write the rest 0"
 
     def apply(self, ctx, art=None):
         if ctx.t["volumes"].get("single_volume"):
             from core import log
-            log.log("single_volume：跳过 set_roles（单卷不写 System/Data role）")
+            log.log("single_volume: skip set_roles (single volume, no write System/Data role)")
             return
         ctx.installation.close()
         mounts = ctx.t["mounts"]
@@ -46,8 +46,8 @@ class RootfsSetRoles(Patch):
         own_roles = system not in ORIGINAL_SLICES and (holder is None or holder == system)
         if own_roles:
             from core import log
-            log.log(f"容器里没有别的卷带 System role（原机卷不带 role）：s{system}/s{data} 写 System/Data role，"
-                    "15 的 fsck 靠它找开机容器")
+            log.log(f"the container has no other volume group System role (the original device volume lacks role): s{system}/s{data} write System/Data role, "
+                    "15 fsck rely on it to find the boot container")
         apfs.update_superblocks({
             system: dict(role=1 if system in ORIGINAL_SLICES or own_roles else 0),
             data: dict(role=0x40 if data in ORIGINAL_SLICES or own_roles else 0),

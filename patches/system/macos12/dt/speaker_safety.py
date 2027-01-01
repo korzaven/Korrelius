@@ -24,19 +24,19 @@ HEADER = b"speaker-config".ljust(32, b"\0") + (SIZE * AMPS).to_bytes(4, "little"
 def safe(stock):
     """出厂配置只改增益。"""
     if len(stock) != SIZE or stock[1] != STOCK_GAIN:
-        raise ValueError(f"speaker_config 不是 {SIZE} 字节、增益 {STOCK_GAIN:#x}：{stock.hex()}")
+        raise ValueError(f"speaker_config is not {SIZE} bytes, gain {STOCK_GAIN:#x}: {stock.hex()}")
     return stock[:1] + bytes([GAIN]) + stock[2:]
 
 
 def patch_tree(data, stock):
     if data.count(HEADER) != 1:
-        raise ValueError("DeviceTree 里 speaker-config 不是恰好一处（或长度不符）")
+        raise ValueError("DeviceTree in speaker-config not exactly one place (or length does not match)")
     at = data.index(HEADER) + len(HEADER)
     end, new = at + SIZE * AMPS, safe(stock) * AMPS
     if data[at:end] == new:
         return data
     if data[at:end] != stock * AMPS:
-        raise ValueError(f"speaker-config 不是出厂值：{data[at:end].hex()}")
+        raise ValueError(f"speaker-config not the factory value: {data[at:end].hex()}")
     return data[:at] + new + data[end:]
 
 
@@ -45,7 +45,7 @@ class SpeakerSafety(Patch):
     layer = "dt"
     feature = "macos"
     requires = ("dt.soc_identity",)
-    note = "喇叭功放增益 0x16 -> 0x10（macOS 没有扬声器保护）"
+    note = "the speaker amplifier gain 0x16 -> 0x10 (macOS no speaker protection)"
 
     @property
     def checkpoint_version(self):

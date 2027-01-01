@@ -93,7 +93,7 @@ class Port:
             later, self._later = self._later, None
             found = later()
             if extra := set(found) - set(self._names):
-                raise ValueError(f"LATER 没登记这几项，会盖掉配置里已有的：{sorted(extra)}")
+                raise ValueError(f"LATER these items are not registered, would overwrite what already exists in config: {sorted(extra)}")
             self.__dict__.update(found)
 
     @property
@@ -110,7 +110,7 @@ def use(module):
     """选配置（模块名）。"""
     global _chosen
     if _current and _current.module != module:
-        raise RuntimeError(f"移植配置已经定为 {_current.module}，不能再换成 {module}")
+        raise RuntimeError(f"the port config is already set to {_current.module}, can no longer be swapped to {module}")
     _chosen = module
 
 

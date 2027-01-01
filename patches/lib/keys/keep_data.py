@@ -101,14 +101,14 @@ def unlock(ctx):
     ssh = ctx.ssh
     if writable(ctx) or _writable_locked(ctx):                   # 后者：这次 ramdisk 里已经加载过，Data 有锁屏密码
         return
-    log.log("加载 Data 的钥匙包…")
+    log.log("load Data the keybag of…")
     systembag.load_systembag(ctx)
     if writable(ctx):
         return
     if _writable_locked(ctx):
-        log.log("Data 有锁屏密码，补文件时临时放开目录的保护级别")
+        log.log("Data has a lock-screen passcode, temporarily relaxing the directory protection level while patching files")
     else:
-        log.die("钥匙包加载了，Data 还是写不进去，不能保留数据。Data 没有改动")
+        log.die("the keybag loaded, Data still cannot be written, cannot keep the data. Data unchanged")
 
 
 def check(ctx, state, encrypted):
@@ -116,26 +116,26 @@ def check(ctx, state, encrypted):
     slot, was = ctx.slot, source_version(state, ctx.slot)
     where = f"s{slot['data']}"
     if was is None:
-        log.die(f"不知道 {where} 上是哪个系统的数据，不能保留。先读取设备分区；设备上还没有改动")
+        log.die(f"unknown {where} which system the data on it belongs to, cannot be kept. read the device partitions first; no change on the device yet")
     if is_mac(was) != is_mac(slot["version"]):
-        log.die(f"{where} 上是 {slots.os_label(was)} 的数据，不能给 {slots.os_label(slot['version'])} 用。设备上还没有改动")
+        log.die(f"{where} on it is {slots.os_label(was)} the data of, cannot give {slots.os_label(slot['version'])} use. no change on the device yet")
     if encrypted != (ctx.t.get("data_protection", "encrypted") == "encrypted"):
-        log.die(f"{where} 的加密方式和这个系统的设置不同，不能保留数据。设备上还没有改动")
+        log.die(f"{where} encryption differs from this system setting, cannot keep the data. no change on the device yet")
     installation = ctx.installation
     try:
         installation.mount_data()
         if encrypted and ctx.ssh.sh(f"test -s {ctx.data_mount}/keybags/systembag.kb && echo yes || true").strip() != b"yes":
-            log.die(f"{where} 上没有钥匙包，不能保留数据。设备上还没有改动")
+            log.die(f"{where} has no keybag, cannot keep the data. no change on the device yet")
         unlock(ctx)
         jailbreak = ctx.ssh.sh(f"[ -e {ctx.data_mount}/jb ] || [ -L {ctx.data_mount}/jb ] && echo yes || true").strip() == b"yes"
     finally:
         installation.close()
     ctx.keep_jailbreak = jailbreak and was == slot["version"] and selected_mode(ctx.t) == "rootless"
     if jailbreak:
-        log.log("越狱环境和插件一起保留" if ctx.keep_jailbreak else "系统版本或越狱方式变了：越狱环境会清掉重装，插件要重新装")
-    log.log(f"保留 {where} 的数据（{slots.os_label(was)} → {slots.os_label(slot['version'])}）")
+        log.log("keep the jailbreak environment and plugins together" if ctx.keep_jailbreak else "the system version or jailbreak method changed: the jailbreak environment will be wiped and reinstalled, the plugin must be reinstalled")
+    log.log(f"kept {where} the data of ({slots.os_label(was)} → {slots.os_label(slot['version'])})")
     if int(was.removeprefix("macos")) > int(slot["version"].removeprefix("macos")):
-        log.warn("这是降级：旧系统不一定读得懂新系统改过的数据库，个别 App 的数据可能打不开")
+        log.warn("this is a downgrade: the old system may not be able to read a database the new system has modified, a few App the data may not open")
 
 
 def clean(ctx):
@@ -169,7 +169,7 @@ def merge(ctx, template=None):
     parents = sorted({"", *map(posixpath.dirname, names)} - set(names))
     with contextlib.nullcontext() if writable(ctx) else _class_d(ctx, parents):
         _add(ctx, names, template)
-    log.log(f"Data 补了 {len(names)} 项，原有数据保留")
+    log.log(f"Data patched {len(names)} items, existing data retained")
 
 
 def _add(ctx, names, template):
@@ -183,5 +183,5 @@ def _add(ctx, names, template):
                f"( umask 022; /usr/bin/tar --numeric-owner -xpf - -C {ctx.data_mount} )", timeout=3600)
         ssh.sh(f"rm -f {listing}")
     if left := _absent(ctx, names):
-        log.die(f"有 {len(left)} 项没补进 Data，如 {left[0]}；原有数据没有改动")
+        log.die(f"there are {len(left)} the entry was not patched in Data, e.g. {left[0]}; existing data unchanged")
     write_data_marker(ssh, ctx.data_mount, ctx.slot["id"])

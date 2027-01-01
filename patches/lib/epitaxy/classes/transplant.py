@@ -41,7 +41,7 @@ def header_slots(k):
         end = h["address"] + h["step"]
         body = (32 + sizeofcmds + 15) & ~15
         if any(k.read(h["address"] + body, end - h["address"] - body)):
-            raise ValueError(f"链上头 {h['address']:#x} 不在 plist 里，但桩之后不是全零，不能当空槽")
+            raise ValueError(f"the head of the chain {h['address']:#x} not in plist in, but after the stub it is not all zero, cannot serve as an empty slot")
         out.append((h["address"], h["text_filesize"], h["step"]))
     return out
 
@@ -71,7 +71,7 @@ def _alloc(target, size, align, hosts, claims):
                 if address + size <= start + m.end() and (best is None or run < best[0]):
                     best = (run, address, host_name)
     if best is None:
-        raise ValueError(f"{hosts}: 没有 {size:#x} 字节的全零空隙")
+        raise ValueError(f"{hosts}: no {size:#x} an all-zero gap of bytes")
     _, address, host_name = best
     host = next(s for s in target.k.segs if s["name"] == host_name)
     check_region(address, size, host["vm"], target.k.read(host["vm"], host["fs"]), claims)
@@ -90,20 +90,20 @@ def _kind(seg):
 def _alignment(seg):
     align = max([16] + [1 << struct.unpack_from("<I", x["raw"], 52)[0] for x in seg["sections"]])
     if seg["vm"] % align:
-        raise ValueError(f"{seg['name']}: 旧地址不满足 {align} 对齐")
+        raise ValueError(f"{seg['name']}: the old address does not satisfy {align} align")
     return align
 
 
 def plan_layout(donor, target, bundle):
     segs = [s for s in donor.k.ksegments(bundle) if s["vs"]]
     if any(s["name"] == "__LINKEDIT" for s in segs):
-        raise ValueError(f"{bundle}: __LINKEDIT 非空")
+        raise ValueError(f"{bundle}: __LINKEDIT non-empty")
     text = next(s for s in segs if s["name"] == "__TEXT")
     if text["vs"] != text["fs"]:
-        raise ValueError(f"{bundle}: __TEXT 不是整段落盘")
+        raise ValueError(f"{bundle}: __TEXT not a whole-segment flush")
     fits = [s for s in header_slots(target.k) if s[1] >= text["vs"]]
     if not fits:
-        raise ValueError(f"{bundle}: 没有 filesize >= {text['vs']:#x} 的头桩槽")
+        raise ValueError(f"{bundle}: no filesize >= {text['vs']:#x} the header-stub slot of")
     slot = min(fits, key=lambda s: (s[1], s[0]))
     used = (text["vs"] + 63) & ~63
     if slot[1] - used < SPLIT_MIN:
@@ -117,7 +117,7 @@ def plan_layout(donor, target, bundle):
     if code := [s for s in segs if _kind(s) == "code"]:
         total = sum((s["vs"] + 15) & ~15 for s in code[:-1]) + code[-1]["vs"]
         if len(code) > 1 and total > 1 << 20:
-            raise ValueError(f"{bundle}: 代码段合计 {total:#x} 超过短跳射程")
+            raise ValueError(f"{bundle}: code segments total {total:#x} beyond short-branch range")
         cursor, host = _alloc(target, total, max(map(_alignment, code)), HOSTS_BY_KIND["code"], claims)
         for s in code:
             place(s, cursor, host)
@@ -153,13 +153,13 @@ def check_libraries(target, info):
     for lib, need in info.get("OSBundleLibraries", {}).items():
         have = target.k.kexts.get(lib)
         if have is None:
-            problems.append(f"{lib}: 目标里没有")
+            problems.append(f"{lib}: the target lacks")
             continue
         compat = have.get("OSBundleCompatibleVersion", have.get("CFBundleVersion", "0"))
         if not library_fits(have, need):
-            problems.append(f"{lib}: 要求 {need}，目标 compat={compat} version={have['CFBundleVersion']}")
+            problems.append(f"{lib}: require {need}, target compat={compat} version={have['CFBundleVersion']}")
     if problems:
-        raise ValueError("依赖不满足: " + "; ".join(problems))
+        raise ValueError("the dependency is not satisfied: " + "; ".join(problems))
 
 
 RUNTIME_KEYS = ("CFBundleIdentifier", "CFBundleName", "CFBundleVersion", "CFBundlePackageType", "CFBundleExecutable",
@@ -174,7 +174,7 @@ def transplant_kext(target, donor, bundle, out_path, overrides, resolver, drop_l
     """overrides：{旧地址: 新地址}，kext 引用的外部地址都要有；重定位时另外碰到的由 resolver 找。
     返回 (布局, 新内容, 复核函数)，不写文件。"""
     if bundle in target.k.kexts:
-        raise ValueError(f"{bundle}: 目标里已存在")
+        raise ValueError(f"{bundle}: already exists in the target")
     info = {k: v for k, v in donor.k.kexts[bundle].items() if k in RUNTIME_KEYS}
     info["OSBundleLibraries"] = {k: v for k, v in info.get("OSBundleLibraries", {}).items() if k not in drop_libraries}
     check_libraries(target, info)
@@ -185,7 +185,7 @@ def transplant_kext(target, donor, bundle, out_path, overrides, resolver, drop_l
         if va not in table:
             r = resolver.resolve(va)
             if r["method"] in ("none", "ambiguous") or "short signature" in (r.get("note") or ""):
-                raise ValueError(f"重定位遇到没有对应的外部地址 {va:#x}: {r['method']} {r.get('note')}")
+                raise ValueError(f"relocation hit an external address with no match {va:#x}: {r['method']} {r.get('note')}")
             table[va] = r["target"]
         return table[va]
 
@@ -221,11 +221,11 @@ def transplant_kext(target, donor, bundle, out_path, overrides, resolver, drop_l
         new = remap(tbase)
         values = [(remap(t) - new) >> shift for t in targets]
         if any(((remap(t) - new) & ((1 << shift) - 1)) for t in targets):
-            raise ValueError(f"{start:#x}: 新跳转表项不能整除 {1 << shift}")
+            raise ValueError(f"{start:#x}: the new jump-table entry is not divisible {1 << shift}")
         try:
             buffers[name][off:off + size * count] = struct.pack("<%d%s" % (count, fmt), *values)
         except struct.error:
-            raise ValueError(f"{start:#x}: 新跳转表项超出 {size} 字节")
+            raise ValueError(f"{start:#x}: the new jump-table entry exceeds {size} bytes")
 
     every = donor.slots()
     slots = sorted({a for p in pieces for a in every[slice(*np.searchsorted(every, np.array([p["old"], p["old"] + p["size"]], np.uint64)))].tolist()})
@@ -245,11 +245,11 @@ def transplant_kext(target, donor, bundle, out_path, overrides, resolver, drop_l
     if split:
         stub = bytearray(target.k.read(split["stub"], 32 + struct.unpack("<I", target.k.read(split["stub"] + 20, 4))[0]))
         if stub[40:46] != b"__TEXT" or struct.unpack_from("<I", stub, 32)[0] != 0x19:
-            raise ValueError(f"桩头 {split['stub']:#x} 第一条不是 __TEXT 段命令")
+            raise ValueError(f"stub header {split['stub']:#x} the first one is not __TEXT segment command")
         struct.pack_into("<QQQQ", stub, 56, split["address"], split["size"], 0, split["size"])
         off = target.k.offset(split["address"], split["size"])
         if any(data[off:off + split["size"]]):
-            raise ValueError(f"切分出的桩区 {split['address']:#x} 不是全零")
+            raise ValueError(f"the carved-out stub region {split['address']:#x} not all zero")
         data[off:off + len(stub)] = stub
     slot_offset = target.k.offset(pieces[0]["new"], pieces[0]["slot_size"])
     data[slot_offset:slot_offset + pieces[0]["slot_size"]] = bytes(pieces[0]["slot_size"])
@@ -390,7 +390,7 @@ def _find_tables(k, code, data=(), strict=True):
                 # 单段代码（基址标签与目标同段搬动）不改表也对，非严格模式跳过；多段旧内核必须认出来
                 if not strict:
                     continue
-                raise ValueError(f"{x.address:#x}: 跳转表基址/表地址找不到")
+                raise ValueError(f"{x.address:#x}: jump-table base address/the table address is not found")
             size = {"ldrsw": 4, "ldrsh": 2, "ldrh": 2, "ldrb": 1, "ldrsb": 1}[load.mnemonic]
             fmt = FMT[(load.mnemonic, size)]
             count = None
@@ -411,14 +411,14 @@ def _find_tables(k, code, data=(), strict=True):
             if count is None or not known(table) or not inside(base):
                 if not strict:
                     continue
-                raise ValueError(f"{x.address:#x}: 跳转表项数/位置不认识")
+                raise ValueError(f"{x.address:#x}: jump-table entry count/the position is unrecognized")
             entries = struct.unpack("<%d%s" % (count, fmt), k.read(table, size * count))
             targets = [(base + (e << shift)) & MASK for e in entries]
             if not all(inside(t) for t in targets):
-                raise ValueError(f"{table:#x}: 跳转表目标不在本 kext 代码里")
+                raise ValueError(f"{table:#x}: the jump-table target is not in this kext in the code")
             row = (count, targets, base, size, fmt, shift)
             if table in out and out[table] != row:
-                raise ValueError(f"{table:#x}: 同一张表两种解读")
+                raise ValueError(f"{table:#x}: one table, two interpretations")
             out[table] = row
     found = [(t,) + r for t, r in sorted(out.items())]
     # 剩下解不成指令的字（没有任何指令引用的残留表等）：按不透明数据原样搬（targets=None），重定位时跳过
@@ -481,18 +481,18 @@ def _verify_code(out, donor, pieces, code, table, references, tables=()):
         for p in pieces:
             if p["old"] <= old < p["old"] + p["size"]:
                 return p["new"] + old - p["old"]
-        raise ValueError(f"{old:#x} 不在新段内")
+        raise ValueError(f"{old:#x} not in the new segment")
     skip = set()
     for t, count, targets, tbase, size, fmt, shift in tables:   # 跳转表：逐项核后从逐字比较里剔除
         if targets is not None:
             base_new = where(tbase)
             got = struct.unpack("<%d%s" % (count, fmt), out.read(where(t), size * count))
             if list(got) != [(where(x) - base_new) >> shift for x in targets]:
-                raise ValueError(f"跳转表 {t:#x} 表项不对")
+                raise ValueError(f"jump table {t:#x} table entry is wrong")
         if not base_old <= t < base_old + code["size"]:
             continue
         if targets is None and out.read(where(t), 4 * count) != donor.k.read(t, 4 * count):
-            raise ValueError(f"不透明数据 {t:#x} 没有原样搬")
+            raise ValueError(f"opaque data {t:#x} not moved as-is")
         first = (t - base_old) // 4
         skip |= set(range(first, (t + size * count + 3 - base_old) // 4))
     if skip:
@@ -508,10 +508,10 @@ def _verify_code(out, donor, pieces, code, table, references, tables=()):
                 return p["new"] + va - p["old"]
         return table[va]
     if set(dt) != set(ot):
-        raise ValueError("重定位后 pc 相对指令集合变了")
+        raise ValueError("after relocation pc the relative instruction set changed")
     for i, target_va in dt.items():
         if ot[i] != expect(target_va):
-            raise ValueError(f"指令 {expect(base_old + 4 * i):#x}: 目标 {ot[i]:#x} != 映射 {expect(target_va):#x}")
+            raise ValueError(f"instruction {expect(base_old + 4 * i):#x}: target {ot[i]:#x}!= mapping {expect(target_va):#x}")
     changed = set(np.nonzero(dw != ow)[0].tolist())
     consumers = set()                                        # adrp 之后的 add/ldr/str 页内偏移也会变
     for i in dt:
@@ -531,43 +531,43 @@ def _verify_code(out, donor, pieces, code, table, references, tables=()):
              and (isa.adr_target(int(dw[i]), base_old + 4 * i), isa.adr_target(int(ow[i]), code["new"] + 4 * i)) in pages)]
     if extra:
         i = extra[0]
-        raise ValueError(f"有非 pc 相对/adrp 消费者的指令字被改动：{len(extra)} 处，首个旧地址 {base_old + 4 * i:#x} "
+        raise ValueError(f"has non pc relative/adrp the consumer instruction word was changed: {len(extra)} places, the first old address {base_old + 4 * i:#x} "
                          f"{int(dw[i]):#010x} -> {int(ow[i]):#010x}")
 
 
 def verify(out, target, donor, bundle, pieces, table, references, pointer_refs, added, info, tables=()):
     old = target.k
     if len(out.data) != len(old.data):
-        raise ValueError("输出长度变了")
+        raise ValueError("output length changed")
     if [(s["name"], s["vm"], s["vs"], s["fo"], s["fs"]) for s in out.segs] != \
             [(s["name"], s["vm"], s["vs"], s["fo"], s["fs"]) for s in old.segs]:
-        raise ValueError("内核段表变了")
+        raise ValueError("the kernel segment table changed")
     pinfo = next(s for s in out.segs if s["name"] == "__PRELINK_INFO")
     if len(out.xml) > pinfo["fs"]:
-        raise ValueError("plist 超出 __PRELINK_INFO")
+        raise ValueError("plist exceeds __PRELINK_INFO")
     # 1. plist：原有 kext 全不变，新 kext 解析后与预期一致且含 personality
     if set(out.kexts) != set(old.kexts) | {bundle}:
-        raise ValueError("kext 集合不对")
+        raise ValueError("kext the set is wrong")
     for name, value in old.kexts.items():
         if out.kexts[name] != value:
-            raise ValueError(f"{name}: 原有 plist 条目被改动")
+            raise ValueError(f"{name}: existing plist the entry was changed")
     new = out.kexts[bundle]
     if {k: v for k, v in new.items()} != {k: v for k, v in info.items()}:
-        raise ValueError("新 kext 的 plist 条目与预期不一致")
+        raise ValueError("new kext plist the entry does not match expectation")
     # 2. KASLR 表
     slots = out.slide_slots()
     if slots != old.slide_slots() + added:
-        raise ValueError("KASLR 表不是 旧表 + 新槽")
+        raise ValueError("KASLR the table is not old table + new slot")
     base = next(s["vm"] for s in out.segs if s["name"] == "__PRELINK_TEXT")
     if any(not 0 <= a - base < 1 << 32 or a & 3 for a in added) or len(set(slots)) != len(slots):
-        raise ValueError("新 KASLR 槽越界、未 4 字节对齐或重复（kmod_info 的 packed 槽只 4 对齐）")
+        raise ValueError("new KASLR slot out of bounds, not 4 byte alignment or duplication (kmod_info packed the slot only 4 align)")
     kmod = new["_PrelinkKmodInfo"]
     if kmod + 0x9c in set(slots) or not {kmod + 0xb4, kmod + 0xbc} <= set(added):
-        raise ValueError("kmod_info 槽规则不满足")
+        raise ValueError("kmod_info the slot rule is not satisfied")
     ranges = [(p["new"], p["new"] + p.get("slot_size", p["size"]), p["name"]) for p in pieces]
     for a in added:
         if not any(lo <= a and a + 8 <= hi for lo, hi, _ in ranges):
-            raise ValueError(f"新槽 {a:#x} 不在新段内")
+            raise ValueError(f"new slot {a:#x} not in the new segment")
     valid = [(s["vm"], s["vm"] + s["vs"]) for s in out.segs if s["vs"] and not s["name"].startswith("__PLK_LINKEDIT")]
 
     def mapped(va):
@@ -575,26 +575,26 @@ def verify(out, target, donor, bundle, pieces, table, references, pointer_refs, 
     for r in pointer_refs:
         value = struct.unpack("<Q", out.read(r["new_slot"], 8))[0]
         if value != r["new"] or not mapped(value):
-            raise ValueError(f"槽 {r['new_slot']:#x} 内容 {value:#x} 不对或不在映射内")
+            raise ValueError(f"slot {r['new_slot']:#x} content {value:#x} wrong or not in the mapping")
     # 3. 头链
     chain = verify_header_chain(out, expected=(bundle,))
     if len(chain) != len(prelink_text_chain(old)[0]) + bool(pieces[0].get("split")):
-        raise ValueError("头链长度变了")
+        raise ValueError("header-chain length changed")
     header = out.segments(out.offset(new["_PrelinkExecutableLoadAddr"]))
     listed = sorted((s["vm"], s["vs"]) for s in out.ksegments(bundle) if s["vs"])
     if listed != sorted((p["new"], p.get("slot_size", p["size"])) for p in pieces):
-        raise ValueError("段命令与布局不一致")
+        raise ValueError("the segment command is inconsistent with the layout")
     segs = {s["name"]: s for s in header}
     for p in pieces:
         s = segs[p["name"]]
         size = p.get("slot_size", p["size"])
         if (s["vm"], s["vs"], s["fs"], s["fo"]) != (p["new"], size, size, out.offset(p["new"])):
-            raise ValueError(f"{p['name']} 段命令与布局不一致")
+            raise ValueError(f"{p['name']} the segment command is inconsistent with the layout")
         for sec in s["sections"]:
             if not p["new"] <= sec["addr"] < p["new"] + size:
-                raise ValueError(f"{p['name']},{sec['name']} 超出段")
+                raise ValueError(f"{p['name']},{sec['name']} exceeds the segment")
     if any(s["name"] == "__LINKEDIT" for s in donor.k.ksegments(bundle)) and header[-1]["name"] != "__LINKEDIT":
-        raise ValueError("段顺序异常")
+        raise ValueError("abnormal segment order")
     # 4. 字节差异只在新区域与 __PRELINK_INFO
     a, b = np.frombuffer(old.data, dtype=np.uint8), np.frombuffer(out.data, dtype=np.uint8)
     diff = np.nonzero(a != b)[0]
@@ -607,7 +607,7 @@ def verify(out, target, donor, bundle, pieces, table, references, pointer_refs, 
     pos = np.searchsorted(starts, diff, side="right") - 1
     bad = diff[(pos < 0) | (diff >= ends[np.maximum(pos, 0)])]
     if len(bad):
-        raise ValueError(f"{len(bad)} 字节在允许范围外被改动，首个 {int(bad[0]):#x}")
+        raise ValueError(f"{len(bad)} byte changed outside the allowed range, the first {int(bad[0]):#x}")
     # 5. 代码独立复核：逐条 pc 相对指令/adrp 配对，输出目标 == remap(旧目标)；其余指令字逐字不变
     for p in pieces:
         if p["kind"] == "code":
@@ -617,4 +617,4 @@ def verify(out, target, donor, bundle, pieces, table, references, pointer_refs, 
     placed = KC(out)
     for va, to in table.items():
         if placed.owner(to) is None and not any(lo <= to < hi for lo, hi in grown):
-            raise ValueError(f"外部 {va:#x} -> {to:#x} 不在任何段里")
+            raise ValueError(f"external {va:#x} -> {to:#x} not in any segment")

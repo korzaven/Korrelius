@@ -47,7 +47,7 @@ def _entries(kernel, lo, hi):
 
 def _one(found, what):
     if len(found) != 1:
-        raise ValueError(f"iOS AMFI 里 {what} 命中 {len(found)} 处：{[hex(v) for v in found]}")
+        raise ValueError(f"iOS AMFI in {what} hit {len(found)} places: {[hex(v) for v in found]}")
     return found[0]
 
 

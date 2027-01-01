@@ -14,7 +14,7 @@ class BaseStream(Patch):
     layer = "rootfs"
     role = "stream"
     versions = ("ios13", "ios14", "ios15")
-    note = "系统镜像写进 System 卷（约 25 分钟）"
+    note = "the system image is written into System volume (about 25 minutes)"
 
     def apply(self, ctx, art=None):
         rootread.require_owner_access()
@@ -26,7 +26,7 @@ class BaseStream(Patch):
         # 先确认 /mnt6 上确实是目标 System 卷
         device = f"/dev/disk0s1s{ctx.t['mounts']['system_b']}"
         ssh.sh(f'test "$(/sbin/mount | /usr/bin/grep -c "{device} on /mnt6")" -eq 1 && /bin/rm -rf /mnt6/.[!.]* /mnt6/*')
-        log.log(f"写入 {ctx.t['os_version']} 系统 → s{ctx.t['mounts']['system_b']}…")
+        log.log(f"write {ctx.t['os_version']} system → s{ctx.t['mounts']['system_b']}…")
         ssh.deploy_path(ctx.mount_userland(), "/mnt6", skip=stream_skip(ctx))
         ssh.ensure()
         ssh.sh(f'test -s /mnt6/sbin/launchd && touch "{marker}"')

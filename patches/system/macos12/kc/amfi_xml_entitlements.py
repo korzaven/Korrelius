@@ -47,7 +47,7 @@ CAVE_SIZE = 4 * len(CODE)
 def _b(pc, target, link):
     delta = target - pc
     if delta % 4 or not -(1 << 27) <= delta < (1 << 27):
-        raise ValueError(f"跳转超出范围：{pc:#x} → {target:#x}")
+        raise ValueError(f"jump out of range: {pc:#x} → {target:#x}")
     return 0x14000000 | link << 31 | ((delta >> 2) & 0x3FFFFFF)
 
 
@@ -57,7 +57,7 @@ def apply_words(data, kernel, cave, at=lambda value: value):
     for va, old in ((site, (SITE_WORD,)), (flag, (FLAG_WORD,)), (none, (NONE_WORD,)), (transmute, (TRANSMUTE_WORD,)),
                     (cave, (0,) * len(CODE))):
         if struct.unpack_from(f"<{len(old)}I", data, kernel.offset(va, 4 * len(old))) != old:
-            raise ValueError(f"{va:#x} 原内容不符（内核变了？）")
+            raise ValueError(f"{va:#x} the original content does not match (the kernel changed?)")
     words = [_b(cave + 4 * i, *w) if isinstance(w, tuple) else w for i, w in enumerate(code)]
     struct.pack_into(f"<{len(words)}I", data, kernel.offset(cave, CAVE_SIZE), *words)
     struct.pack_into("<I", data, kernel.offset(site, 4), _b(site, cave, 0))
@@ -68,10 +68,10 @@ class AmfiXmlEntitlements(KernelStep):
     id = "kc.amfi_xml_entitlements"
     feature = "macos"
     after = ("kc.kextport",)
-    note = "AMFI：只有 XML 权限的旧签名请 amfid 转成 DER，旧版 Mac 程序能启动、权限生效"
+    note = "AMFI: only XML the old permission signing request amfid convert to DER, old version Mac the program can start, permission takes effect"
 
     def edit(self, ctx, ed):
         kernel, data = ed.kernel, ed.data
         if data.count(MESSAGE) != 1:
-            raise ValueError("AMFI 的 DER 权限报错变化")
+            raise ValueError("AMFI DER permission error changed")
         apply_words(data, kernel, allocate_prelink(kernel, CAVE_SIZE), lambda value: _sites.at(ctx, value))

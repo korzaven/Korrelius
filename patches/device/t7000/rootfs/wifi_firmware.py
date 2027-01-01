@@ -20,7 +20,7 @@ class WifiFirmware(SourceOverlay):
     id = "rootfs.wifi_firmware"
     feature = "wifi"
     scope = "device"
-    note = "本机的 B1 Wi-Fi / 蓝牙固件目录"
+    note = "this device B1 Wi-Fi / the Bluetooth firmware directory"
     items = (
         SourceItem(
             source="device_s1:usr/share/firmware/wifi/C-4345__s-B1",
@@ -38,7 +38,7 @@ class WifiFirmware(SourceOverlay):
             base = os.path.join(ctx.donor_dir, "usr/share/firmware/wifi/C-4345__s-B1")
             for name in names:
                 if not os.path.getsize(os.path.join(base, name)) > 0:
-                    raise SystemExit(f"donor 快照中的 B1 固件为空: {name}")
+                    raise SystemExit(f"donor in the snapshot B1 the firmware is empty: {name}")
         else:
             base = "/mnt1/usr/share/firmware/wifi/C-4345__s-B1"
             ctx.ssh.sh(" && ".join(f'test -s "{base}/{name}"' for name in names))

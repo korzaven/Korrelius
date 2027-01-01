@@ -14,7 +14,7 @@ class Finish(Patch):
     role = "finalize"
     feature = "macos"
     requires = ("rootfs.userland",)
-    note = "原机固件、SEP 固件与票据放 iSCPreboot 路径，首次启动设置"
+    note = "the original device firmware, SEP place firmware and ticket iSCPreboot path, first-boot setup"
 
     def apply(self, ctx, art=None):
         from patches.system.macos12.rootfs import firstboot
@@ -26,7 +26,7 @@ class Finish(Patch):
         if os.path.isdir(firmware):
             session.deploy_path(firmware, "/mnt6/usr/share/firmware", uid=0, gid=0)
         else:
-            log.log("donor 快照没有 usr/share/firmware，跳过原机固件拷贝")
+            log.log("donor the snapshot lacks usr/share/firmware, skip the original device firmware copy")
 
         session.sh(f"mkdir -p {ISC_CURRENT} /mnt6/System/Volumes/xarts")
         donor_sep = os.path.join(ctx.donor_dir, "usr/standalone/firmware/sep-firmware.img4")
@@ -37,7 +37,7 @@ class Finish(Patch):
                    f"chmod 644 {ISC_CURRENT}/sep-firmware.img4 {ISC_CURRENT}/apticket.der")
 
         ws_sb = "/mnt6/System/Library/Sandbox/Profiles/com.apple.WindowServer.sb"
-        ws_rule = ('\n;; refract: iOS 内核的触摸屏驱动\n'
+        ws_rule = ('\n;; refract: iOS the kernel touchscreen driver\n'
                    '(allow iokit-open (iokit-registry-entry-class "AppleMultitouchSPIUserClient"))\n'
                    '(allow iokit-set-properties (iokit-registry-entry-class "AppleMultitouchN1SPI"))\n')
         session.sh(f'if [ -f "{ws_sb}" ] && ! grep -q "AppleMultitouchSPIUserClient" "{ws_sb}"; then '

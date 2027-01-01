@@ -42,7 +42,7 @@ def selector(cache, name):
             at += 1
             if cache.section_at(m.address + at - m.file_offset) is None:
                 return m.address + at - m.file_offset
-    raise ValueError(f"缓存里没有选择子 {name.decode()}")
+    raise ValueError(f"the cache has no selector {name.decode()}")
 
 
 # 16：StorageData 的 __text 内偏移；IS_EQUAL 是 objc_msgSend$isEqualToString:
@@ -57,7 +57,7 @@ SITES = {"ios13": 0xc1f14, "ios14": 0xcc0a8, "ios15": 0xce1d0}
 class StorageAppName(SourceOverlay):
     id = "apple.storage_app_name"
     versions = (*SITES, "ios16")
-    note = "删掉的自带 App 在“储存空间”里显示名字，不显示包名"
+    note = "the removed built-in App in“storage space”shows the name inside, does not show the package name"
 
     def cache_edits(self, ctx, cache):
         if ctx.t["version"] != "ios16":

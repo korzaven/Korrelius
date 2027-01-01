@@ -33,7 +33,7 @@ PATCHES = {BINARY: (PING,)}
 def apply(rel, data):
     macho_patch.edit(data, PATCHES[rel], rel)
     if not arm64e.entitlements(data).get("com.apple.private.kernel.get-kext-info"):
-        raise ValueError(f"{rel} 没有 get-kext-info 授权")
+        raise ValueError(f"{rel} no get-kext-info authorize")
     arm64e.remove_entitlements(data, DROPPED_ENTITLEMENTS)
 
 

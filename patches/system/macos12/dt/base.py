@@ -10,7 +10,7 @@ class Base(Patch):
     id = "dt.base"
     layer = "dt"
     role = "base"
-    note = "原机 15.8.8 设备树"
+    note = "stock 15.8.8 device tree"
 
     def apply(self, ctx, art=None):
         output = ctx.wk("DeviceTree.raw")

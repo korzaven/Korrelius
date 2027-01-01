@@ -53,7 +53,7 @@ KEYBOARD_OLD, KEYBOARD_NEW = 0x940020A0, 0xD2800020   # → mov x0, #1
 
 def language_chooser(data):
     if struct.unpack_from("<I", data, KEYBOARD_COUNT)[0] != KEYBOARD_OLD:
-        raise ValueError("Language Chooser 不是 21G115 版本")
+        raise ValueError("Language Chooser is not 21G115 version")
     struct.pack_into("<I", data, KEYBOARD_COUNT, KEYBOARD_NEW)
 
 

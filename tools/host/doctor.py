@@ -35,7 +35,7 @@ def audit(target):
         f"{platform.python_version()} / {sys.executable} (requires 3.10+)")
     if linux:
         for sdk in ("macosx", "iphoneos"):
-            add(sdk + "-sdk", "ok", "Linux 用 tools/bin 里的 iPhoneOS SDK（setup 下载）")
+            add(sdk + "-sdk", "ok", "Linux use tools/bin in iPhoneOS SDK (setup download)")
     else:
         for sdk in ("macosx", "iphoneos"):
             code, output = probe(["xcrun", "--sdk", sdk, "--show-sdk-path"])
@@ -73,26 +73,26 @@ def audit(target):
     marker = refract_deps.read_marker()
     if marker is None:
         add("pydeps-host", "warn" if pydeps.is_dir() else "error",
-            "依赖目录没有宿主标记；请运行 tools/setup.py 为当前 OS/Python 重装")
+            "the deps directory has no host marker; please run tools/setup.py for the current OS/Python reinstall")
     elif marker != refract_deps.signature():
         add("pydeps-host", "warn",
-            f"依赖标记 {marker.get('system')}/{marker.get('machine')}/py{marker.get('python')} "
-            f"与当前 {refract_deps.signature()} 不符；请运行 tools/setup.py")
+            f"dependency marker {marker.get('system')}/{marker.get('machine')}/py{marker.get('python')} "
+            f"and the current {refract_deps.signature()} does not match; please run tools/setup.py")
     else:
-        add("pydeps-host", "ok", f"{pydeps} 对应当前宿主")
+        add("pydeps-host", "ok", f"{pydeps} matches the current host")
     if pydeps.is_dir():
         code, output = probe([sys.executable, "-S", "-c", script], env=env)
         add("legacy-pydeps", "error" if code else "ok", output)
         library = pydeps / "capstone" / "lib" / refract_deps.native_library()
         if not library.is_file():
             add("capstone-native", "error",
-                f"缺少 {library.name}（{platform.system()} 需要此库）；运行 tools/setup.py 重装依赖")
+                f"missing {library.name} ({platform.system()} needs this library); run tools/setup.py reinstall dependencies")
         else:
             issue = architecture_issue(library)
             add("capstone-native", "error" if issue else "ok",
                 issue or "/".join(macho_arches(library)) or library.name, path=str(library))
     else:
-        add("legacy-pydeps", "error", "tools/bin/pydeps 不存在；运行 tools/setup.py 安装当前宿主依赖")
+        add("legacy-pydeps", "error", "tools/bin/pydeps does not exist; run tools/setup.py install the current host dependencies")
     return dict(target=target["name"], checks=checks,
                 ok=not any(item["status"] == "error" for item in checks))
 
@@ -100,7 +100,7 @@ def audit(target):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--target", default="n56-ios15")
-    parser.add_argument("--json", action="store_true", help="输出机器可读报告")
+    parser.add_argument("--json", action="store_true", help="output a machine-readable report")
     args = parser.parse_args(argv)
     report = audit(load_target(args.target))
     if args.json:
@@ -108,11 +108,11 @@ def main(argv=None):
     else:
         for item in report["checks"]:
             print(f"[{item['status'].upper()}] {item['name']}: {item['detail']}")
-        print("\n环境可用" if report["ok"] else "\n修复入口：tools/bootstrap.sh --host-only")
+        print("\nenvironment ready" if report["ok"] else "\nfix via: tools/bootstrap.sh --host-only")
         if platform.system() == "Linux":
-            print("Linux 使用 apfs-fuse / ldid；不需要 Xcode。")
+            print("Linux uses apfs-fuse / ldid; does not need Xcode. ")
         else:
-            print("iPhoneOS SDK 仅设备端辅助程序需要；宿主构建不需要完整 Xcode。")
+            print("iPhoneOS SDK only the device-side helpers need it; the host build does not need full Xcode. ")
     return 0 if report["ok"] else 1
 
 

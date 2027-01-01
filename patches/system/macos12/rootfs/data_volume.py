@@ -55,7 +55,7 @@ def build_firmlinks(ctx):
     from core.iosbuild import build_macho
     from core.tools import run
     if sys.platform != "darwin":
-        log.die("firmlink 工具需要在 macOS 上编译（iOS SDK 的 xattr 头）")
+        log.die("firmlink the tool needs to be in macOS compile on (iOS SDK xattr header)")
     output = Path(ctx.wk("macos-data/refract-firmlinks"))
     build_macho(FIRMLINKS_SRC, output, min_version="12.0", optimize="-O2")
     run(["codesign", "-s", "-", "-f", "--generate-entitlement-der", "--entitlements", str(FIRMLINKS_SRC.with_suffix(".entitlements")),
@@ -85,11 +85,11 @@ class DataVolume(Patch):
     requires = ("rootfs.userland",)
     after = ("rootfs.finish",)
     own_bag_key = True                       # 只用自己的密钥标签：macOS 的 keybagd 不换这把密钥，不用改它
-    note = "加密 Data：建 systembag，系统卷 firmlink 目录的内容搬进 Data"
+    note = "encrypted Data: create systembag, system volume firmlink the directory content moved in Data"
 
     def apply(self, ctx, art=None):
         if ctx.t["volumes"].get("single_volume"):
-            log.log("single_volume：跳过 Data（内容留在系统卷，不建 Data/不缝 firmlink）")
+            log.log("single_volume: skip Data (content stays on the system volume, does not create Data/does not stitch firmlink)")
             return
         from patches.lib.keys.systembag import ensure_systembag
         installation = ctx.installation
@@ -118,10 +118,10 @@ class DataVolume(Patch):
             where = session.sh(f'touch "{dst}/{mark}" && {{ [ -e "{src}/{mark}" ] && echo same || echo different; }}; '
                                f'/bin/rm -f "{dst}/{mark}"', check=False).strip()
             if where == b"same":
-                log.log(f"{source} 已经在 Data 上")
+                log.log(f"{source} already in Data on")
                 continue
             if where != b"different":
-                log.die(f"确认不了 {source} 是不是已经在 Data 上，停止，没有搬也没有删")
+                log.die(f"cannot confirm {source} whether it is already in Data on, stop, neither moved nor removed")
             if session.sh(f'test -d "{src}" && [ -n "$(/bin/ls -A "{src}" 2>/dev/null)" ] && echo yes || true',
                           check=False).strip() != b"yes":
                 continue
@@ -131,7 +131,7 @@ class DataVolume(Patch):
                                  f'{{ [ -e "$p" ] || [ -L "$p" ]; }} || continue; '
                                  f'[ -e "{dst}/$p" ] || [ -L "{dst}/$p" ] || echo "$p"; done', check=False).strip()
             if missing:
-                log.die(f"{source} 有条目没搬进 Data：\n{missing.decode(errors='replace')}")
+                log.die(f"{source} some entries were not moved in Data: \n{missing.decode(errors='replace')}")
             # cp -Rp 也会把源目录自己的属主/权限套到 dst 上。源目录（如 /Applications）不一定和原版
             # 的属性相同，会把上面的 chown/chmod 覆盖掉：权限变成 root:wheel 755，管理员在 Finder
             # 里拖不进 App。复制内容后再照原版设一次目录本身的属主和权限。
@@ -140,13 +140,13 @@ class DataVolume(Patch):
                        f'/bin/rm -rf "$p"; done', check=False, timeout=3600)
             moved += 1
             log.log(f"{source} → Data/{target.strip()}")
-        log.log(f"Data 卷：systembag 已建，{moved} 个 firmlink 目录的内容已搬入")
+        log.log(f"Data volume: systembag already created, {moved} firmlink the directory content has been moved in")
 
         session.deploy_path(str(build_firmlinks(ctx)), TOOL)
         out = session.sh(f'chmod 755 {TOOL} && {TOOL} /mnt6; rc=$?; /bin/rm -f {TOOL}; exit $rc',
                          check=False).decode(errors="replace")
         if "0 failed" not in out:
-            log.die(f"设 firmlink 失败：\n{out}")
+            log.die(f"set firmlink failed: \n{out}")
         log.log(out.strip().splitlines()[-1])
 
         layer, _ = build(ctx)
@@ -154,4 +154,4 @@ class DataVolume(Patch):
         session.sh(f'[ -e "{orig}" ] || /bin/mv "{util}" "{orig}"')
         session.deploy_path(str(layer), "/mnt6", uid=0, gid=0)
         session.sync()
-        log.log("apfs_boot_util 已包装：挂上 Data 后加载 systembag")
+        log.log("apfs_boot_util already wrapped: mount Data load after systembag")

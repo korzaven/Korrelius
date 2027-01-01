@@ -48,9 +48,9 @@ def _check_settings(version, changes):
     table = settings(slots.VERSION_TARGETS[version])
     for key, value in changes.items():
         if key not in table:
-            raise ValueError(f"不认识的设置 {key}")
+            raise ValueError(f"unrecognized setting {key}")
         if value is not None and type(value) is not type(table[key]):
-            raise ValueError(f"{key} 的值类型不对：{value!r}")
+            raise ValueError(f"{key} has the wrong value type: {value!r}")
 
 
 def identified_now():
@@ -133,7 +133,7 @@ def new(body):
     from core import slots
     from core.slots_cli import state_path
     if not identified_now():
-        raise ValueError("先读取设备分区")
+        raise ValueError("read the device partitions first")
     version = str(body.get("version", ""))
     config = {**slots.default_config(version), **(body.get("config") or {})}
     _check_settings(version, config.get("settings") or {})
@@ -158,7 +158,7 @@ def update(body):
     def apply(state):
         if "system" in body and "data" in body:
             if slots.current_identification(state) is None:
-                raise slots.SlotError("先读取设备分区")
+                raise slots.SlotError("read the device partitions first")
             state = slots.set_slices(state, sid, int(body["system"]), int(body["data"]), body.get("replaces"))
         if body.get("config"):
             state = slots.set_config(state, sid, body["config"])
@@ -166,7 +166,7 @@ def update(body):
             state = slots.set_settings(state, sid, changes)
         if "name" in body:
             if slots.may_be_on_device(state, sid):
-                raise slots.SlotError("设备上已有它的卷，到「系统与分区」里改名（会进 ramdisk 一起改卷名）")
+                raise slots.SlotError("its volume already exists on the device, toSystems and partitionsrename in (will enter ramdisk rename the volume together)")
             state = slots.set_name(state, sid, body["name"])
         return state
     slots.mutate(state_path(), apply)

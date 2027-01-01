@@ -464,7 +464,7 @@ def build_engine(ctx, bundle, chunks=None):
     eng.pinned_ret.update(PORT.RET_SEEDS.get(bundle, {}))
     for c in PORT.RET_SEEDS.get(bundle, {}).values():
         if c not in plain.values():
-            raise ValueError(f"RET_SEEDS: 旧内核里没有私有类 {c}")
+            raise ValueError(f"RET_SEEDS: the old kernel has no private class {c}")
     merged = {f: dict(r) for f, r in sig.items()}
     for f, r in PORT.RECEIVER_SEEDS.get(bundle, {}).items():                        # 人工核实的优先于签名串
         merged.setdefault(f, {}).update(r)
@@ -479,7 +479,7 @@ def build_engine(ctx, bundle, chunks=None):
         args = [None] * ARGS
         for r, c in regs.items():
             if not reg.size12(c) and c not in plain.values() and not c.startswith("plain@heap:"):      # 登记的匿名结构
-                raise ValueError(f"RECEIVER_SEEDS: 旧内核里没有类 {c}")
+                raise ValueError(f"RECEIVER_SEEDS: the old kernel has no class {c}")
             args[r] = ("o", c, M)
         eng.add_entry(f)
         eng.seeds[f].append(tuple(args))
@@ -663,20 +663,20 @@ def analyze(bundle, ctx=None, inferred=None, flow=False):
         conf_v = min(c for _, _, c in ctxs)
         if cls is None:
             out.unknown.append(dict(address=pc, kind="vcall", off=offs[0], call=call,
-                                    reason=f"不同上下文接收者无公共基类：{sorted(classes)}"))
+                                    reason=f"receivers in different contexts have no common base class: {sorted(classes)}"))
             vstat["unknown"] += 1
             continue
         first = d[5]
         if d[7] not in ("uimm", "imm9", "pair") or first % 8 or first != offs[0]:
-            out.unknown.append(dict(address=pc, kind="vcall", off=first, call=call, receiver=cls, reason=f"取槽指令形式 {d[7]} 不认"))
+            out.unknown.append(dict(address=pc, kind="vcall", off=first, call=call, receiver=cls, reason=f"the slot-read instruction form {d[7]} does not recognize"))
             vstat["unknown"] += 1
             continue
         if cls in plain.values() or cls.startswith("plain@0x"):
-            mp, n12, note = None, None, "kext 私有非 OSObject 类，原样搬"
+            mp, n12, note = None, None, "kext private non OSObject class, move as-is"
         else:
             sm = reg.slot_map(cls)
             if sm is None and all(o // 8 < 12 for o in offs) and reg.derives(cls, "OSObject"):
-                sm = ({i: (i, H) for i in range(12)}, 12, 12, "OSObject 派生类的槽 <12 不变（虚表没有找到，只看 OSObject 公共槽）")
+                sm = ({i: (i, H) for i in range(12)}, 12, 12, "OSObject the slot of the derived class <12 unchanged (the vtable was not found, only look at OSObject common slot)")
             if sm is None:                                             # 本类虚表没找到（没有构造序列写它）：祖先里第一个有映射、且槽号在其范围内的类
                 for anc in reg.chain(cls)[1:]:
                     a = reg.slot_map(anc)
@@ -685,14 +685,14 @@ def analyze(bundle, ctx=None, inferred=None, flow=False):
                         for o in offs:                                 # 超出祖先槽数的是本类新增槽：接在祖先 13 虚表之后（把握中等）
                             if o // 8 >= a[1]:
                                 ext[o // 8] = (a[2] + o // 8 - a[1], M)
-                        sm = (ext, max(a[1], max(o // 8 for o in offs) + 1), a[2], f"{cls} 虚表未找到，按祖先 {anc}：{a[3]}")
+                        sm = (ext, max(a[1], max(o // 8 for o in offs) + 1), a[2], f"{cls} vtable not found, by ancestor {anc}: {a[3]}")
                         break
             if sm is None and cls not in reg.info12 and cls[:2] == "IO" and "@" not in cls:
                 # 内核里签名串出现、但没登记虚表的 OSObject 派生小类（IONotifier 等）：只有统一位移
                 hi_ = max(o // 8 for o in offs) + 1
-                sm = ({i: (i if i < 12 else i + PORT.SLOT_SHIFT, M) for i in range(hi_)}, hi_, hi_ + PORT.SLOT_SHIFT, f"{cls} 未登记，按 OSObject 规则（≥12 +{PORT.SLOT_SHIFT}）")
+                sm = ({i: (i if i < 12 else i + PORT.SLOT_SHIFT, M) for i in range(hi_)}, hi_, hi_ + PORT.SLOT_SHIFT, f"{cls} not registered, by OSObject rule (≥12 +{PORT.SLOT_SHIFT})")
             if sm is None:
-                out.unknown.append(dict(address=pc, kind="vcall", off=first, call=call, receiver=cls, reason=f"{cls} 没有 12→13 槽映射"))
+                out.unknown.append(dict(address=pc, kind="vcall", off=first, call=call, receiver=cls, reason=f"{cls} no 12→13 slot mapping"))
                 vstat["unknown"] += 1
                 continue
             mp, n12, _, note = sm
@@ -715,10 +715,10 @@ def analyze(bundle, ctx=None, inferred=None, flow=False):
                     new.append(vals.pop())
                     conf = min(conf, M)
                     continue
-                bad = f"槽 {s} 超出 {cls} 的 12 虚表（{n12} 槽），推断类型过宽" + (f"，子类映射不一致 {sorted(vals)}" if vals else "")
+                bad = f"slot {s} exceeds {cls} 12 vtable ({n12} slot), the inferred type is too wide" + (f", subclass mapping is inconsistent {sorted(vals)}" if vals else "")
                 break
             if s not in mp:
-                bad, lost = f"槽 {s} 在 {cls} 的映射里对不上（{note}）", s
+                bad, lost = f"slot {s} in {cls} does not match in the mapping ({note})", s
                 break
             new.append(mp[s][0])
             conf = min(conf, mp[s][1])
@@ -730,16 +730,16 @@ def analyze(bundle, ctx=None, inferred=None, flow=False):
             vstat["unknown"] += 1
             continue
         if d[7] == "pair" and new[1] != new[0] + 1:
-            out.failures.append(dict(address=pc, kind="vcall", reason=f"ldp 取的两个槽在 13 不再相邻：{slots12}→{new}"))
+            out.failures.append(dict(address=pc, kind="vcall", reason=f"ldp the two slots taken are at 13 no longer adjacent: {slots12}→{new}"))
             vstat["failed"] += 1
             continue
         new_off = new[0] * 8
         nw = word if new_off == first else reencode(word, d, new_off)
-        r = Rewrite(pc, word, nw, "vcall", f"{cls}：{note}", CONF[conf], cls, first, new_off, call,
-                    f"槽 {slots12[0]}→{new[0]}")
+        r = Rewrite(pc, word, nw, "vcall", f"{cls}: {note}", CONF[conf], cls, first, new_off, call,
+                    f"slot {slots12[0]}→{new[0]}")
         if nw is None or new_off > 0x7ff8:
             r.new = None
-            r.detail += "；新偏移编码不了"
+            r.detail += "; the new offset cannot be encoded"
             out.failures.append(r)
             vstat["failed"] += 1
             continue
@@ -765,8 +765,8 @@ def analyze(bundle, ctx=None, inferred=None, flow=False):
         if nw is None:
             continue
         out.unknown.remove(row)
-        out.append(Rewrite(row["address"], word, nw, "vcall", f"{row['receiver']}：近亲在 {len(votes)} 处取 {home} 的这个槽，说法一致", CONF[M], row["receiver"], 8 * s, 8 * j,
-                           row["call"], f"槽 {s}→{j}"))
+        out.append(Rewrite(row["address"], word, nw, "vcall", f"{row['receiver']}: the close relative is at {len(votes)} read at {home} this slot of, accounts agree", CONF[M], row["receiver"], 8 * s, 8 * j,
+                           row["call"], f"slot {s}→{j}"))
         vstat["unknown"] -= 1
         vstat["determined"] += 1
         vstat["changed"] += j != s
@@ -789,7 +789,7 @@ def analyze(bundle, ctx=None, inferred=None, flow=False):
         told_at = {pc: j for rows in told_here.values() for j, pc in rows if j}
         for pc, offs, call, word, d in deferred:
             first = d[5]
-            why = "接收者类型推不出"
+            why = "the receiver type cannot be inferred"
             if d[7] == "uimm" and first % 8 == 0 and first == offs[0]:
                 s = first // 8
                 vals = {m[0][s][0] for m in maps if m[1] > s and s in m[0] and m[0][s][1] == H}      # 只看高把握的映射：中等把握的类（IOSurface 等推出来的 +2）不拿来否决
@@ -816,15 +816,15 @@ def analyze(bundle, ctx=None, inferred=None, flow=False):
                     new_off = vals.pop() * 8
                     nw = word if new_off == first else reencode(word, d, new_off)
                     if nw is not None and new_off <= 0x7ff8:
-                        out.append(Rewrite(pc, word, nw, "vcall", "猜测：候选类映射不一致，取多数规则" if guessed else "接收者推不出：本 kext 候选类映射一致",
-                                           CONF[M], None, first, new_off, call, f"槽 {s}→{new_off // 8}"))
+                        out.append(Rewrite(pc, word, nw, "vcall", "guess: candidate class mapping is inconsistent, take the majority rule" if guessed else "the receiver cannot be inferred: this kext candidate class mapping is consistent",
+                                           CONF[M], None, first, new_off, call, f"slot {s}→{new_off // 8}"))
                         vstat["prior"] += 1
                         vstat["guessed"] += guessed
                         vstat["changed"] += new_off != first
                         continue
-                    why = "先验映射的新偏移编码不了"
+                    why = "the prior mapping new offset cannot be encoded"
                 elif vals:
-                    why = f"接收者推不出，候选类映射不一致 {sorted(vals)}"
+                    why = f"the receiver cannot be inferred, candidate class mapping is inconsistent {sorted(vals)}"
                 else:
                     # 候选类的虚表都没这么长：真实接收者是更大的类（accelerator/userclient 家族）。放宽到全部已登记类（只看高把握映射），一致才用
                     wide = {m[0][s][0] for m in (reg.slot_map(n) for n in reg.info12) if m and m[1] > s and s in m[0] and m[0][s][1] == H}
@@ -832,12 +832,12 @@ def analyze(bundle, ctx=None, inferred=None, flow=False):
                         new_off = wide.pop() * 8
                         nw = word if new_off == first else reencode(word, d, new_off)
                         if nw is not None and new_off <= 0x7ff8:
-                            out.append(Rewrite(pc, word, nw, "vcall", "接收者推不出：全部已登记类映射一致", CONF[M], None, first, new_off, call,
-                                               f"槽 {s}→{new_off // 8}"))
+                            out.append(Rewrite(pc, word, nw, "vcall", "the receiver cannot be inferred: all registered class mappings are consistent", CONF[M], None, first, new_off, call,
+                                               f"slot {s}→{new_off // 8}"))
                             vstat["prior"] += 1
                             vstat["changed"] += new_off != first
                             continue
-                    why = "接收者推不出，候选类里没有这个槽"
+                    why = "the receiver cannot be inferred, the candidate class does not have this slot"
             out.unknown.append(dict(address=pc, kind="vcall", off=offs[0], call=call, reason=why, source=eng.unknown_src.get(pc)))
             vstat["unknown"] += 1
 
@@ -849,12 +849,12 @@ def analyze(bundle, ctx=None, inferred=None, flow=False):
         if kind in ("unk", "a") and prev and prev[0] not in seen_ldr and PORT.SPLIT_OLD and _not_a_shifted_slot(raw, base, prev[0]):
             seen_ldr.add(prev[0])
         if kind in ("unk", "a") and prev and prev[0] not in seen_ldr:
-            out.unknown.append(dict(address=prev[0], kind="vcall", call=pc, off=None, reason="基址来源不明（形状像虚调用）"))
+            out.unknown.append(dict(address=prev[0], kind="vcall", call=pc, off=None, reason="base-address source unknown (shaped like a virtual call)"))
             vstat["unknown_shape"] += 1
             seen_ldr.add(prev[0])
     for a, b in heur.items():
         if a not in seen_ldr and not eng.covered(a):
-            out.unknown.append(dict(address=a, kind="vcall", call=b, off=None, reason="不在任何已分析函数的可达范围"))
+            out.unknown.append(dict(address=a, kind="vcall", call=b, off=None, reason="not within the reachable range of any analyzed function"))
             vstat["unreached"] += 1
     # 上面都没定下来的（类型只推到 OSObject、基址来源不明）：原生代码同一处取哪个槽，能唯一对上就用
     for row in [u for u in out.unknown if u["kind"] == "vcall"] if native else ():
@@ -867,7 +867,7 @@ def analyze(bundle, ctx=None, inferred=None, flow=False):
         nw = j and (word if j == s else reencode(word, d, 8 * j))
         if nw:
             out.unknown.remove(row)
-            out.append(Rewrite(pc, word, nw, "vcall", "接收者不明：原生代码同一处取这个槽", CONF[M], None, 8 * s, 8 * j, row.get("call"), f"槽 {s}→{j}"))
+            out.append(Rewrite(pc, word, nw, "vcall", "receiver unclear: native code reads this slot at the same place", CONF[M], None, 8 * s, 8 * j, row.get("call"), f"slot {s}→{j}"))
             vstat["prior"] += 1
             vstat["changed"] += j != s
     vstat["heuristic"] = len(heur)
@@ -904,7 +904,7 @@ def analyze(bundle, ctx=None, inferred=None, flow=False):
                 if mov2 and mov2[2] % 2 == 0:
                     continue                                       # 非虚
                 if not mov1 or not mov2:
-                    out.unknown.append(dict(address=pc, kind="ptmf", off=0, call=pc, reason="成员函数指针的偏移不是就近的立即数"))
+                    out.unknown.append(dict(address=pc, kind="ptmf", off=0, call=pc, reason="the member-function-pointer offset is not the nearby immediate"))
                     continue
                 vstat["ptmf_sites"] += 1
                 off_old = mov1[2]
@@ -919,7 +919,7 @@ def analyze(bundle, ctx=None, inferred=None, flow=False):
                     vals = sub if len(sub) == 1 else vals
                 if len(vals) != 1:
                     out.unknown.append(dict(address=mov1[0], kind="ptmf", off=off_old, call=pc,
-                                            reason="成员函数指针的虚槽：候选类映射不一致或没有这个槽 " + str(sorted(vals))))
+                                            reason="the vtable slot of a member function pointer: the candidate-class mapping is inconsistent or this slot is missing " + str(sorted(vals))))
                     vstat["unknown"] += 1
                     continue
                 off_new = vals.pop() * 8
@@ -927,10 +927,10 @@ def analyze(bundle, ctx=None, inferred=None, flow=False):
                     continue
                 nw = 0x52800000 | (off_new << 5) | 1 if off_new < 0x10000 else None
                 if nw is None:
-                    out.failures.append(dict(address=mov1[0], kind="ptmf", reason=f"新偏移 {off_new:#x} 编码不了"))
+                    out.failures.append(dict(address=mov1[0], kind="ptmf", reason=f"new offset {off_new:#x} cannot be encoded"))
                     continue
-                out.append(Rewrite(mov1[0], mov1[1], nw, "ptmf", "成员函数指针虚槽：本 kext 候选类映射一致", CONF[M], None,
-                                   off_old, off_new, pc, f"槽 {sl}→{off_new // 8}"))
+                out.append(Rewrite(mov1[0], mov1[1], nw, "ptmf", "member-function-pointer vtable slot: this kext candidate class mapping is consistent", CONF[M], None,
+                                   off_old, off_new, pc, f"slot {sl}→{off_new // 8}"))
                 vstat["ptmf"] += 1
 
     # ---- 不经对象、直接从某个类的虚表取槽（调父类实现）：adrp+add 虚表头或槽 0，再 ldr [x, #偏移]。合并式那条路由 family_build 在放虚表时改
@@ -948,13 +948,13 @@ def analyze(bundle, ctx=None, inferred=None, flow=False):
             sm = reg.slot_map(cls)
             vstat["static"] += 1
             if not sm or slot not in sm[0]:
-                out.unknown.append(dict(address=pc, kind="vcall", off=d[5], call=None, receiver=cls, reason=f"固定虚表的槽 {slot} 没有映射"))
+                out.unknown.append(dict(address=pc, kind="vcall", off=d[5], call=None, receiver=cls, reason=f"the slot of the fixed vtable {slot} no mapping"))
                 vstat["unknown"] += 1
                 continue
             new, conf = sm[0][slot]
             new_off = d[5] + 8 * (new - slot)
-            out.append(Rewrite(pc, code.word(pc), reencode(code.word(pc), d, new_off), "vcall", f"固定虚表 {cls}：{sm[3]}", CONF[conf], cls, d[5], new_off,
-                               None, f"槽 {slot}→{new}"))
+            out.append(Rewrite(pc, code.word(pc), reencode(code.word(pc), d, new_off), "vcall", f"fixed vtable {cls}: {sm[3]}", CONF[conf], cls, d[5], new_off,
+                               None, f"slot {slot}→{new}"))
             vstat["changed"] += new != slot
 
     # ---- 字段
@@ -1007,11 +1007,11 @@ def analyze(bundle, ctx=None, inferred=None, flow=False):
             fstat["sites"] += 1
             words = chain_words(word, d, next(iter(inner))[2], pick_scratch(code, pc)) if len(inner) == 1 else None
             if words is None:
-                out.failures.append(dict(address=pc, kind="field", reason=f"经指针改写不了：{sorted(map(str, inner))}"))
+                out.failures.append(dict(address=pc, kind="field", reason=f"cannot be rewritten via the pointer: {sorted(map(str, inner))}"))
                 fstat["failed"] += 1
                 continue
             via, off, path = next(iter(inner))
-            out.append(Rewrite(pc, word, None, "field", f"{via} 的 {off:#x} 改经 {'→'.join(map(hex, path))}，走跳板", CONF[M], via, off, path[-1], tramp=words))
+            out.append(Rewrite(pc, word, None, "field", f"{via} {off:#x} rerouted through {'→'.join(map(hex, path))}, go through the trampoline", CONF[M], via, off, path[-1], tramp=words))
             fstat["tramp"] += 1
             continue
         for cls, off, width, bk, conf_b in eng.field_sites[pc]:
@@ -1027,23 +1027,23 @@ def analyze(bundle, ctx=None, inferred=None, flow=False):
             first_key = min(decisions, key=str)
             decisions = {first_key: [x for v in decisions.values() for x in v]}
         if len(decisions) > 1:
-            out.failures.append(dict(address=pc, kind="field", reason=f"同一指令在不同上下文里改法不同：{sorted(map(str, decisions))}"))
+            out.failures.append(dict(address=pc, kind="field", reason=f"the same instruction is patched differently in different contexts: {sorted(map(str, decisions))}"))
             fstat["failed"] += 1
             continue
         (delta, via), items = next(iter(decisions.items()))
         cls, off = items[0][0], items[0][1]
         conf = min(c for _, _, c in items)
         if delta == "span":
-            out.failures.append(dict(address=pc, kind="field", receiver=cls, off=off, reason=f"访问跨越 {via} 的平移区间边界"))
+            out.failures.append(dict(address=pc, kind="field", receiver=cls, off=off, reason=f"access spans {via} the slide interval boundary"))
             fstat["failed"] += 1
             continue
         if delta is None and (via, off) in DELETED_FIELDS and d[0] == "mem" and not d[1]:
-            out.append(Rewrite(pc, word, 0xd503201f, "field", f"{via} 的 {off:#x} 在 13 里已删：写入改 nop", CONF[M], cls, off, None))
+            out.append(Rewrite(pc, word, 0xd503201f, "field", f"{via} {off:#x} in 13 already removed inside: write change nop", CONF[M], cls, off, None))
             fstat["deleted"] += 1
             continue
         if delta is None:
             out.field_unknown.append(dict(address=pc, receiver=cls, via=via, off=off,
-                                          reason=f"{via} 的 {off:#x} 在 13 里已删或未核对"))
+                                          reason=f"{via} {off:#x} in 13 removed inside or not verified"))
             fstat["unknown"] += 1
             continue
         new_off = off + delta
@@ -1051,20 +1051,20 @@ def analyze(bundle, ctx=None, inferred=None, flow=False):
             fstat["unchanged"] += 1
             if conf < H:
                 fstat["unchanged_unverified"] += 1
-            out.append(Rewrite(pc, word, word, "field", f"{cls} 经 {via} 表：不变", CONF[conf], cls, off, off))
+            out.append(Rewrite(pc, word, word, "field", f"{cls} via {via} table: unchanged", CONF[conf], cls, off, off))
             continue
         nw = reencode(word, d, new_off) if d[0] in ("mem", "addi") else None
-        r = Rewrite(pc, word, nw, "field", f"{cls} 经 {via} 表：{off:#x}→{new_off:#x}", CONF[conf], cls, off, new_off)
+        r = Rewrite(pc, word, nw, "field", f"{cls} via {via} table: {off:#x}→{new_off:#x}", CONF[conf], cls, off, new_off)
         if nw is None:
             tw = tramp_words(word, d, new_off, pick_scratch(code, pc)) if d[0] in ("mem", "addi") else None
             if tw:
                 r.tramp = tw
-                r.detail = "偏移放不进原指令，走跳板"
+                r.detail = "the offset does not fit in the original instruction, go through the trampoline"
                 out.append(r)
                 fstat["tramp"] += 1
                 continue
             alt = to_unscaled(word, d, new_off)
-            r.detail = "编码不了" + (f"；可改 ldur 形式 {alt:#010x}" if alt else "")
+            r.detail = "cannot be encoded" + (f"; changeable ldur form {alt:#010x}" if alt else "")
             out.failures.append(r)
             fstat["failed"] += 1
             continue
@@ -1092,10 +1092,10 @@ def analyze(bundle, ctx=None, inferred=None, flow=False):
             nw = reencode(word, d, old + shift) or to_unscaled(word, d, old + shift)
         if nw is None:
             out.failures.append(dict(address=pc, kind="field", receiver=cls,
-                                     reason=f"经成员指针 {moff:#x} 访问 {eff:#x}，跨越 {via} 的平移区间"))
+                                     reason=f"via the member pointer {moff:#x} access {eff:#x}, spans {via} the slide interval of"))
             fstat["span_failed"] += 1
             continue
-        out.append(Rewrite(pc, word, nw, "field", f"{cls} 经 {via} 表：内嵌指针 {moff:#x}，{eff:#x} 相对它再移 {shift:#x}", CONF[M], cls, old, old + shift))
+        out.append(Rewrite(pc, word, nw, "field", f"{cls} via {via} table: embedded pointer {moff:#x}, {eff:#x} shift again relative to it {shift:#x}", CONF[M], cls, old, old + shift))
         fstat["span_changed"] += 1
     # ---- 常量放在寄存器里的字段偏移：mov wN,#偏移; ldr/str [对象, xN] 或 add xD,对象,xN（偏移超过 uimm 上限时编译器这样写）
     # 改 mov 的立即数；同一个 mov 的每个使用点都必须要求同样的位移，还被别的用途读到就报失败。
@@ -1127,7 +1127,7 @@ def analyze(bundle, ctx=None, inferred=None, flow=False):
                 mov = starts_[-1] if starts_ else None
             if mov is None:
                 if delta != 0:
-                    out.failures.append(dict(address=pc, kind="field", receiver=cls, off=val, reason=f"寄存器偏移 {val:#x} 找不到 mov"))
+                    out.failures.append(dict(address=pc, kind="field", receiver=cls, off=val, reason=f"register offset {val:#x} cannot find mov"))
                 continue
             by_mov.setdefault(mov, []).append((delta, cls, via, val, idx, pc, min(conf_b, conf_t if conf_t is not None else L)))
     # 几条路各自 mov 不同的偏移、汇合后共用一条访问：类型流在汇合处只剩"不是常量"，从每条 mov 往后走来找
@@ -1171,27 +1171,27 @@ def analyze(bundle, ctx=None, inferred=None, flow=False):
         if deltas == {0} or mov in done_mov:
             continue
         if len(deltas) > 1:
-            out.failures.append(dict(address=mov, kind="field", reason=f"同一个 mov 的使用点位移不同：{sorted(map(str, deltas))}"))
+            out.failures.append(dict(address=mov, kind="field", reason=f"the same mov the use-site displacement differs: {sorted(map(str, deltas))}"))
             continue
         if delta is None:
-            out.field_unknown.append(dict(address=mov, receiver=cls, via=via, off=val, reason=f"{via} 的 {val:#x} 在 13 里已删或未核对"))
+            out.field_unknown.append(dict(address=mov, receiver=cls, via=via, off=val, reason=f"{via} {val:#x} in 13 removed inside or not verified"))
             fstat["unknown"] += 1
             continue
         extra = _other_reads(code, movk or mov, idx, {u[5] for u in uses})
         loop = _loop_end(code, mov, idx, val, delta, extra, [u[5] for u in uses], lambda at: region(cls, at, 1)[0]) if extra and not movk else None
         if loop:
-            out.extend(Rewrite(a, old, new, "field", f"{cls} 经 {via} 表：{val:#x}→{val + delta:#x}（循环里递增的偏移，起点终点一起改）",
+            out.extend(Rewrite(a, old, new, "field", f"{cls} via {via} table: {val:#x}→{val + delta:#x} (the offset incremented in the loop, change start and end together)",
                                CONF[min(u[6] for u in uses)], cls, val, val + delta, use) for a, old, new in loop)
             fstat["reg_loop"] += 1
             continue
         if extra:
-            out.failures.append(dict(address=mov, kind="field", reason=f"mov 立即数 {val:#x} 还被 {[hex(x) for x in extra]} 用到"))
+            out.failures.append(dict(address=mov, kind="field", reason=f"mov immediate {val:#x} also {[hex(x) for x in extra]} used"))
             continue
         words = _set_const(code, mov, movk, idx, val + delta)
         if words is None:
-            out.failures.append(dict(address=mov, kind="field", receiver=cls, off=val, reason=f"新偏移 {val + delta:#x} 编码不了"))
+            out.failures.append(dict(address=mov, kind="field", receiver=cls, off=val, reason=f"new offset {val + delta:#x} cannot be encoded"))
             continue
-        out.extend(Rewrite(a, old, new, "field", f"{cls} 经 {via} 表：{val:#x}→{val + delta:#x}（mov 立即数作寄存器偏移）",
+        out.extend(Rewrite(a, old, new, "field", f"{cls} via {via} table: {val:#x}→{val + delta:#x} (mov immediate used as a register offset)",
                            CONF[min(u[6] for u in uses)], cls, val, val + delta, use) for a, old, new in words)
         fstat["reg_changed"] += 1
 
@@ -1200,13 +1200,13 @@ def analyze(bundle, ctx=None, inferred=None, flow=False):
     if fp:
         deltas = {_region(reg.layout(c)[0], fp["lo"], 8)[0] for c in fp["classes"]}
         if len(deltas) != 1 or not isinstance(next(iter(deltas)), int):
-            raise ValueError(f"FIELD_PRIOR {bundle}: 候选类在 {fp['lo']:#x} 处位移不一致 {deltas}")
+            raise ValueError(f"FIELD_PRIOR {bundle}: the candidate class is at {fp['lo']:#x} displacement is inconsistent at this site {deltas}")
         delta = next(iter(deltas))
         fp_table = lay(fp["classes"][0])[0]
         known = set(eng.field_sites) | {r.address for r in out}
         lo, hi = fp["lo"], fp["hi"]
         pstat = Counter()
-        why = f"{bundle} 内偏移 ≥{lo:#x} 的访问只可能是 {fp['classes'][0]} 一族（kext 内已知接收者的 ≥{lo:#x} 访问全是这几个类），统一 {delta:+d}"
+        why = f"{bundle} inner offset ≥{lo:#x} the access can only be {fp['classes'][0]} a family (kext of a known receiver within ≥{lo:#x} the accesses are all these few classes), unify {delta:+d}"
 
         def _from_global(pc, rn, base):
             """pc 前面最近一次写 rn 是 adrp（链上只有 add 立即数）→ 全局区访问，不是对象字段。"""
@@ -1289,7 +1289,7 @@ def analyze(bundle, ctx=None, inferred=None, flow=False):
                         pstat["skip_global"] += 1
                         continue
                     nw = reencode(word, d, d[5] + delta)
-                    r = Rewrite(pc, word, nw, "field", why, CONF[M], None, d[5], d[5] + delta, None, "接收者未知，范围先验")
+                    r = Rewrite(pc, word, nw, "field", why, CONF[M], None, d[5], d[5] + delta, None, "receiver unknown, range prior")
                     if nw is None and d[0] == "mem":
                         tw = tramp_words(word, d, d[5] + delta, pick_scratch(code, pc))
                         if tw:
@@ -1306,7 +1306,7 @@ def analyze(bundle, ctx=None, inferred=None, flow=False):
                 elif d[0] == "addi" and lo <= d[3] < hi and not d[4] and not d[5] and d[6] and d[2] != 31 and is_this(pc, d[2]) \
                         and not _from_global(pc, d[2], base):
                     nw = reencode(word, d, d[3] + delta)
-                    r = Rewrite(pc, word, nw, "field", why, CONF[M], None, d[3], d[3] + delta, None, "接收者未知，范围先验")
+                    r = Rewrite(pc, word, nw, "field", why, CONF[M], None, d[3], d[3] + delta, None, "receiver unknown, range prior")
                     (out if nw is not None else out.failures).append(r)
                     pstat["addi" if nw is not None else "failed"] += 1
                 elif d[0] == "movz" and lo <= d[2] < hi:
@@ -1321,14 +1321,14 @@ def analyze(bundle, ctx=None, inferred=None, flow=False):
                         if (dd[0] == "mem" and dd[7] == "reg" and dd[5] == rn_ and not (w2 >> 12) & 1 and dd[4] not in (None, 29, 31) and is_this(a, dd[4])
                                 and d[2] > dd[6] * 0xfff):             # 立即数放不进这个宽度的 uimm 才被迫用寄存器偏移；放得进去还用寄存器的多半是 MMIO/多处复用，不动
                             nw = (word & ~(0xffff << 5)) | ((d[2] + delta) << 5)
-                            out.append(Rewrite(pc, word, nw, "field", why + "（mov 立即数作寄存器偏移）", CONF[M], None, d[2], d[2] + delta, a,
-                                               "接收者未知，范围先验"))
+                            out.append(Rewrite(pc, word, nw, "field", why + " (mov immediate used as a register offset)", CONF[M], None, d[2], d[2] + delta, a,
+                                               "receiver unknown, range prior"))
                             pstat["movz"] += 1
                             break
                         if dd[0] == "addr" and dd[3] == rn_ and not dd[4] and not dd[5] and not (w2 >> 10) & 0x3f and dd[2] not in (29, 31) and is_this(a, dd[2]):
                             nw = (word & ~(0xffff << 5)) | ((d[2] + delta) << 5)
-                            out.append(Rewrite(pc, word, nw, "field", why + "（mov 立即数作 add 偏移）", CONF[M], None, d[2], d[2] + delta, a,
-                                               "接收者未知，范围先验"))
+                            out.append(Rewrite(pc, word, nw, "field", why + " (mov the immediate used as add offset)", CONF[M], None, d[2], d[2] + delta, a,
+                                               "receiver unknown, range prior"))
                             pstat["movz"] += 1
                             break
                         if dd[0] in ("b", "bcond", "cbz", "tbz", "ret", "br", "bl", "blr", "stop"):
@@ -1354,27 +1354,27 @@ def analyze(bundle, ctx=None, inferred=None, flow=False):
                     extra = [x for x in _other_reads(code, movk or mov, idx, {a}) if not _same_access(code, a, x)]
                     if len(deltas) == 1 and None not in deltas and deltas != {0} and not extra:
                         delta = deltas.pop()
-                        out.extend(Rewrite(at, old, new, "field", f"{bundle} 里装得下 {val:#x} 的类（{', '.join(fits[:4])}）位移一致（mov 立即数作寄存器偏移）",
-                                           CONF[M], None, val, val + delta, a, "接收者未知，按类大小定")
+                        out.extend(Rewrite(at, old, new, "field", f"{bundle} fits inside {val:#x} the class of ({', '.join(fits[:4])})displacement consistent (mov immediate used as a register offset)",
+                                           CONF[M], None, val, val + delta, a, "receiver unknown, determined by class size")
                                    for at, old, new in _set_const(code, mov, movk, idx, val + delta) or ())
                         fstat["reg_by_size"] += 1
                     else:
                         out.failures.append(dict(address=mov, kind="field", off=val,
-                                                 reason=f"{val:#x} 在本 kext 别处已平移，这里（用在 {a:#x}）没推出基址类型，查清后登记 LOAD_SEEDS；"
-                                                        f"装得下的类 {fits[:6]} 位移 {deltas}，另被 {[hex(z) for z in extra]} 读"))
+                                                 reason=f"{val:#x} in this kext already shifted elsewhere, here (used in {a:#x})could not infer the base-address type, after resolving, register LOAD_SEEDS; "
+                                                        f"a class that fits {fits[:6]} displacement {deltas}, separately {[hex(z) for z in extra]} read"))
                     break
                 if d[0] in ("b", "ret", "br", "stop", "bl", "blr"):
                     break
     # ---- B 家族类的实例大小：OSMetaClass 构造的 w3 与 new 前的 w0
     for site, cls, kind, size12, size13, mov_pc in _size_sites(ctx, bundle, eng, code):
         if cls is None:
-            out.failures.append(dict(address=site, kind="size", reason=f"{kind} 的对象大小 {size12 and hex(size12)} 认不出是哪个类"))
+            out.failures.append(dict(address=site, kind="size", reason=f"{kind} the object size {size12 and hex(size12)} cannot tell which class it is"))
             fstat["failed"] += 1
             continue
         rd = code.word(mov_pc) & 31
         for a, old, new in _set_const(code, mov_pc, _const_at(code, mov_pc, rd)[1], rd, size13) or [(mov_pc, code.word(mov_pc), None)]:
-            r = Rewrite(a, old, new, "field", f"{cls} 实例大小（{kind}）经 {reg.layout(cls)[1]} 表：{size12:#x}→{size13:#x}",
-                        "high" if kind == "OSMetaClass 构造" else "medium", cls, size12, size13, detail=f"调用点 {site:#x}")
+            r = Rewrite(a, old, new, "field", f"{cls} instance size ({kind})via {reg.layout(cls)[1]} table: {size12:#x}→{size13:#x}",
+                        "high" if kind == "OSMetaClass construct" else "medium", cls, size12, size13, detail=f"call site {site:#x}")
             (out if new is not None else out.failures).append(r)
         fstat["size" if new is not None else "failed"] += 1
     out.stats = dict(vcall=dict(vstat), field=dict(fstat))
@@ -1436,7 +1436,7 @@ def _ptmf12(ctx):
     new = _ptmf2ptf(ctx.k13.symbols)
     out = {a for pairs in (load_auto(), ctx.reg.pairs) for a, b in pairs.items() if b == new} if new else set()
     if PORT.STEPS and not out:
-        raise ValueError("没认出旧内核的 _ptmf2ptf，成员函数指针的虚槽没法换算")
+        raise ValueError("did not recognize the old kernel _ptmf2ptf, the member-function pointer virtual slot cannot be converted")
     return out
 
 
@@ -1577,7 +1577,7 @@ def _size_sites(ctx, bundle, eng, code):
         for back in range(1, 15):
             a = m["site"] - 4 * back
             if code.contains(a) and _const_at(code, a, 3)[0] == m["size"]:
-                out.append((m["site"], cls, "OSMetaClass 构造", m["size"], n, a))
+                out.append((m["site"], cls, "OSMetaClass construct", m["size"], n, a))
                 break
     # OSObject::operator new(大小) 与 operator delete(指针, 大小)：逐个调用点认，认不出就当失败（分配小了会越界写坏内核堆）
     from patches.lib.epitaxy.classes.maps import load_auto
@@ -1634,7 +1634,7 @@ def apply(plan_, code, base):
             continue
         off = r.address - base
         if struct.unpack_from("<I", buf, off)[0] != r.old:
-            raise ValueError(f"{r.address:#x} 的原指令不是 {r.old:#010x}")
+            raise ValueError(f"{r.address:#x} the original instruction is not {r.old:#010x}")
         struct.pack_into("<I", buf, off, r.new)
         n += 1
     return bytes(buf), n

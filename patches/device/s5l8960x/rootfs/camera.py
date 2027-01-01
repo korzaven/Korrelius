@@ -61,7 +61,7 @@ def convert(native, template, single_output=False):
     old = {d["position"]: d for d in native["AVCaptureDevices"] if d.get("mediaType") == "vide"}
     new = {d["position"]: d for d in out["AVCaptureDevices"] if d.get("mediaType") == "vide"}
     if set(old) != {1, 2} or set(new) != {1, 2}:
-        raise ValueError("AVCaptureSession.plist 里不是一后一前两个摄像头")
+        raise ValueError("AVCaptureSession.plist does not have a rear and front camera pair")
     for position, device in new.items():
         for key, value in old[position].items():
             if not key.startswith("AVCaptureSession") and key != "needsPhotoTNR":     # 13 留下的机型都不用拍照 TNR
@@ -86,16 +86,16 @@ def convert(native, template, single_output=False):
             if single_output and name != "Common":
                 item["SecondaryScalerUnavailable"] = True
             if name != "Common" and item["CaptureStreamFormat"] not in streams["FigCaptureStreamFormats"]:
-                raise ValueError(f"格式 {name} 指向不存在的 {item['CaptureStreamFormat']}")
+                raise ValueError(f"format {name} points to a nonexistent one {item['CaptureStreamFormat']}")
         for name, item in streams["AVCaptureSessionPresets"].items():
             if isinstance(item, dict) and item.get("DeviceFormat", "Common") not in streams["AVCaptureDeviceFormats"]:
-                raise ValueError(f"预设 {name} 指向不存在的 {item['DeviceFormat']}")
+                raise ValueError(f"preset {name} points to a nonexistent one {item['DeviceFormat']}")
     return out
 
 
 class Camera(SourceOverlay):
     requires = ("rootfs.model_files",)          # 它整目录补 MediaToolbox.framework/<机型>，13 在这里再替换其中一份
-    note = "本机摄像头配置换成 MultiStream 格式"
+    note = "this device camera config switched to MultiStream format"
     sites = ()                  # 各系统填，(库, 库内偏移, 原指令, 新指令)：属性条件“芯片代 != 3”；共用主输出的附加条件
     directory = CMCAPTURE_CONFIG        # 能力表放在哪；13 还在 MediaToolbox，见 ios13
     single_output = True        # 所有格式都只开一路输出

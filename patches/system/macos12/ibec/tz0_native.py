@@ -24,12 +24,12 @@ def sites(data):
     words = struct.unpack_from(f"<{len(data) // 4}I", data)
     sizes = [i for i in range(len(words) - 1) if words[i:i + 2] == SIZES]
     if len(sizes) != 1:
-        raise ValueError(f"iBEC 里 TZ0 的两个大小应恰好一处，找到 {len(sizes)} 处")
+        raise ValueError(f"iBEC in TZ0 the two sizes should be exactly one place, found {len(sizes)} places")
     calls = {4 * i: isa.branch_target(words[i + 1], 4 * (i + 1)) for i in range(len(words) - 1)
              if words[i] == MOV_W0_2 and words[i + 1] >> 26 == 0x25}
     found = {at: target for at, target in calls.items() if 0 <= sizes[0] - target // 4 <= WITHIN}
     if len(found) != 2 or len(set(found.values())) != 1:
-        raise ValueError(f"iBEC bootx 的 TZ0 传参应恰好两处，找到 {[hex(at) for at in found]}")
+        raise ValueError(f"iBEC bootx TZ0 argument passing should be exactly two places, found {[hex(at) for at in found]}")
     return sorted(found)
 
 
@@ -37,7 +37,7 @@ class Tz0Native(Patch):
     id = "ibec.tz0_native"
     layer = "ibec"
     feature = "macos"
-    note = "bootx 用原生 12MB TZ0，与唤醒时 LLB 恢复的一致"
+    note = "bootx use native 12MB TZ0, and at wake LLB the restored one is consistent"
 
     def apply(self, ctx, art):
         data = bytearray(open(art, "rb").read())

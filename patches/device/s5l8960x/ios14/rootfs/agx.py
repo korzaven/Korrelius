@@ -58,16 +58,16 @@ def adapt(data):
         code, symbols = assemble(ARGS_SOURCE, Path(work) / "args.o",
                                  {name: hex(value - ARGS) for name, value in (("SUPER", SUPER), ("SEND", SEND), ("CREATE", CREATE))})
     if len(code) > ARGS_END - ARGS or any(data[ARGS:ARGS_END]):
-        log.die("AGXMetalA7 的 __TEXT 末尾放不下 agx.S")
+        log.die("AGXMetalA7 __TEXT does not fit at the end agx.S")
     data[ARGS:ARGS + len(code)] = code
     for offset, target, entry in CALLS:
         if struct.unpack_from("<I", data, offset)[0] != isa.bl(offset, target):
-            log.die(f"AGXMetalA7+{offset:#x} 不是预期的调用")
+            log.die(f"AGXMetalA7+{offset:#x} not the expected call")
         struct.pack_into("<I", data, offset, isa.bl(offset, ARGS + symbols[entry]))
     for prefix in (b"_OBJC_CLASS_$_", b"_OBJC_METACLASS_$_"):
         old = prefix + GONE
         if old not in data:
-            log.die(f"AGXMetalA7 没有绑定 {old[:-1].decode()}")
+            log.die(f"AGXMetalA7 not bound {old[:-1].decode()}")
         data[:] = data.replace(old, (prefix + PARENT).ljust(len(old), SET_TYPE_POINTER))
 
 

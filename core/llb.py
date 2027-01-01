@@ -34,7 +34,7 @@ def check_dfu_allowed(device):
     """机型定义里写了 llb_dfu_blocked（原因）就不许把开机改成默认进 DFU。写回原版不受影响。"""
     reason = device.get("llb_dfu_blocked")
     if reason:
-        log.die(f"{device['name']} 不能设成开机默认进 DFU：{reason}")
+        log.die(f"{device['name']} cannot be set to boot by default into DFU: {reason}")
 
 
 def iokit_headers(sdk, tmp):
@@ -70,49 +70,49 @@ class Llb:
         # 线不稳时 SSH 会中途断开，这几步都能重做。内存盘只在 ramdisk 的 RAM 里，重启即消失；已挂上就不再建
         self.rd._sh_retry(f'/sbin/mount | grep -q " on {TOOL_MOUNT} " || {{ '
                           f'd=$(/usr/sbin/hdik -nomount ram://8192 | grep -o "/dev/disk[0-9]*" | head -1) && '
-                          f'/sbin/newfs_hfs "$d" >/dev/null && /sbin/mount_hfs "$d" {TOOL_MOUNT}; }}', what="建内存盘")
-        self.rd._sh_retry(f"rm -f {TOOL}", what="删旧工具")      # 覆盖同名可执行文件会因签名缓存被杀，先删
+                          f'/sbin/newfs_hfs "$d" >/dev/null && /sbin/mount_hfs "$d" {TOOL_MOUNT}; }}', what="create the RAM disk")
+        self.rd._sh_retry(f"rm -f {TOOL}", what="remove old tools")      # 覆盖同名可执行文件会因签名缓存被杀，先删
         self.rd._deploy_file(self._helper(), TOOL)
-        self.rd._sh_retry(f"chmod 755 {TOOL}", what="设置工具权限")
+        self.rd._sh_retry(f"chmod 755 {TOOL}", what="set tool permissions")
         self._ready = True
 
     def node(self, cls):
         self._tool()
-        return "/dev/" + self.rd._sh_retry(f"{TOOL} node {cls}", what="找设备节点").decode().strip()
+        return "/dev/" + self.rd._sh_retry(f"{TOOL} node {cls}", what="find the device node").decode().strip()
 
     def _read(self, cls):
-        return self.rd._sh_retry(f"dd if={self.node(cls)} bs=4096 2>/dev/null", what="读固件区", timeout=300)
+        return self.rd._sh_retry(f"dd if={self.node(cls)} bs=4096 2>/dev/null", what="read the firmware region", timeout=300)
 
     def current(self):
         items = img4.split(self._read(LLB_CLASS))
         if not items:
-            log.die("LLB 位置开头不是 img4，无法识别，不做任何操作")
+            log.die("LLB the location does not start with img4, cannot be recognized, does nothing")
         return items[0]
 
     # ---- 备份与 ticket ----
     def backup_path(self):
         ecid = self.rd.device_ecid or self.rd.read_ecid_ramdisk()
         if not ecid:
-            log.die("读不到设备 ECID，无法定位 LLB 备份")
+            log.die("cannot read the device ECID, cannot locate LLB backup")
         return os.path.join(target.generation_dir(), "llb", ecid, "llb.img4")
 
     def extract_im4m(self):
         """读 LLB 位置：原版就更新备份；取出 ticket 写到 <这一代>/IM4M.bin。"""
         kind, image = self.current()
         if kind not in ("illb", "logo"):
-            log.die(f"LLB 位置是未知类型 {kind}，不提取")
+            log.die(f"LLB location is an unknown type {kind}, does not extract")
         # 先取出 ticket（IMG4 能完整解析）再动备份；备份与 IM4M 都先写临时文件再替换，中途失败不留半个文件
         im4m = img4.ticket(image)
         if kind == "illb":
             path = self.backup_path()
             os.makedirs(os.path.dirname(path), exist_ok=True)
             _write_atomic(path, image)
-            log.log(f"LLB 为原版，已备份 → {path}")
+            log.log(f"LLB is the original, backed up → {path}")
         else:
-            log.log("LLB 位置当前是 logo（默认进 DFU），ticket 相同，照常提取")
+            log.log("LLB location is currently logo (defaults into DFU), ticket identical, extract as usual")
         out = os.path.join(target.generation_dir(), "IM4M.bin")
         _write_atomic(out, im4m)
-        log.log(f"新 IM4M: {out} ({os.path.getsize(out)} 字节)")
+        log.log(f"new IM4M: {out} ({os.path.getsize(out)} bytes)")
         return out
 
     # ---- 写入 ----
@@ -128,17 +128,17 @@ class Llb:
         log.log(self.rd.sh(f"{TOOL} write {staged}", timeout=120).decode().strip())
         kind, now = self.current()
         if kind != expect or now != image:
-            log.die(f"写入后重新读取不符（类型 {kind}），请勿重启，先排查")
+            log.die(f"re-reading after the write does not match (type {kind}), do not reboot, investigate first")
 
     def _backup_for(self, image):
         """本机备份必须存在，且和当前 LLB 位置上的 IMG4 是同一张 ticket。"""
         path = self.backup_path()
         if not os.path.exists(path):
-            log.die(f"没有本机原版 LLB 备份（{path}）：先在原版状态下运行 extract-im4m 或 llb status")
+            log.die(f"no local original LLB backup ({path}): run first while in the stock state extract-im4m or llb status")
         with open(path, "rb") as f:
             backup = f.read()
         if img4.split(backup)[0][0] != "illb" or img4.ticket(backup) != img4.ticket(image):
-            log.die("本机 LLB 备份与设备当前 ticket 不一致（可能刷过机），先重新备份")
+            log.die("local LLB the backup and the device current ticket mismatch (may have been re-flashed), re-back-up first")
         return backup
 
     def dfu(self):
@@ -146,38 +146,38 @@ class Llb:
         check_dfu_allowed(self.ctx.t["device"])
         kind, image = self.current()
         if kind == "logo":
-            log.log("LLB 位置已经是 logo，无需再写")
+            log.log("LLB location is already logo, no need to write again")
             return
         if kind != "illb":
-            log.die(f"LLB 位置是未知类型 {kind}，不写")
+            log.die(f"LLB location is an unknown type {kind}, do not write")
         self.extract_im4m()                     # 先刷新备份
         self._backup_for(image)
         logo = next((data for k, data in img4.split(self._read(FIRMWARE_CLASS)) if k == "logo"), None)
         if logo is None:
-            log.die("固件区里没找到 logo")
+            log.die("not found in the firmware region logo")
         if img4.ticket(logo) != img4.ticket(image):
-            log.die("固件区 logo 的 ticket 与 LLB 不同，不写")
-        log.log(f"LLB 位置写入 logo（{len(logo)} 字节）…")
+            log.die("firmware region logo ticket and LLB differs, do not write")
+        log.log(f"LLB write the location logo ({len(logo)} bytes)…")
         self._write(logo, "logo")
-        log.log("完成：以后开机默认进 DFU；恢复用 refract.py llb restore")
+        log.log("done: from now on boots by default into DFU; restore with refract.py llb restore")
 
     def restore(self):
         """LLB 位置写回本机原版备份，恢复正常开机。"""
         kind, image = self.current()
         if kind == "illb":
-            log.log("LLB 位置已经是原版，无需写回")
+            log.log("LLB the location is already the original, no need to write back")
             return
         backup = self._backup_for(image)
-        log.log(f"LLB 位置写回原版（{len(backup)} 字节）…")
+        log.log(f"LLB write the location back to the original ({len(backup)} bytes)…")
         self._write(backup, "illb")
-        log.log("完成：已恢复正常开机")
+        log.log("done: normal boot restored")
 
     def status(self):
         kind, image = self.current()
         path = self.backup_path()
-        state = {"illb": "原版 LLB（正常开机）", "logo": "logo（默认进 DFU）"}.get(kind, f"未知类型 {kind}")
-        log.log(f"LLB 位置：{state}，{len(image)} 字节")
-        log.log(f"本机备份：{path if os.path.exists(path) else '无'}")
+        state = {"illb": "original LLB (normal boot)", "logo": "logo (defaults into DFU)"}.get(kind, f"unknown type {kind}")
+        log.log(f"LLB location: {state}, {len(image)} bytes")
+        log.log(f"local backup: {path if os.path.exists(path) else 'none'}")
 
 
 def main(argv):
@@ -186,7 +186,7 @@ def main(argv):
     from .context import Context
     from .ramdisk import Ramdisk
     p = argparse.ArgumentParser(prog="refract.py llb",
-                                description="LLB 位置：status 查看；dfu 换成 logo，开机默认进 DFU；restore 写回原版")
+                                description="LLB location: status view; dfu change to logo, boot defaults into DFU; restore write back the original")
     p.add_argument("action", choices=["status", "dfu", "restore"])
     args = p.parse_args(argv)
     if args.action != "status":

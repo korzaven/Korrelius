@@ -73,7 +73,7 @@ class Deployed:
         self._disown({p for p in pending if not files[p].startswith("dir:")})
         if self.old:
             changed = sum(not files[p].startswith("dir:") for p in pending)
-            log.log(f"  只写变了的 {changed} 个文件（共 {sum(not v.startswith('dir:') for v in files.values())} 个）")
+            log.log(f" writes only the changed {changed} files (total {sum(not v.startswith('dir:') for v in files.values())})")
         if pending:
             send(set(files) - pending)
         self.old.update(mine)

@@ -7,7 +7,7 @@ class Xnu(KernelStep):
     id = "kc.xnu"
     feature = "macos"
     after = ("kc.kextport", "kc.iosurface")
-    note = "iOS 裁掉的 xnu 功能编回：审计会话、setuid、SysV IPC、sendfile 等"
+    note = "iOS the trimmed one xnu feature re-encoded back: audit session, setuid, SysV IPC, sendfile etc."
 
     def build(self, ctx, source, work):
         from patches.system.macos12.kc.xnu.build import build

@@ -10,7 +10,7 @@ import numpy as np
 from patches.lib.epitaxy import isa
 from patches.lib.userland.dsc_derive.extract import NO_SYMBOL
 
-NORMAL, OPTIMIZED, OTHER = "经过符号指针的桩", "直接跳函数的桩", "别的跳转"
+NORMAL, OPTIMIZED, OTHER = "a stub via a symbol pointer", "a stub that jumps directly to the function", "another jump"
 STUBS, POINTERS = 8, (6, 7)                              # 节类型：符号桩；非懒 / 懒符号指针
 BR_X16 = 0xd61f0200
 

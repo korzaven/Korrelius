@@ -7,7 +7,7 @@ from core.overlay import SourceOverlay
 
 class BasebandProduct(SourceOverlay):
     feature = "baseband"
-    note = "CommCenter 认本机的产品号"
+    note = "CommCenter recognizes this device product number"
     edits = ()                  # 各系统填，共享缓存的 (地址, 原字节, 新字节)
 
     def cache_edits(self, ctx, cache):

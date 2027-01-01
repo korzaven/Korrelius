@@ -31,7 +31,7 @@ def adapt(kernel, layout, work):
     if layout.text:
         address, size, digest = layout.text
         if hashlib.sha256(kernel.read(address, size)).hexdigest() != digest:
-            raise ValueError(f"RTBuddy 代码与预期不符")
+            raise ValueError(f"RTBuddy code does not match expectation")
     code, symbols = assemble(SOURCE, Path(work) / "rtbuddy-legacy.o", layout.defines)
     cave = allocate_hook(kernel, len(code))
     places = {n: cave + at for n, at in symbols.items()}
@@ -44,14 +44,14 @@ def adapt(kernel, layout, work):
     for address, expected, new in layout.sites:
         at = kernel.offset(address, 4)
         if struct.unpack_from("<I", data, at)[0] != expected:
-            raise ValueError(f"RTBuddy 指令不匹配：{address:#x}")
+            raise ValueError(f"RTBuddy instruction does not match: {address:#x}")
         struct.pack_into("<I", data, at, isa.b(address, places[new]) if isinstance(new, str) else new)
     return data, dict(protocol=10, caves=[dict(address=hex(cave), size=len(code))])
 
 
 class RtbuddyLegacy(KernelStep):
     after = ("kc.legacy_sep",)
-    note = "原机 ANS 固件的旧协议：RTBuddy 0xA 握手、旧端点表"
+    note = "stock ANS the old protocol of the firmware: RTBuddy 0xA handshake, the old endpoint table"
     layout = None            # Layout，各系统填
 
     def build(self, ctx, source, work):

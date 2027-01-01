@@ -75,7 +75,7 @@ def superseded(specs, k13=None):
                 continue
             for o in owners.get(c["name"], []):
                 if o == "<kernel>":
-                    raise ValueError(f"{bundle} 的类 {c['name']} 与新内核本体重名，无法剥离")
+                    raise ValueError(f"{bundle} the class of {c['name']} name clash with the new kernel body, cannot be stripped")
                 out.setdefault(o, []).append(c["name"])
     return out
 
@@ -173,7 +173,7 @@ def _base(bundle, c):
             name = base["external"] or reg.meta12.get(base["meta"])
             old, new = reg.vt12(name), reg.vt13(name)
             if not old or not new:
-                raise ValueError(f"{bundle}: {c['name']} 的基类 {name} 在 {'新内核' if old else '旧内核'} 里找不到虚表")
+                raise ValueError(f"{bundle}: {c['name']} the base class of {name} in {'new kernel' if old else 'old kernel'} cannot find the vtable inside")
             return dict(base12=old[0], base12_n=len(old[1]), base13=new[0] - 16, base13_n=len(new[1]), owner=reg.info12[name]["owner"])
         if c["vtable"]:
             return {"family": c["vtable"]}
@@ -280,7 +280,7 @@ def all_specs(order=None, k12=None, k13=None):
             continue
         bad = [b for b, sp in got if any("external" in c["base"] for c in sp["classes"] if c["vtable"])]
         if bad:
-            skipped[name] = "基类未解：" + "; ".join(u for _, sp in got for u in sp["_derived_unresolved"] if "按无虚表处理" not in u)
+            skipped[name] = "the base class is unresolved: " + "; ".join(u for _, sp in got for u in sp["_derived_unresolved"] if "handled as having no vtable" not in u)
             continue
         specs += got
         renames.update(family["rename_bundles"])

@@ -55,7 +55,7 @@ def build(ctx, root):
 class HardwareButtons(layer.Layer):
     id = "rootfs.hardware_buttons"
     settings = {"hardware_buttons": True}
-    note = "refract-homed：旁听 AppleM68Buttons 的 Home（0x0C/0x40）与电源键（0x0C/0x30），不拦截事件"
+    note = "refract-homed: listen in AppleM68Buttons Home (0x0C/0x40)with the power button (0x0C/0x30), does not intercept the event"
 
     build = staticmethod(build)
 

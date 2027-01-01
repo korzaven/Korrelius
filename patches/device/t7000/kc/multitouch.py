@@ -41,7 +41,7 @@ def touch(native, target, model):
     xml = intern_strings(compact_plist(plistlib.dumps(info, sort_keys=False)))
     segment = next(s for s in target.segs if s["name"] == "__PRELINK_INFO")
     if len(xml) > segment["fs"]:
-        raise ValueError("触摸参数放不进 __PRELINK_INFO")
+        raise ValueError("the touch parameters do not fit __PRELINK_INFO")
     data = bytearray(target.data)
     data[segment["fo"]:segment["fo"] + segment["fs"]] = xml.ljust(segment["fs"], b"\0")
     return data

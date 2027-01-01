@@ -13,7 +13,7 @@ from patches.lib.userland.camera import DEST, FILENAMES, SOURCE, convert
 class Camera(SourceOverlay):
     id = "rootfs.camera"
     versions = ("ios14", "ios15")
-    note = "本机相机能力表放进 CMCapture"
+    note = "put this device camera capability table into CMCapture"
 
     def items_for(self, ctx):
         dest, plist = DEST.format(device_model(ctx)), dict(op="copy", depends_on_signing=False, mode=0o644, uid=0, gid=0, check={"plist": True})

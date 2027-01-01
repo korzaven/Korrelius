@@ -5,7 +5,7 @@ from patches.lib.model import hw
 
 class Compatible(DeviceTreeStep):
     id = "dt.compatible"
-    note = "触摸、NFC 节点的匹配名"
+    note = "touch, NFC the node match name"
 
     def edit(self, ctx, tree):
         # 首项是本机的 multi-touch,<机型>（内核里的触摸 personality 匹配它），后面是同类机型

@@ -61,7 +61,7 @@ class Create(Base):
         self.assertIn("state/E/T/donors/E/usr/f", names)
         self.assertFalse([n for n in names if "sshramdisk" in n])
 
-    @unittest.skipIf(os.name == "nt", "Windows 没有 POSIX 权限位与普通用户的软链接")
+    @unittest.skipIf(os.name == "nt", "Windows no POSIX POSIX permission bits and ordinary-user symlinks")
     def test_private_permissions_and_links(self):
         os.symlink("volumes.json", os.path.join(self.state, "E/T/link"))
         os.link(os.path.join(self.state, "E/T/IM4M.bin"), os.path.join(self.state, "E/T/hard"))
@@ -92,7 +92,7 @@ class Create(Base):
 
     def test_full_disk(self):
         with mock.patch.object(state_backup.shutil, "disk_usage", return_value=mock.Mock(free=1)), \
-                self.assertRaisesRegex(state_backup.BackupError, "空间不足"):
+                self.assertRaisesRegex(state_backup.BackupError, "space too low"):
             self.create()
         self.assertEqual(state_backup.backups(self.dest), [])
 
@@ -164,14 +164,14 @@ class Session(Base):
         self.assertEqual(len(state_backup.backups(self.dest)), 2)
 
     def test_failure_before_write_only_warns(self):
-        with mock.patch.object(state_backup, "create", side_effect=PermissionError("拒绝访问")), \
+        with mock.patch.object(state_backup, "create", side_effect=PermissionError("access denied")), \
                 mock.patch.object(log, "warn") as warn:
             state_backup.before()
         warn.assert_called_once()
 
     def test_failure_after_write_only_warns(self):
         state_backup.before()
-        with mock.patch.object(state_backup, "create", side_effect=OSError("满了")), \
+        with mock.patch.object(state_backup, "create", side_effect=OSError("full")), \
                 mock.patch.object(log, "warn") as warn:
             state_backup.after()
         warn.assert_called_once()

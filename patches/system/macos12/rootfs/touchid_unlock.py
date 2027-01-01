@@ -33,7 +33,7 @@ def loginwindow(data):
     for va, old, new in SITES:
         at = va - BASE
         if struct.unpack_from("<I", data, at)[0] != old:
-            raise ValueError("loginwindow 不是 21G115 版本")
+            raise ValueError("loginwindow is not 21G115 version")
         struct.pack_into("<I", data, at, new)
     ios_binary.insert_weak_dylib(data, UNLOCKFIX_PATH, "loginwindow")
 

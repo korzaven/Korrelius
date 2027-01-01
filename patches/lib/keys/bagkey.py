@@ -29,7 +29,7 @@ KEYBAG = "keybags/systembag.kb"
 
 def tag(data_slice):
     if not 1 <= data_slice <= 99:
-        raise ValueError(f"Data 分区号 {data_slice} 起不了密钥标签（只支持 1～99）")
+        raise ValueError(f"Data partition number {data_slice} cannot create the key label (only supports 1~99)")
     return f"RS{data_slice:02d}"
 
 
@@ -60,7 +60,7 @@ def patch_keybagd(data, name, count):
                 done.append(at)
                 break
     if len(done) != count:
-        raise ValueError(f"keybagd 里找到 {len(done)} 处 BAG1，应为 {count} 处：{[hex(x) for x in done]}")
+        raise ValueError(f"keybagd found inside {len(done)} places BAG1, should be {count} places: {[hex(x) for x in done]}")
     return data
 
 
@@ -84,7 +84,7 @@ def retag(raw, name):
             at = raw.index(a)
             if plistlib.loads(raw[:at] + b + raw[at + len(a):]) == {**before, "_MKBWIPEID": new}:
                 return at, b
-    raise ValueError("systembag.kb 里找不到唯一的 _MKBWIPEID，拒绝改写")
+    raise ValueError("systembag.kb cannot find a unique one inside _MKBWIPEID, refuse to rewrite")
 
 
 def build_tool(ctx):
@@ -139,10 +139,10 @@ def _sweep(run, leaving=None):
     for name in set(state.get("bag_keys", [])) - used:
         code, out = run("free", name)
         if code:
-            log.warn(f"密钥位 {name} 没擦掉（{out}），只是多占 60 字节，下次再试")
+            log.warn(f"key slot {name} not erased ({out}), just occupies extra 60 bytes, try again next time")
         else:
             _record(slots.drop_bag_key, name)
-            log.log(f"密钥位 {name} 没有系统在用，已擦掉")
+            log.log(f"key slot {name} no system is using it, already erased")
 
 
 def sweep(ctx, rd, leaving=None):
@@ -163,9 +163,9 @@ def reserve(ctx, rd, data_slice):
         _sweep(run)                                              # 先腾位置
         code, out = run("copy", STOCK, name, "new")
     if code:
-        full = "可擦除存储可能放满了，先删掉不用的系统。" if "store failed" in out else ""
-        log.die(f"给 s{data_slice} 占密钥位 {name} 失败（{out}）。{full}设备上还没有改动")
-    log.log(f"密钥位 {name}：{out}")
+        full = "erasable storage may be full, delete the unused system first. " if "store failed" in out else ""
+        log.die(f"to s{data_slice} occupies the key slot {name} failed ({out}). {full}no change on the device yet")
+    log.log(f"key slot {name}: {out}")
 
 
 def adopt(ctx, rd, data_slice):
@@ -180,20 +180,20 @@ def adopt(ctx, rd, data_slice):
         current = info["_MKBWIPEID"].to_bytes(4, "big").decode("latin1")
         with _locker(ctx, rd) as run:
             if _iv(run, current) != info["_MKBIV"]:
-                log.die(f"systembag.kb 和它的密钥 {current} 对不上（被别的系统换掉了），不能迁移")
+                log.die(f"systembag.kb and its key {current} does not match (replaced by another system), cannot be migrated")
             if current == name:
-                log.log(f"钥匙包已在用自己的密钥 {name}")
+                log.log(f"the keybag already uses its own key {name}")
                 return name
             code, out = run("copy", current, name)
             if code or _iv(run, name) != info["_MKBIV"]:
-                log.die(f"存密钥 {name} 失败（{out}）；钥匙包没有改动，仍用 {current}")
+                log.die(f"store the key {name} failed ({out}); the keybag is unchanged, still uses {current}")
         at, value = retag(raw, name)
         rd.write_range(keybag, at, value)
         rd.sync()
         if Path(rd.pull_file(keybag, local)).read_bytes() != raw[:at] + value + raw[at + len(value):]:
-            log.die(f"systembag.kb 写回后读出来不一致；{current} 和 {name} 两把密钥都还在，别重启，先排查")
+            log.die(f"systembag.kb read back inconsistent after write; {current} and {name} both keys are still present, do not reboot, investigate first")
     finally:
         Path(local).unlink(missing_ok=True)
-    log.log(f"钥匙包改用自己的密钥：{current} → {name}")
+    log.log(f"the keybag switches to its own key: {current} → {name}")
     return name
 

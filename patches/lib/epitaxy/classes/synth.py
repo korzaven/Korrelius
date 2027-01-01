@@ -61,13 +61,13 @@ def place_slot(mapping, i, n13):
     lo = max((k for k in mapping if k < i), default=-1)
     hi = min((k for k in mapping if k > i), default=None)
     if hi is None:
-        raise ValueError(f"覆盖槽 {i} 在基类最后一个已定槽 {lo} 之后，定不出位置")
+        raise ValueError(f"override slot {i} at the base class last defined slot {lo} after, cannot determine the position")
     start = mapping[lo] if lo >= 0 else -1
     room, missing = mapping[hi] - start - 1, hi - lo - 1
     if room == 0:
         return None
     if room != missing or not start + i - lo < n13:
-        raise ValueError(f"覆盖槽 {i} 夹在 {lo}→{start} 和 {hi}→{mapping[hi]} 之间，缺 {missing} 个槽、新内核有 {room} 个空位，定不出位置")
+        raise ValueError(f"override slot {i} sandwiched between {lo}→{start} and {hi}→{mapping[hi]} between, missing {missing} slots, the new kernel has {room} empty slots, cannot determine the position")
     return start + i - lo
 
 
@@ -85,7 +85,7 @@ def rebuild_vtable(own12, base12, base13, mapping, relocate, guesses=None, gone=
                 continue
             if j is None:
                 if guesses is None:
-                    raise ValueError(f"覆盖槽 {i} 在基类旧→新映射里没有下标")
+                    raise ValueError(f"override slot {i} in the base class old→the new mapping has no index")
                 j = place_slot(mapping, i, len(slots))
                 guesses.append((i, j))
                 if j is None:

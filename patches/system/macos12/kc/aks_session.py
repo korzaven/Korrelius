@@ -10,7 +10,7 @@ from patches.system.macos12.kc import _sites
 class AksSession(KernelStep):
     id = "kc.aks_session"
     feature = "macos"
-    note = "AppleSEPKeyStore 会话句柄 -3 按 auid 取登录用户的钥匙包，系统守护进程取设备包"
+    note = "AppleSEPKeyStore session handle -3 by auid fetch the login user keybag, the system daemon fetches the device package"
 
     def edit(self, ctx, ed):
         for va, old, new in _sites.load(ctx, "AKS_SESSION"):

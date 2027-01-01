@@ -56,7 +56,7 @@ def _kernel(tools, im4p):
     result = subprocess.run([str(Path(REPO) / "tools/checkra1n-kpf/checkra1n/kpf-test/kpf-test.macos"), "-n", w("kc.stock.raw")],
                             env=env, capture_output=True, text=True)
     if result.returncode or "Applied patchset" not in result.stdout + result.stderr:
-        log.die("12.5.8 内核打补丁失败：\n" + (result.stdout + result.stderr)[-2000:])
+        log.die("12.5.8 kernel patching failed: \n" + (result.stdout + result.stderr)[-2000:])
     tools.pack_kernel(w("kc.kpf.raw"), im4p, w("kc.lzss"), w("boot_KC.img4"))
 
 
@@ -68,7 +68,7 @@ def _launchd_cache(ctx, dest):
         try:
             version = plistlib.loads((Path(mount) / "System/Library/CoreServices/SystemVersion.plist").read_bytes())
             if version["ProductBuildVersion"] != "16H88":
-                log.die(f"系统镜像不是 12.5.8：{version['ProductBuildVersion']}")
+                log.die(f"the system image is not 12.5.8: {version['ProductBuildVersion']}")
             data = bytearray((Path(mount) / CACHE).read_bytes())
         finally:
             subprocess.run(["hdiutil", "detach", mount], check=True, capture_output=True)
@@ -81,14 +81,14 @@ def _launchd_cache(ctx, dest):
         "StandardErrorPath": "/var/log/refract-ssh.log", "StandardOutPath": "/var/log/refract-ssh.log"}
     raw = plistlib.dumps(cache, fmt=plistlib.FMT_BINARY)
     if len(raw) > size:
-        log.die("服务清单放不下")
+        log.die("the service list does not fit")
     # 苹果的解析器要求偏移表紧贴尾部，所以零补在偏移表前面，再改尾部最后 8 字节记的表位置
     pad, table = size - len(raw), int.from_bytes(raw[-8:], "big")
     data[at:at + size] = raw[:table] + bytes(pad) + raw[table:-8] + (table + pad).to_bytes(8, "big")
     blob = bytes(data[at:at + size])
     # plutil 和 launchd 一样严格，Python 的 plistlib 不检查这一点
     if plistlib.loads(blob) != cache or subprocess.run(["plutil", "-lint", "-"], input=blob, capture_output=True).returncode:
-        log.die("服务清单写回后读不出来")
+        log.die("the service list cannot be read back after writing")
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_bytes(data)
     macho_patch.sign(dest, *macho_patch.SHA1_SHA256, *macho_patch.PAGE_4K, identifier="com.apple.xpcd_cache", verify=True)
@@ -103,7 +103,7 @@ def build():
     finally:
         boot12.BOOTARGS = original
     tools = Tools(ctx)
-    log.log("内核：checkra1n 补丁")
+    log.log("kernel: checkra1n patch")
     _kernel(tools, str(WORK / "kernelcache.release.ipad4"))
     root = WORK / "rootfs"
     shutil.rmtree(root, ignore_errors=True)
@@ -118,25 +118,25 @@ def build():
     tools.img4_extract(str(im4p), str(WORK / "tc.stock.raw"))
     (WORK / "tc.raw").write_bytes(TrustCache.merge((WORK / "tc.stock.raw").read_bytes(), hashes))
     tools.img4_sign_replace(str(im4p), str(WORK / "boot_TC.img4"), "rtsc", (WORK / "tc.raw").read_bytes())
-    log.log(f"完成：{WORK}，信任缓存加了 {len(hashes)} 条")
+    log.log(f"done: {WORK}, added to the trust cache {len(hashes)} entries")
 
 
 def install():
     root, rd = WORK / "rootfs", Ramdisk(_context())
     rd.start_proxy()
     if not rd._alive():                                             # 只认已经在跑的 ramdisk，不自己引导
-        log.die("ramdisk 没连上")
+        log.die("ramdisk not connected")
     rd.umount("/mnt1")                                               # 起会话时可能已经只读挂上了
     rd.mount(1, "/mnt1")
     if plistlib.loads(rd.sh("cat /mnt1/System/Library/CoreServices/SystemVersion.plist"))["ProductBuildVersion"] != "16H88":
-        log.die("s1 不是 12.5.8")
+        log.die("s1 is not 12.5.8")
     orig = f"/mnt1/{CACHE}.refract-orig"
     rd.sh(f'[ -e "{orig}" ] || cp -p "/mnt1/{CACHE}" "{orig}"')
     rd.deploy_path(str(root / "binpack"), "/mnt1/binpack", uid=0, gid=0)
     rd.deploy_path(str(root / CACHE), f"/mnt1/{CACHE}", uid=0, gid=0)
     rd.sh(f'/usr/sbin/chown 0:0 "/mnt1/{CACHE}" && chmod 755 "/mnt1/{CACHE}"')
     if rd.sh(f'cat "/mnt1/{CACHE}"') != (root / CACHE).read_bytes():
-        log.die("服务清单写进去后读回不一致")
+        log.die("the service list read back differs from what was written")
     rd.sync()
     rd.umount("/mnt1")
 
@@ -145,7 +145,7 @@ def remove():
     rd = Ramdisk(_context())
     rd.start_proxy()
     if not rd._alive():                                             # 只认已经在跑的 ramdisk，不自己引导
-        log.die("ramdisk 没连上")
+        log.die("ramdisk not connected")
     rd.umount("/mnt1")
     rd.mount(1, "/mnt1")
     rd.sh(f'[ -e "/mnt1/{CACHE}.refract-orig" ] && mv "/mnt1/{CACHE}.refract-orig" "/mnt1/{CACHE}" && rm -rf /mnt1/binpack')

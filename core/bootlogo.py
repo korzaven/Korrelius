@@ -44,7 +44,7 @@ def decode(blob):
     """→ (宽, 高, 格式, x, y, 像素)。"""
     magic, check, comp, fmt, width, height, x, y, size = struct.unpack_from("<8sI4s4sHHhhI", blob)
     if magic != b"iBootIm\0" or comp != b"sszl" or check != zlib.adler32(blob[0x0C:0x40 + size]):
-        raise ValueError("不是 lzss 压缩的 iBootIm")
+        raise ValueError("is not lzss compressed iBootIm")
     return width, height, fmt[::-1], x, y, lz.lzss_decompress(blob[0x40:0x40 + size], width * height * len(fmt))
 
 

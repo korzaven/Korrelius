@@ -77,7 +77,7 @@ CAVE_SIZE = 4 * (len(CODE) + 1)
 def _b(pc, target, link=0):
     delta = target - pc
     if delta % 4 or not -(1 << 27) <= delta < (1 << 27):
-        raise ValueError(f"跳转超出范围：{pc:#x} → {target:#x}")
+        raise ValueError(f"jump out of range: {pc:#x} → {target:#x}")
     return 0x14000000 | link << 31 | ((delta >> 2) & 0x3FFFFFF)
 
 
@@ -93,7 +93,7 @@ def apply_words(data, kernel, cave, exec_cave):
     for va, old in ((FIRST, WORDS), (EXEC_FIRST, EXEC_WORDS), (HAS_ENTITLEMENT, (HAS_ENTITLEMENT_WORD,)),
                     (cave, (0,) * (CAVE_SIZE // 4)), (exec_cave, (0,) * (EXEC_SIZE // 4))):
         if struct.unpack_from(f"<{len(old)}I", data, kernel.offset(va, 4 * len(old))) != old:
-            raise ValueError(f"{va:#x} 原内容不符（内核变了？）")
+            raise ValueError(f"{va:#x} the original content does not match (the kernel changed?)")
     struct.pack_into(f"<{len(CODE) + 1}I", data, kernel.offset(cave, CAVE_SIZE), *CODE,
                      _b(cave + 4 * len(CODE), SITE + 4))
     struct.pack_into("<I", data, kernel.offset(SITE, 4), _b(SITE, cave))
@@ -105,7 +105,7 @@ def apply_words(data, kernel, cave, exec_cave):
 class AnonExec(KernelStep):
     id = "kc.anon_exec"
     feature = "macos"
-    note = "匿名内存 rw → rx 后可以执行，不必 MAP_JIT（LuaJIT：mpv、IINA 等）；强化运行时的程序照 macOS 要有权限"
+    note = "anonymous memory rw → rx can execute afterward, need not MAP_JIT (LuaJIT: mpv, IINA etc.); the hardened-runtime app image macOS needs permission"
 
     def edit(self, ctx, ed):
         kernel, data = ed.kernel, ed.data

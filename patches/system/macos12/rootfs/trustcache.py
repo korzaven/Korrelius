@@ -26,7 +26,7 @@ def im4p_payload(data):
         pos = start + n
     tag, start, n = _der(data, pos)
     if tag != 0x04:
-        raise ValueError("IM4P 没有 payload")
+        raise ValueError("IM4P no payload")
     return data[start:start + n]
 
 
@@ -37,7 +37,7 @@ def stock(ctx):
     version, = struct.unpack_from("<I", raw, 0)
     count, = struct.unpack_from("<I", raw, 20)
     if version != 1 or len(raw) != 24 + count * 22:
-        raise ValueError("macOS TrustCache 不是 v1")
+        raise ValueError("macOS TrustCache is not v1")
     return raw[4:20], {raw[24 + i * 22:44 + i * 22]: raw[44 + i * 22:46 + i * 22] for i in range(count)}
 
 

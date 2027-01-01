@@ -8,7 +8,7 @@ from patches.lib.devicetree import DeviceTreeStep, add_prop, find_node_by_path, 
 class BootVolumes(DeviceTreeStep):
     id = "dt.boot_volumes"
     feature = "macos"
-    note = "System/Data 的 vol.fs_spec（disk1sN，支持单卷）"
+    note = "System/Data vol.fs_spec (disk1sN, supports single volume)"
 
     def edit(self, ctx, tree):
         mounts = ctx.t["mounts"]

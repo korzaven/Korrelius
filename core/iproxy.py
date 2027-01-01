@@ -18,7 +18,7 @@ def receive(mux, size):
     while len(data) < size:
         part = mux.recv(size - len(data))
         if not part:
-            raise ConnectionError("usbmuxd 断开")
+            raise ConnectionError("usbmuxd disconnected")
         data += part
     return data
 
@@ -37,13 +37,13 @@ def connect(port):
         devices = ask(mux, MessageType="ListDevices")["DeviceList"]
     device = next((d["DeviceID"] for d in devices if d["Properties"].get("ConnectionType", "USB") == "USB"), None)
     if device is None:
-        raise ConnectionError("USB 上没有设备")
+        raise ConnectionError("USB no device on")
     mux = socket.socket(socket.AF_UNIX)
     try:
         mux.connect(USBMUXD)
         result = ask(mux, MessageType="Connect", DeviceID=device, PortNumber=socket.htons(port))["Number"]
         if result:
-            raise ConnectionError(f"设备端口 {port} 连不上（{result}）")
+            raise ConnectionError(f"device port {port} cannot connect ({result})")
     except BaseException:
         mux.close()
         raise

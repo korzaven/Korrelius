@@ -67,7 +67,7 @@ class J96PortTests(unittest.TestCase):
             memory_thresholds.MemoryThresholds().edit(None, tree)
 
 
-@unittest.skipUnless(all(path.exists() for path in KERNELS), "本地没有 J81、J96 的 15.8.8 内核")
+@unittest.skipUnless(all(path.exists() for path in KERNELS), "not present locally J81, J96 15.8.8 kernel")
 class SameBuildTests(unittest.TestCase):
     def setUp(self):
         self.at = locator(target.load("j96-macos12"))

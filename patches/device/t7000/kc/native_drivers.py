@@ -12,7 +12,7 @@ class NativeDrivers(KernelStep):
     versions = ("ios14", "ios15")
     after = ("kc.boot_volumes", "kc.checkra1n", "kc.legacy_sep", "kc.rtbuddy_legacy", "kc.touchid", "kc.paleinfo_runtime",
              "kc.palera1n", "kc.ssv_livefs")
-    note = "原机驱动：电源管理 D2186、充电 SN2400、显示供电 Chestnut、面板 Pinot、震动 DRV2604、音频 CS42L67（N61 的 13、14 不含音频）；触摸参数"
+    note = "the original device driver: power management D2186, charging SN2400, display power Chestnut, panel Pinot, vibration DRV2604, audio CS42L67 (N61 13, 14 contains no audio); touch parameters"
 
     def ahead(self, ctx):
         port.ahead("patches.device.t7000.kc.native", REFRACT_NATIVE=f"{ctx.native}-{ctx.t['version'][3:]}")

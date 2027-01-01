@@ -25,7 +25,7 @@ def _entry(kernel, entry):
     hits = [i for i in range(len(words) - len(pattern))
             if all(want is None or words[i + k] == want for k, want in enumerate(pattern))]
     if len(hits) != 1:
-        raise ValueError(f"AMFI policy syscall 选择子判断应唯一，找到 {len(hits)} 处")
+        raise ValueError(f"AMFI policy syscall the selector test should be unique, found {len(hits)} places")
     return text["vm"] + 4 * hits[0] - at, prologue
 
 
@@ -53,7 +53,7 @@ def build(source, work, entry, rootdev, mode):
 class PaleinfoRuntime(KernelStep):
     feature = "palera1n"
     after = ("kc.boot_volumes", "kc.legacy_sep", "kc.rtbuddy_legacy", "kc.touchid")
-    note = "AMFI 私有调用 0x1000 导出 paleinfo（只有 kbase / kslide，不给内核读写）"
+    note = "AMFI private call 0x1000 export paleinfo (only kbase / kslide, not readable or writable by the kernel)"
     # 各系统填：处理函数（只接受 0x5a..0x64）的 (入口第一条, 选择子判断离入口的距离, 判断里的指令；None 是随版本变的跳转)
     entry = None
 

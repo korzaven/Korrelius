@@ -136,7 +136,7 @@ def _ensure(force, defer, only, meanwhile=lambda: None):
 
     def begin(name, make):                                                                # 和别的几份互不依赖的：另开进程同时算
         from patches.lib.parallel import Task
-        print(f"[*] 生成派生数据 {name} …", flush=True)
+        print(f"[*] generate derived data {name} …", flush=True)
         task, stamp = Task(), harvest.OUT.with_name(name).with_suffix(".stamp")
         stamp.unlink(missing_ok=True)
         aside.append((task, task.start(make), stamp, want[name]))
@@ -149,7 +149,7 @@ def _ensure(force, defer, only, meanwhile=lambda: None):
         harvest.view(K13(PORT.NATIVE))                                                     # 对照的两个进程和之后改写都要用，让它们继承
         begin("native.json", witness.make)
     if again:
-        print("[*] 生成派生数据 pairs.json、match.json …", flush=True)
+        print("[*] generate derived data pairs.json, match.json …", flush=True)
         for path in both:
             path.with_suffix(".stamp").unlink(missing_ok=True)
         from patches.lib.epitaxy.classes.rewrite_classes import Registry
@@ -167,7 +167,7 @@ def _ensure(force, defer, only, meanwhile=lambda: None):
         begin("datamap.json", _datamap)
     path = harvest.OUT.with_name("layouts.json")
     if "layouts.json" in want and (force or _stale(path, want["layouts.json"])):
-        print("[*] 生成派生数据 layouts.json …", flush=True)
+        print("[*] generate derived data layouts.json …", flush=True)
         path.with_suffix(".stamp").unlink(missing_ok=True)
         _layouts()
         path.with_suffix(".stamp").write_text(want["layouts.json"])
@@ -200,7 +200,7 @@ def _ensure_types(force, defer):
     old = [b for b in want if have.get(b) != want[b]]
     if not old:
         return None
-    print(f"[*] 生成派生数据 {path.name}（{len(old)}/{len(want)} 个 kext）…", flush=True)
+    print(f"[*] generate derived data {path.name} ({len(old)}/{len(want)} kext)…", flush=True)
     stamp.unlink(missing_ok=True)
     if force:
         path.unlink(missing_ok=True)

@@ -31,7 +31,7 @@ def start(args, what, password=None, needs_root=False, theme=None):
     elif not password:
         return {"ok": False, "reason": "need-sudo"}
     elif not password_ok(password):
-        RUNNER.put(f"[!] {what}：管理员密码不正确。\n")
+        RUNNER.put(f"[!] {what}: the administrator password is incorrect. \n")
         return {"ok": False, "reason": "bad-password"}
     ok = RUNNER.start(args, password=password, theme=theme)
     return {"ok": ok, "reason": "" if ok else "busy"}

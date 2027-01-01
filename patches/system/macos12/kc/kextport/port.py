@@ -293,7 +293,7 @@ class Port:
         if b == self.b:
             o = self.obj_at(t)
             if o is None:
-                return "err", f"{t:#x} 不在任何对象里"
+                return "err", f"{t:#x} not in any object"
             if o.kind == "stub":
                 return self.classify(o.target)
             if o in self.inc:
@@ -311,14 +311,14 @@ class Port:
                 return "ext", self.ksyms[name] + (t - base)
             if name in shims.SHIMS and t == base:
                 return "ext", self._shim(name)
-            return "err", f"iOS 内核没有 {name or hex(t)}"
+            return "err", f"iOS the kernel lacks {name or hex(t)}"
         m = self.deps.get(b)
         v = m.resolve(name) if m and name else None
         if v:
             return "ext", v + (t - base)
         if name in shims.SHIMS and t == base:
             return "ext", self._shim(name)
-        return "err", f"{b}: 解不出 {name or hex(t)}"
+        return "err", f"{b}: cannot resolve {name or hex(t)}"
 
     def _kname(self, t):
         n = self.fs.sym_at(t)
@@ -403,7 +403,7 @@ class Port:
                         x0 = None
                 mine = built & want
                 if mine and mine != built:
-                    raise PortError(f"{f.name} 同时构造新旧类的 metaclass: {sorted(built - mine)}")
+                    raise PortError(f"{f.name} constructs both new and old classes metaclass: {sorted(built - mine)}")
                 if mine:
                     out.append(f)
                     files.add(f.name.replace("__GLOBAL__sub_I_", ""))
@@ -421,7 +421,7 @@ class Port:
         返回 dict(blobs=[(va, bytes)], slots=[va], sections={段: [(节名, 地址, 大小, flags, align)]},
                   segs={段: (vm, size)}, kmod=va, start=va)。"""
         if self.errors:
-            raise PortError(f"闭包有 {len(self.errors)} 个未解引用：{self.errors[:5]}")
+            raise PortError(f"the closure has {len(self.errors)} unresolved references: {self.errors[:5]}")
         text = self.segs["__TEXT"]
         dc = self.segs.get("__DATA_CONST") or dict(name="__DATA_CONST", vm=0, vs=0, sections=[])
         da = self.segs.get("__DATA") or dict(name="__DATA", vm=0, vs=0, sections=[])
@@ -485,13 +485,13 @@ class Port:
             return None
         v = self.fs.kinfo[self.b].get("_PrelinkKmodInfo")
         if v is None:
-            raise PortError(f"{self.b} 没有 _PrelinkKmodInfo")
+            raise PortError(f"{self.b} no _PrelinkKmodInfo")
         v &= M64
         o = self.obj_at(v)
         if o is None or o not in self.inc or v + 0xc4 > o.end:
-            raise PortError(f"{self.b} kmod_info {v:#x} 不在收录的数据对象里")
+            raise PortError(f"{self.b} kmod_info {v:#x} not in the recorded data objects")
         if v + 0xb4 not in self.fx:
-            raise PortError(f"{self.b} kmod_info 没有 start 指针")
+            raise PortError(f"{self.b} kmod_info no start pointer")
         return v
 
     def new_addr(self, o, t):
@@ -507,7 +507,7 @@ class Port:
             return self.new_addr(v, t)
         if kind == "ext":
             return v
-        raise PortError(f"{t:#x} 没有归宿（{kind} {v}）")
+        raise PortError(f"{t:#x} has no home ({kind} {v})")
 
     # ---- 代码
     def _shim(self, name):
@@ -618,7 +618,7 @@ class Port:
                 else:
                     seg = self._page_seg(page)
                     if seg is None:
-                        raise PortError(f"{o.name} {pc:#x} adrp 页 {page:#x} 不在本 kext 段里")
+                        raise PortError(f"{o.name} {pc:#x} adrp page {page:#x} not in this kext in the segment")
                     newpage = page + self.delta[seg]
                 put(pc, isa.set_adr(w, npc, newpage))
         return raw
@@ -672,7 +672,7 @@ class Port:
             page = next(x.operands[1].imm & M64 for x in ins if x.address == apc)
             code = tx["vm"] <= page + 0xfff and page < tx["vm"] + tx["vs"]
             if code and any(x.mnemonic != "add" for x, _ in us):
-                raise PortError(f"{o.name} {apc:#x} 指向代码页的 adrp 用法不是 add")
+                raise PortError(f"{o.name} {apc:#x} points to the code page adrp the usage is not add")
             seg = None if code else self._page_seg(page)
             new = []
             for x, t in us:
@@ -685,16 +685,16 @@ class Port:
             if not code and all(nt is None for _, _, nt in new):
                 continue
             if (code and not us) or (not code and apc in opaque):
-                raise PortError(f"{o.name} {apc:#x} adrp 有配不上 lo12 的用法，没法整组改址")
+                raise PortError(f"{o.name} {apc:#x} adrp some do not match lo12 the usage of, cannot re-address the whole group")
             fixed = [(x, t, nt if nt is not None else t + self.delta[seg]) for x, t, nt in new]
             npage = {nt & ~0xfff for _, _, nt in fixed}
             if len(npage) != 1:
-                raise PortError(f"{o.name} {apc:#x} 一个 adrp 喂的地址重定位后不在同一页")
+                raise PortError(f"{o.name} {apc:#x} one adrp the fed address is no longer on the same page after relocation")
             lows = []
             for x, t, nt in fixed:
                 sc = self._imm12_scale(x)
                 if (nt & 0xfff) % (1 << sc):
-                    raise PortError(f"{o.name} {x.address:#x} 新 lo12 {nt & 0xfff:#x} 不满足 {1 << sc} 对齐")
+                    raise PortError(f"{o.name} {x.address:#x} new lo12 {nt & 0xfff:#x} not satisfied {1 << sc} align")
                 lows.append((x.address, (nt & 0xfff) >> sc))
             out[apc] = (npage.pop(), lows)
         return out
@@ -767,22 +767,22 @@ class Port:
             w = struct.unpack("<I", ldr.bytes)[0]
             if pre:                                 # ldr xt, [xn, #imm]!：imm9 有符号
                 if not -256 <= imm <= 255:
-                    raise PortError(f"{x.address:#x} 新槽偏移 {imm:#x} 放不进前变址 ldr")
+                    raise PortError(f"{x.address:#x} the new slot offset {imm:#x} does not fit in the pre-indexed form ldr")
                 edits[ldr.address] = (w & 0xffe00fff) | ((imm & 0x1ff) << 12)
                 return
             if imm < 0 or imm % 8 or imm // 8 > 0xfff:
-                raise PortError(f"{x.address:#x} 新槽偏移 {imm:#x} 放不进 ldr")
+                raise PortError(f"{x.address:#x} the new slot offset {imm:#x} does not fit in ldr")
             edits[ldr.address] = (w & 0xffc003ff) | ((imm // 8) << 10)
             return
         kind, ci = contrib
         w = struct.unpack("<I", ci.bytes)[0]
         if kind == "add":
             if not 0 <= imm <= 0xfff or ci.operands[2].shift.value:
-                raise PortError(f"{ci.address:#x} 新槽偏移 {imm:#x} 放不进 add")
+                raise PortError(f"{ci.address:#x} the new slot offset {imm:#x} does not fit in add")
             edits[ci.address] = (w & 0xffc003ff) | (imm << 10)
         else:
             if w & 0x7f800000 != 0x52800000 or (w >> 21) & 3 or not 0 <= imm <= 0xffff:
-                raise PortError(f"{ci.address:#x} 偏移不是 movz #imm16")
+                raise PortError(f"{ci.address:#x} the offset is not movz #imm16")
             edits[ci.address] = (w & 0xffe0001f) | (imm << 5)
 
     def _vtable_base(self, ins, k):

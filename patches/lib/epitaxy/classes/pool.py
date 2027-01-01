@@ -26,7 +26,7 @@ def begin(module, out, env):
 
     def wait():
         if making and making.wait():
-            raise RuntimeError(f"{out.name} 没算出来")
+            raise RuntimeError(f"{out.name} not computed")
         os.utime(out / "done")
         return out
     return wait

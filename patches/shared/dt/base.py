@@ -44,7 +44,7 @@ def port_filesystems(root, donor, baseband_volume, preboot_volume=False):
     collect_phandles(root, taken)
     nodes = [find_top_node(donor, name) for name in PORTED]
     if None in nodes:
-        log.die("卷表来源的设备树没有 " + " / ".join(PORTED))
+        log.die("the source devicetree of the volume table lacks " + " / ".join(PORTED))
     for node in nodes:
         collect_phandles(node, ported)
     if ported and min(ported) <= max(taken, default=0):         # 没有别的节点引用它们，整体顺移到原机编号之后
@@ -65,7 +65,7 @@ class Base(Patch):
     id = "dt.base"
     layer = "dt"
     role = "base"
-    note = "原机设备树 + 新系统的 /chosen 属性与卷表"
+    note = "the original device devicetree + of the new system /chosen attributes and volume table"
 
     def apply(self, ctx, art=None):
         document = load_jsonc(ctx.native_firmware("DeviceTree.jsonc"))

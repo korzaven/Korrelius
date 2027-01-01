@@ -176,7 +176,7 @@ LOADS |= {**_at("AppleEmbeddedAudio", 0x7df1c68), **_at("IOSurface", 0x83cbb40)}
 # 相机里的图层都写在上面了，剩下没写类型的调用都不是它们（16 有原生相机驱动对照，逐处都不是）
 ABSENT = {CAMERA: {"IOSurface", "IOSurfaceSharedEvent", "IOSurfaceSharedEventNotificationPort", "IOSurfaceSharedEventReference", "IOSurfaceSharedEventNotification", "IOSurfaceSendRight"},
           _ + "AppleEmbeddedAudio": {"IOHIDElementPrivate"}}                                       # 那两处是从数组里取第一个
-TRANSFER = "传输描述用的普通结构（数据在 +0x20、回调在 +0x128），不是内核对象"
+TRANSFER = "the plain struct used by the transfer descriptor (the data is at +0x20, the callback is at +0x128), not a kernel object"
 SETTLED = dict.fromkeys((0xfffffff000000000 | a for a in (0x83fec50, 0x83fec54, 0x83fec5c, 0x83fedd4, 0x83feddc, 0x83fedf0, 0x83fedf4, 0x83fedfc,
                                                                   0x8401650, 0x8401654, 0x840165c, 0x84016f4, 0x84016f8, 0x8401700)), TRANSFER)
 # 按引导留下的数据建内屏时序：新内核的“按结构体创建”多收一个“是不是虚拟时序”，12 固定是 0（旁边长得几乎一样、只收两个参数的那个读的是 EDID，别认错）
@@ -185,7 +185,7 @@ HOOKS = {16: TIMING,
          17: {**TIMING, OSCAR: {0xfffffff0083f8f14: (WORK_LOOP, 0)},                   # 同 SmartIO：17 的 +0x90 不再是工作循环
               # 17 把“枚举完成”做成 USB 设备端基类的虚函数（槽 197）：按当前速率重排可用配置、更新设备描述符。12 没有这一步，读完速率接着调
               C.USB: {0xfffffff0082ccdc0: ((load(8, 19, 0), load(8, 8, 8 * 197), 0xaa1303e0, 0xd63f0100, load(0, 19, 0x3a8)), 0)}}}
-HOOKED = {17: {a: "整条换掉了，见 HOOKS" for b, rows in HOOKS[17].items() if b != DISPLAY for a in rows}}
+HOOKED = {17: {a: "the whole one was replaced, see HOOKS" for b, rows in HOOKS[17].items() if b != DISPLAY for a in rows}}
 # 17 加的“最低速率”（槽 208，基类默认 0）：自带驱动返回 1（全速），照样顶上，用 AppleEmbeddedUSB 里现成的 mov w0, #1; ret
 NEW_SLOTS = {17: {"IOUSBDeviceController": {208: 0xfffffff0067714d4}}}
 
@@ -193,7 +193,7 @@ DP_LINK = ("own", 0xfffffff0081581fc)                              # 只有 A7 �
 EXTENT = {0xfffffff0087f9630: 0x24}                               # USB 麦克风的 9 个采样率，后面紧跟别的数据
 DP_SERVICE = {250: 256, 251: 257, 254: 263, 255: 264, 256: 265, 257: 266}      # 按 16.7.16 原生的 AppleDPDisplay 虚表对的；252 没了
 KEPT |= dict.fromkeys(("IOAVService", "IODPService"), DP_SERVICE)
-SETTLED_CALLS = {0xfffffff0083d9e44: "三个候选都是函数地址，不是虚表偏移"}
+SETTLED_CALLS = {0xfffffff0083d9e44: "all three candidates are function addresses, not a vtable offset"}
 SKYWALK = {178: (0x7e88f14, 0x7e89214, 0x7e89250, 0x7e89160, 0x7e88a34, 0x7e8961c, 0x7e887a0, 0x7e89374, 0x7e89404), 187: (0x7e8886c,)}      # AppleIPAppender 调 IOSkywalkNetworkInterface 的槽（12 的内核里没有它的虚表，推不出）
 SKYWALK_NOW = {16: {178: 176, 187: 187}, 17: {178: 176, 187: 187}}
 SERVICE_DEVICE = {16: (0x440, 296), 17: (0x440, 296)}                               # IODPService 里 IODPDevice 的位置、原来由 IODPService 槽 360 转发过去的那个槽

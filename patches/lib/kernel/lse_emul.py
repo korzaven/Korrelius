@@ -35,7 +35,7 @@ def locate(kernel):
     """返回 hook/back/done/cmp_reg/table/table_end/entries/refs。"""
     s = kernel.data.find(PANIC)
     if s < 0 or kernel.data.find(PANIC, s + 1) >= 0:
-        raise ValueError(f"{PANIC!r} 不存在或不唯一")
+        raise ValueError(f"{PANIC!r} does not exist or is not unique")
     seg = next(g for g in kernel.segs if g["fo"] <= s < g["fo"] + g["fs"])
     panic = seg["vm"] + s - seg["fo"]
     base, raw = _text(kernel)
@@ -48,7 +48,7 @@ def locate(kernel):
                  and word(pc + 8) == 0x52800029 and word(pc + 12) == 0xf90017e9]
         found += [(site, pc) for pc in hooks]
     if len(found) != 1:
-        raise ValueError(f"handle_uncategorized EL0 分支定位到 {len(found)} 处")
+        raise ValueError(f"handle_uncategorized EL0 the branch resolves to {len(found)} places")
     site, hook = found[0]
     done = next(pc for pc in range(site, site - 0x200, -4) if word(pc) == LDUR_CANARY)
     table_sec = next(sec for g in kernel.segs for sec in g["sections"]
@@ -64,7 +64,7 @@ def locate(kernel):
             if w == isa.adrp(pc, target, rd) and word(pc + 4) == isa.add_lo12(target, rd):
                 refs.append((pc, rd, kind))
     if not any(k == "base" for _, _, k in refs) or not any(k == "end" for _, _, k in refs):
-        raise ValueError("copyio 恢复表引用没找到")
+        raise ValueError("copyio recovery-table reference not found")
     return dict(hook=hook, back=hook + 4, done=done, cmp_reg=(word(hook) >> 16) & 31,
                 table=table, table_end=table + size, entries=size // 0x18, refs=refs)
 
@@ -86,7 +86,7 @@ def build(kernel, data, allocate, work, ext=False, fp16=False):
         base = allocate(kernel, len(code))
         code, data_size, labels = kcc.link(objs, base, 0, {})          # adrp 按最终地址重链
         if data_size:
-            raise ValueError("FP16 模拟不能有可写数据")
+            raise ValueError("FP16 simulation cannot have writable data")
         labels = {k: v - base for k, v in labels.items()}
     else:
         code, labels = assemble(source, work / "lse_emul.o", defines)
@@ -105,7 +105,7 @@ def build(kernel, data, allocate, work, ext=False, fp16=False):
     rows.append(tuple(base + labels[n] - new_table for n in ("lse_ll_start", "lse_ll_end", "lse_recover")))
     room = TABLE_ROWS * 0x18
     if len(rows) * 0x18 > room:
-        raise ValueError(f"恢复表 {len(rows)} 条放不进 cave（{room:#x} 字节）")
+        raise ValueError(f"recovery table {len(rows)} do not fit cave ({room:#x} bytes)")
     for i, row in enumerate(rows):
         struct.pack_into("<3q", code, labels["lse_table"] + i * 0x18, *row)
     new_end = new_table + len(rows) * 0x18

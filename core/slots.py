@@ -66,10 +66,10 @@ def blocked_volume(name, role, kind=None, own=False):
     from .apfs import ROLES
     role = role or 0
     if is_baseband_volume(name, role):
-        return "基带数据"
+        return "baseband data"
     if role:
-        return None if role in USABLE_ROLES else f"{ROLES.get(role, hex(role))} 卷"
-    return None if own or kind in ("System", "Data") else f"认不出类型的卷 {name or ''}".rstrip()
+        return None if role in USABLE_ROLES else f"{ROLES.get(role, hex(role))} volume"
+    return None if own or kind in ("System", "Data") else f"volume of unrecognized type {name or ''}".rstrip()
 
 
 def blocked_slice(state, slice_no, names=()):
@@ -78,8 +78,8 @@ def blocked_slice(state, slice_no, names=()):
         return None                                        # 原机 System / Data
     identified = state.get("identified")
     if not identified:
-        return ("基带数据" if slice_no == DEFAULT_BASEBAND_SLICE else
-                f"原机 {SYSTEM_SLICES[slice_no]} 卷" if slice_no in SYSTEM_SLICES else None)
+        return ("baseband data" if slice_no == DEFAULT_BASEBAND_SLICE else
+                f"stock {SYSTEM_SLICES[slice_no]} volume" if slice_no in SYSTEM_SLICES else None)
     info = identified.get(str(slice_no), identified.get(slice_no))
     if info is None:
         return None                                        # 空号
@@ -146,7 +146,7 @@ def default_slices(state, version):
         return OVERWRITE_PAIR
     identified = state.get("identified")
     if not identified:
-        raise SlotError("还没识别过设备分区：先运行 refract.py slots identify，或用 --slices 指定")
+        raise SlotError("the device partitions have not been identified yet: run first refract.py slots identify, or use --slices specify")
     return tuple(free_slices(state, identified, 2))
 
 # 可安装版本 → 目标名（ports/<设备>.py 里列出的系统）
@@ -221,16 +221,16 @@ def check_name(state, name, system_id=None):
     """名称合法则返回去掉首尾空白后的名称，否则抛 SlotError。"""
     name = (name or "").strip()
     if not name:
-        raise SlotError("名称不能为空")
+        raise SlotError("name cannot be empty")
     if "/" in name or any(ord(c) < 0x20 or c == "\x7f" for c in name):
-        raise SlotError("名称不能含 / 或控制字符")
+        raise SlotError("the name cannot contain / or control characters")
     if len((name + PREBOOT_SUFFIX).encode()) > 255:
-        raise SlotError("名称太长（加上「 - Preboot」不能超过 255 字节）")
+        raise SlotError("the name is too long (plus - Prebootcannot exceed 255 bytes)")
     names = volume_names(name)
     if {n.casefold() for n in names.values()} & NATIVE_NAMES:
-        raise SlotError(f"名称 {name} 和原机卷名冲突")
+        raise SlotError(f"name {name} conflicts with a stock volume name")
     if {n.casefold() for n in names.values()} & _taken_names(state, system_id):
-        raise SlotError(f"名称 {name} 已被别的系统使用")
+        raise SlotError(f"name {name} is already used by another system")
     return name
 
 
@@ -275,7 +275,7 @@ def set_name(state, system_id, name):
     """改系统名称（记录里的卷名）。设备上已有的卷要同时改名，见 slots_device.rename_volumes。"""
     record = get_system(state, system_id)
     if record.get("adopted"):
-        raise SlotError(f"{system_id} 是认领的系统，卷名沿用设备上的原名，不能改")
+        raise SlotError(f"{system_id} is a claimed system, the volume name keeps the original name on the device, cannot be changed")
     name = check_name(state, name, system_id)
     new = _copy(state)
     new["systems"][system_id]["names"] = volume_names(name)
@@ -376,7 +376,7 @@ def _copy(state):
 def get_system(state, system_id):
     record = state["systems"].get(system_id)
     if record is None:
-        raise SlotError(f"没有系统 {system_id}")
+        raise SlotError(f"no system {system_id}")
     return record
 
 
@@ -435,26 +435,26 @@ def free_slices(state, identified, count, exclude=()):
             result.append(n)
         n += 1
         if n > 100:
-            raise SlotError("APFS 容器已没有可用的卷号")
+            raise SlotError("APFS the container has no free volume numbers left")
     return result
 
 
 def protection(state, slice_no, owner=None):
     """分区权限：format 为能否格式化，delete 为能否删除。"""
     if slice_no == baseband_slice(state):
-        return {"format": False, "delete": False, "why": "基带数据，永不格式化、不删除"}
+        return {"format": False, "delete": False, "why": "baseband data, never formatted, not deleted"}
     info = (state.get("identified") or {}).get(str(slice_no)) or {}
     why = (blocked_volume(info.get("name"), info["role"]) if info.get("role") else
-           f"原机 {SYSTEM_SLICES[slice_no]} 卷" if slice_no in SYSTEM_SLICES else None)
+           f"stock {SYSTEM_SLICES[slice_no]} volume" if slice_no in SYSTEM_SLICES else None)
     if why and owner:
-        return {"format": False, "delete": True, "why": f"{owner} 自己的 {why}，随系统一起删除"}
+        return {"format": False, "delete": True, "why": f"{owner} own {why}, deleted together with the system"}
     if why:
-        return {"format": False, "delete": False, "why": f"{why}，永不格式化、不删除"}
+        return {"format": False, "delete": False, "why": f"{why}, never formatted, not deleted"}
     if slice_no in ORIGINAL_SLICES:
-        return {"format": True, "delete": False, "why": "原机分区：可格式化后给系统用，不可删除"}
+        return {"format": True, "delete": False, "why": "stock partition: can be formatted and used by a system, cannot be deleted"}
     if owner:
-        return {"format": True, "delete": True, "why": f"属于 {owner}，随系统一起删除"}
-    return {"format": True, "delete": True, "why": "不属于任何系统"}
+        return {"format": True, "delete": True, "why": f"belongs to {owner}, deleted together with the system"}
+    return {"format": True, "delete": True, "why": "belongs to no system"}
 
 
 # ---------------------------------------------------------------- 修改
@@ -464,39 +464,39 @@ def _check_replaces(state, system_id, version, system, data, replaces):
         return
     old = get_system(state, replaces)
     if replaces == system_id or old["version"] == version:
-        raise SlotError(f"{replaces} 是同一版本，直接选它重装")
+        raise SlotError(f"{replaces} is the same version, just select it to reinstall")
     if replaced_by(state, replaces):
-        raise SlotError(f"{replaces} 自己还没装")
+        raise SlotError(f"{replaces} is not installed itself yet")
     if (system, data) != (old["system"], old["data"]):
-        raise SlotError(f"覆盖 {replaces} 要用它的分区 s{old['system']}/s{old['data']}")
+        raise SlotError(f"override {replaces} needs its partitions s{old['system']}/s{old['data']}")
 
 
 def _check_slices(state, system_id, version, system, data, replaces=None):
     _check_replaces(state, system_id, version, system, data, replaces)
     for n in (system, data):
         if not isinstance(n, int) or isinstance(n, bool) or not 1 <= n <= 100:
-            raise SlotError(f"分区号非法: {n}")
+            raise SlotError(f"invalid partition number: {n}")
     if system == data:
-        raise SlotError("System 与 Data 不能是同一个分区")
+        raise SlotError("System and Data cannot be the same partition")
     names = [name for sid in (system_id, replaces) for name in state["systems"].get(sid, {}).get("names", {}).values()]
     for n in (system, data):
         why = blocked_slice(state, n, names)
         if why:
-            raise SlotError(f"s{n} 是{why}，里面可能有东西，不能给系统用；只能选 System / Data 分区或空号")
+            raise SlotError(f"s{n} is{why}, may have something in it, cannot be used by a system; can only choose System / Data partition or a free number")
         owner = slice_owners(state).get(n)
         if owner and owner[0] not in (system_id, replaces):
-            raise SlotError(f"s{n} 已属于 {owner[0]}")
+            raise SlotError(f"s{n} already belongs to {owner[0]}")
 
 
 def new_system(state, version, system, data, config, names=None, name=None, replaces=None):
     """建一条系统记录（还没装）。返回 (新 state, 编号)。name 是系统名称，缺省取 default_name。
     replaces：要覆盖的系统，用它的分区；开始清盘前它照常能用，见 take_over。"""
     if version not in VERSION_TARGETS:
-        raise SlotError(f"版本 {version} 不可安装")
+        raise SlotError(f"version {version} not installable")
     sid = next_id(state, version)
     _check_slices(state, sid, version, system, data, replaces)
     if config.get("data_protection") not in ("encrypted", "none"):
-        raise SlotError(f"未知的 Data 保护模式: {config.get('data_protection')}")
+        raise SlotError(f"unknown Data protection mode: {config.get('data_protection')}")
     new = _copy(state)
     new["systems"][sid] = {"version": version, "system": system, "data": data,
                            "names": names or volume_names(check_name(state, name) if name
@@ -511,7 +511,7 @@ def set_slices(state, system_id, system, data, replaces=None):
     """改还没装好的系统的分区分配。"""
     record = get_system(state, system_id)
     if record["installed"]:
-        raise SlotError(f"{system_id} 已装好，分区不能改；要换分区请删除后重新安装")
+        raise SlotError(f"{system_id} already installed, partitions cannot be changed; to change partitions, delete and reinstall")
     _check_slices(state, system_id, record["version"], system, data, replaces)
     new = _copy(state)
     new["systems"][system_id].update(system=system, data=data)
@@ -527,9 +527,9 @@ def set_config(state, system_id, config):
     merged = {**record["config"], **config}
     merged["features"] = target.current_features(merged.get("features", []), record["config"].get("features"))
     if merged.get("data_protection") not in ("encrypted", "none"):
-        raise SlotError(f"未知的 Data 保护模式: {merged.get('data_protection')}")
+        raise SlotError(f"unknown Data protection mode: {merged.get('data_protection')}")
     if record["installed"] and merged["data_protection"] != record["config"]["data_protection"]:
-        raise SlotError(f"{system_id} 已装好，Data 保护模式由卷决定，不能改（要改请重新安装）")
+        raise SlotError(f"{system_id} already installed, Data the protection mode is decided by the volume, cannot be changed (to change it, reinstall)")
     new = _copy(state)
     new["systems"][system_id]["config"] = merged
     if merged != record["config"] and new["systems"][system_id].get("boot"):
@@ -720,7 +720,7 @@ def check_format(state, slice_no, donor_ready):
     if not rule["format"]:
         raise SlotError(f"s{slice_no}: {rule['why']}")
     if _is_original_12(content_of(state, slice_no)) and not donor_ready:
-        raise SlotError(f"s{slice_no} 上仍是原机 12 System，覆盖前必须先完成原机快照")
+        raise SlotError(f"s{slice_no} still holds the stock 12 System, the stock snapshot must be completed before overwriting")
     return True
 
 
@@ -728,36 +728,36 @@ def pair_status(state, system_id, identified):
     """把设备上识别出的分区与记录比对。返回 (状态, 说明)：ok / unknown / mismatch。"""
     record = state["systems"].get(system_id)
     if not record or not record["installed"]:
-        return "unknown", f"{system_id} 未装"
+        return "unknown", f"{system_id} not installed"
     sys_info = identified.get(record["system"]) or {}
     data_info = identified.get(record["data"]) or {}
     if not sys_info or not data_info:
-        return "mismatch", f"{system_id} 的 System 或 Data 卷不存在"
+        return "mismatch", f"{system_id} System or Data the volume does not exist"
     if record.get("preboot") and record["preboot"] not in identified:
-        return "mismatch", f"{system_id} 的 Preboot 卷 s{record['preboot']} 不存在"
+        return "mismatch", f"{system_id} Preboot volume s{record['preboot']} does not exist"
     for kind, info in (("system", sys_info), ("data", data_info)):
         name = info.get("name")
         if name and name != record["names"][kind]:
-            return "mismatch", f"{kind} 卷名为 {name}，与记录不符"
+            return "mismatch", f"{kind} volume name is {name}, does not match the record"
     if sys_info.get("kind") is None and not sys_info.get("probed"):
-        return "unknown", f"s{record['system']} 无法读取，尚未确认 System 卷"
+        return "unknown", f"s{record['system']} cannot read, not yet confirmed System volume"
     if sys_info.get("kind") != "System":
-        return "mismatch", f"s{record['system']} 不是 System 卷（识别为 {sys_info.get('kind') or '未知'}）"
+        return "mismatch", f"s{record['system']} is not System volume (identified as {sys_info.get('kind') or 'unknown'})"
     if VERSION_BY_BUILD.get(sys_info.get("build")) != record["version"]:
-        return "mismatch", f"s{record['system']} 的 build 为 {sys_info.get('build')}，不是 iOS {record['version']}"
+        return "mismatch", f"s{record['system']} build is {sys_info.get('build')}, is not iOS {record['version']}"
     if data_info.get("kind") is None and data_info.get("encrypted"):
-        return "unknown", f"s{record['data']} 为加密卷且未能挂载，无法确认归属"
+        return "unknown", f"s{record['data']} is an encrypted volume and could not be mounted, cannot confirm ownership"
     if data_info.get("marker_locked"):                       # 读不出编号，靠上面核对过的卷名与卷号认
         if data_info.get("name") != record["names"]["data"]:
-            return "unknown", f"s{record['data']} 的系统标记读不出，卷名也对不上"
-        return "ok", f"{system_id}：s{record['system']} / s{record['data']} 与记录一致（Data 已加密，按卷名核对）"
+            return "unknown", f"s{record['data']} system marker cannot be read, the volume name does not match either"
+        return "ok", f"{system_id}: s{record['system']} / s{record['data']} matches the record (Data encrypted, verified by volume name)"
     if data_info.get("marker") is None:
-        return "unknown", f"s{record['data']} 没有系统标记（安装未完成，或早于标记功能）"
+        return "unknown", f"s{record['data']} has no system marker (install not complete, or predates the marker feature)"
     if data_info.get("kind") != "Data":
-        return "mismatch", f"s{record['data']} 不是 Data 卷"
+        return "mismatch", f"s{record['data']} is not Data volume"
     if data_info["marker"].removesuffix("-1") != system_id.removesuffix("-1"):
-        return "mismatch", f"s{record['data']} 的标记为 {data_info['marker']}，不是 {system_id}"
-    return "ok", f"{system_id}：s{record['system']} / s{record['data']} 与记录一致"
+        return "mismatch", f"s{record['data']} marker is {data_info['marker']}, is not {system_id}"
+    return "ok", f"{system_id}: s{record['system']} / s{record['data']} matches the record"
 
 
 def installation_status(state, system_id, identified):

@@ -17,7 +17,7 @@ class NativeDrivers(KernelStep):
     id = "kc.native_drivers"
     versions = ("ios14", "ios15")
     after = ("kc.boot_volumes", "kc.checkra1n", "kc.legacy_sep", "kc.rtbuddy_legacy", "kc.paleinfo_runtime", "kc.palera1n", "kc.ssv_livefs")
-    note = "A7 的驱动"
+    note = "A7 the driver of"
 
     def ahead(self, ctx):
         port.ahead(f"patches.device.s5l8960x.{ctx.t['version']}.kc.native", REFRACT_BOARD=ctx.t["device"]["id"])
@@ -33,7 +33,7 @@ class NativeDriversStripped(KernelStep):
     requires = ("kc.base", "kc.strip")
     after = ("kc.lse_emul", "kc.apfs_unenc", "kc.pmu_null", "kc.scaler_a7", "kc.sandbox_builtin", "kc.sandbox_protobox", "kc.sandbox_platform",
              "kc.sandbox_collection", "kc.usb_device")
-    note = "扩容并搬入 A7 的驱动"
+    note = "grow and move in A7 the driver of"
 
     def build(self, ctx, source, work):
         return native_build(ctx, "--stripped", "--input", source, work)

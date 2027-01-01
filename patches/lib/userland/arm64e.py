@@ -189,7 +189,7 @@ def threaded_to_chained(data):
     if not bind_size or data[bind_off] != 0xD0:
         return False
     if rb_size or weak_size or lazy_size:
-        raise ValueError("threaded bind 之外还有 rebase/weak/lazy")
+        raise ValueError("threaded bind beyond it there are rebase/weak/lazy")
 
     b = bytes(data[bind_off:bind_off + bind_size])
     i, lib, name, weak, addend, seg, off = 0, 0, b"", 0, 0, 0, 0
@@ -225,7 +225,7 @@ def threaded_to_chained(data):
         elif op == 0xD0 and imm == 1:
             starts.append((seg, off))
         else:
-            raise ValueError(f"threaded bind 未知 opcode {b[i - 1]:#x}")
+            raise ValueError(f"threaded bind unknown opcode {b[i - 1]:#x}")
 
     page = 0x4000
     base = next(s[0] for s in segs if s[2] == 0 and s[3])     # __TEXT：mach 头地址
@@ -269,7 +269,7 @@ def threaded_to_chained(data):
     pool = bytearray()
     for lib, name, weak, add in table:
         if not -16 <= lib <= 255 or len(pool) >= 1 << 23:
-            raise ValueError("chained import 字段越界")
+            raise ValueError("chained import field out of bounds")
         if fmt == 3:
             blob += struct.pack("<QQ", (lib & 0xFFFF) | weak << 16 | len(pool) << 32, add & (2**64 - 1))
         else:
@@ -326,7 +326,7 @@ def _write_signature(data, sig, blobs, insert=0):
             n_code, = struct.unpack_from(">I", blob, 0x1C)
             hsize, page = blob[0x24], blob[0x27]
             if not page or hash_off + n_code * hsize != len(blob):
-                raise ValueError("CodeDirectory 布局不是页槽在末尾")
+                raise ValueError("CodeDirectory the layout is not page-slot at the end")
             grow = ((limit + (1 << page) - 1) >> page) - n_code
             blob += b"\0" * (grow * hsize)
             struct.pack_into(">II", blob, 0x1C, n_code + grow, limit)
@@ -366,7 +366,7 @@ def _der_len(n):
 def _der_items(buf):
     """DER SET 的元素原始编码列表。"""
     if buf[0] != 0x31:
-        raise ValueError("DER 权限不是 SET")
+        raise ValueError("DER the permission is not SET")
     i, n = 2, buf[1]
     if n & 0x80:
         i, n = 2 + (n & 0x7F), int.from_bytes(buf[2:2 + (n & 0x7F)], "big")
@@ -462,7 +462,7 @@ def _reseal(data, sig, blobs, xml, der):
             if b is None:
                 continue
             if slot > n_special:
-                raise ValueError("CodeDirectory 特殊槽不够")
+                raise ValueError("CodeDirectory not enough special slots")
             blob[hash_off - slot * hsize:hash_off - (slot - 1) * hsize] = _hash(htype, bytes(b))[:hsize]
     _write_signature(data, sig, blobs)
 
@@ -472,7 +472,7 @@ def _hash(kind, chunk):
         return hashlib.sha1(chunk).digest()
     if kind in (2, 3):
         return hashlib.sha256(chunk).digest()
-    raise ValueError(f"未知 CodeDirectory 哈希类型 {kind}")
+    raise ValueError(f"unknown CodeDirectory hash type {kind}")
 
 
 CS_ADHOC = 0x2
@@ -521,7 +521,7 @@ def rehash_macho(data):
     off = sig[0]
     magic, _, count = struct.unpack_from(">III", data, off)
     if magic != 0xFADE0CC0:
-        raise ValueError("签名不是 SuperBlob")
+        raise ValueError("the signature is not SuperBlob")
     out, changed, cds = [], False, []
     for i in range(count):
         typ, o = struct.unpack_from(">II", data, off + 12 + i * 8)
@@ -627,7 +627,7 @@ def dsc_signature(blob, limit, page_shift, name, hash_pages):
     hash_pages(新 blob 长度) 先把长度写进文件头（头在第 0 页，要先改再算哈希），再给出各页的 sha256。"""
     magic, _, count = struct.unpack_from(">III", blob)
     if magic != 0xFADE0CC0:
-        raise ValueError(f"{name}: 不是 SuperBlob")
+        raise ValueError(f"{name}: is not SuperBlob")
     blobs = []
     for i in range(count):
         typ, o = struct.unpack_from(">II", blob, 12 + i * 8)
@@ -637,7 +637,7 @@ def dsc_signature(blob, limit, page_shift, name, hash_pages):
     n_code, covered = struct.unpack_from(">II", cd, 0x1C)
     if (struct.unpack_from(">I", cd)[0] != 0xFADE0C02 or cd[37] != 2 or cd[36] != 32
             or covered != limit or hash_off + n_code * 32 != len(cd)):
-        raise ValueError(f"{name}: CD 不是预期格式")
+        raise ValueError(f"{name}: CD not the expected format")
     slots = (limit + (1 << page_shift) - 1) >> page_shift
     length = 12 + count * 8 + sum(hash_off + slots * 32 if t == 0 else len(b) for t, b in blobs)
     size = (length + 0x3FFF) & ~0x3FFF
@@ -660,7 +660,7 @@ def dsc_resign(path, page_shift=12):
         off, size = struct.unpack_from("<QQ", f.read(0x40), 0x28)
         f.seek(0, 2)
         if off + size != f.tell():
-            raise ValueError(f"{path}: 签名不在文件末尾")
+            raise ValueError(f"{path}: the signature is not at the file end")
         f.seek(off)
         blob = f.read(size)
 

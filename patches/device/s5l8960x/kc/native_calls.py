@@ -129,12 +129,12 @@ RECEIVER_SEEDS = {                                                              
     SMARTIO: {0xfffffff0083e6eec: {0: "AppleSmartIO"}, 0xfffffff0083e7b90: {0: "AppleSmartIO"}},
 }
 # 看着像取虚槽、其实不是对象：MIEDriver+0x10 是 Block::init 存的寄存器映射地址
-SETTLED = {_K | a: "MIEDriver+0x10 是寄存器映射的虚拟地址" for a in (
+SETTLED = {_K | a: "MIEDriver+0x10 is a register-mapped virtual address" for a in (
     0x8228714, 0x822872c, 0x8228c10, 0x8228c30, 0x8228e7c, 0x8228e88, 0x8228e94, 0x8228ea4, 0x82291bc, 0x82291d4)}
 
-SETTLED_CALLS = {0xfffffff008218fdc: "PLCHandler+0x18 没人写过，它的初始化函数一律返回不支持"}
+SETTLED_CALLS = {0xfffffff008218fdc: "PLCHandler+0x18 never written by anyone, its init function always returns unsupported"}
 
-IDLE = {"com.apple.iokit.IOAcceleratorFamily": "旧加速器家族：没有 IOKitPersonalities，基类 IOGraphicsAccelerator 是抽象类而 12 里没有子类，也没有别的 kext 调进来"}
+IDLE = {"com.apple.iokit.IOAcceleratorFamily": "the old accelerator family: no IOKitPersonalities, base class IOGraphicsAccelerator is an abstract class and 12 has no subclass inside, nor anything else kext brought in"}
 # IOSurface、IOSurfaceRoot 从 14 起成了普通函数的虚函数（12 的槽号）；common.py 里没有、视频编码要用的：
 # 19 加锁、20 解锁、41 按名字取属性（多了一个参数、结果要放掉，见 PROPERTY）、68 设备加锁、69 设备解锁（按函数内容逐条对过）；IOSurfaceRoot 170 新建（苹果留的同参数包装）
 SURFACE = {14: {19: 0x6083048, 20: 0x60834a8, 41: 0x608526c, 68: 0x60853d4, 69: 0x6085430}, 15: {19: 0x5ef7e24, 20: 0x5ef82a8, 41: 0x5efa250, 68: 0x5efa3b0, 69: 0x5efa40c},
@@ -155,7 +155,7 @@ PROPERTY = {0xfffffff008550120: ((0xaa0203e0, 0xd10043ff, 0x910003e2), 0),      
             0xfffffff008550128: ((0xf90003e0, 0xb4000080, 0xf9400008, 0xf9401508, 0xd63f0100,       # str x0, [sp]; 不空就 release
                                   0xf84107e0, 0xf100001f), 0)}                                      # ldr x0, [sp], #0x10; cmp x0, #0
 HOOKS = {**{v: {CLPC: PROPERTY} for v in (14, 15, 16, 17)}, 17: {CLPC: PROPERTY, SMARTIO: {0xfffffff0083e8000: (WORK_LOOP, 0)}}}
-HOOKED = {17: {0xfffffff0083e8000: "整条换掉了，见 HOOKS"}}
+HOOKED = {17: {0xfffffff0083e8000: "the whole one was replaced, see HOOKS"}}
 
 # 15 的日志流只剩一个指针，日志选项从 +0x138 搬到了 [+0x90]+0x58（common.py 的 INNER）。12 的 Wi-Fi 驱动每打一条日志都直接读它看级别，
 # 接收者大多推不出来（取自各种私有结构），所以按写法认：取 +0x138，接着读结果的 +8（级别）、+0x20～0x23（标志）。选项结构本身各版没变

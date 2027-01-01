@@ -1,4 +1,4 @@
-// 界面文案。五种语言的键要保持一致；{x} 是占位符
+// UI copy. Keys stay in sync across languages; {x} is a placeholder
 export default {
   "sysNav": "Systems and partitions",
   "notice.volAuto": "Reading the device…",
@@ -268,7 +268,7 @@ export default {
   "next": "Next",
   "demo": "Demo data",
 
-  // 系统与分区
+  // Systems and partitions
   "vol.title": "Systems and partitions",
   "vol.gate": "Identify partitions first.",
   "vol.identify": "Read device",
@@ -322,7 +322,7 @@ export default {
   "vol.llb-restore": "Restore normal boot",
   "vol.llbRestoreConfirm": "The LLB area will be restored from this device's stock backup, restoring normal boot. Continue?",
 
-  // 阶段：stage.<id>.<short|label|note|effect|need>
+  // Stages: stage.<id>.<short|label|note|effect|need>
   "stage.init.short": "Initialize",
   "stage.init.note": "Needs a network connection the first time.",
   "stage.ramdisk.short": "Enter ramdisk",
@@ -355,7 +355,7 @@ export default {
   "stage.list.short": "List selection",
   "stage.list.note": "Currently selected patches",
 
-  // 系统设置：[名称, 说明]，键同各补丁声明的 settings
+  // System settings: [name, description], keys match each patch's declared settings
   "set.ssh_usb_only": ["SSH over USB only", ""],
   "set.trim_software_update": ["Block software updates", "Turns off automatic updates and blocks the update servers. Only 12.6 is supported and updating may leave the system unbootable, so turning this on is recommended"],
   "set.trim_find_my": ["Disable Find My Mac", "Stops its background services; Find My Mac will not work"],

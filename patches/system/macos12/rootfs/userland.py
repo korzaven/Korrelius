@@ -308,7 +308,7 @@ def _dsc_cdhash(path):
         typ, o = struct.unpack_from(">II", sb, 12 + i * 8)
         if typ == 0:
             return hashlib.sha256(sb[o:o + struct.unpack_from(">I", sb, o + 4)[0]]).digest()[:20]
-    raise ValueError(f"{path}: 没有 CodeDirectory")
+    raise ValueError(f"{path}: no CodeDirectory")
 
 
 def _macho_cdhashes(path):
@@ -342,9 +342,9 @@ def _refresh(src, out, report, extra):
         info["fixups"], info["fixup_files"] = digest, sorted(active)
         # 只有产物真的变了才报“有变”：补丁模块改了注释等不影响字节时，重写结果与原来一致
         if changed:
-            log.log(f"用户态改写层：Mach-O 修补有变，从原版重写 {len(rels)} 个文件，其中 {changed} 个内容变了")
+            log.log(f"the userland rewrite layer: Mach-O the patch changed, rewritten from the original {len(rels)} files, among them {changed} content changed")
         else:
-            log.log(f"用户态改写层：修补模块有改动，从原版重写 {len(rels)} 个文件，内容与原来一致")
+            log.log(f"the userland rewrite layer: the patch module changed, rewritten from the original {len(rels)} files, content matches the original")
     digest = _dsc_digest(extra)
     if info.get("dsc_patches") != digest:
         old = []
@@ -362,9 +362,9 @@ def _refresh(src, out, report, extra):
         info["dsc_patches"] = digest
         changed = len(set(hashes) - set(old))
         if changed:
-            log.log(f"用户态改写层：DSC 补丁有变，从原版重做 {len(hashes)} 个子缓存并重签，其中 {changed} 个内容变了")
+            log.log(f"the userland rewrite layer: DSC the patch changed, redone from the original {len(hashes)} subcaches and re-sign, among them {changed} content changed")
         else:
-            log.log(f"用户态改写层：DSC 补丁模块有改动，从原版重做 {len(hashes)} 个子缓存，内容与原来一致")
+            log.log(f"the userland rewrite layer: DSC the patch module changed, redone from the original {len(hashes)} subcaches, content matches the original")
     if rows or stale:
         cdhashes = out.parent / "macos-cdhashes.txt"
         drop = Counter(stale)
@@ -393,9 +393,9 @@ def build(ctx):
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
-    log.log("改写 arm64e dyld shared cache…")
+    log.log("rewrite arm64e dyld shared cache…")
     dsc_stats, hashes, mismatch = _dsc(src, out, ctx.t.get("dsc_patches", ()))
-    log.log("改写 arm64e Mach-O…")
+    log.log("rewrite arm64e Mach-O…")
     total, skipped = {}, []
     rows = [(h, 2) for h in hashes]
     with ThreadPoolExecutor(os.cpu_count()) as pool:
@@ -416,8 +416,8 @@ def build(ctx):
                                   "fixup_files": sorted(_fixups()),
                                   "dsc_patches": _dsc_digest(ctx.t.get("dsc_patches", ()))},
                                  ensure_ascii=False, indent=1))
-    log.log(f"改写完成：DSC {dsc_stats['images']} 个镜像，Mach-O {total.get('files', 0)} 个，"
-            f"无 arm64e 切片 {len(skipped)} 个，压缩类型与原文件不同 {len(mismatch)} 个")
+    log.log(f"rewrite complete: DSC {dsc_stats['images']} images, Mach-O {total.get('files', 0)}, "
+            f"none arm64e slice {len(skipped)}, compression type differs from the original file {len(mismatch)} ")
     return out
 
 
@@ -447,7 +447,7 @@ def restore_special_modes(session, rows, mount="/mnt6"):
         session.sh(f'/usr/sbin/chown {uid}:{gid} "{path}" && /bin/chmod {mode:o} "{path}"')
         for bit, flag, name in ((stat.S_ISUID, "-u", "setuid"), (stat.S_ISGID, "-g", "setgid")):
             if mode & bit and session.sh(f'test {flag} "{path}" && echo yes || true').strip() != b"yes":
-                log.die(f"{path} 的 {name} 位没写上")
+                log.die(f"{path} {name} the bit was not written")
 
 
 def x86_only(ctx):
@@ -504,7 +504,7 @@ class Userland(Patch):
     role = "overlay"
     feature = "macos"
     requires = ("rootfs.base_stream",)
-    note = "PAC/ldapr 等改写成 ARMv8.0，4K 页重签"
+    note = "PAC/ldapr and so on, rewritten to ARMv8.0, 4K page re-sign"
 
     def replaces(self, ctx):
         return files_under(build(ctx))

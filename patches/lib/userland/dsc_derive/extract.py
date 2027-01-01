@@ -47,7 +47,7 @@ class _Cache:
                         self.slides.append((address, address + size, f.data, start - address, slide))
         for *_, data, _, slide in self.slides:
             if _u32(data, slide) != 2:
-                raise ValueError(f"只支持 arm64 共享缓存，指针格式是 v{_u32(data, slide)}")
+                raise ValueError(f"only supports arm64 shared cache, the pointer format is v{_u32(data, slide)}")
 
     def where(self, address):
         low, high, data, delta = self.last
@@ -73,7 +73,7 @@ class _Cache:
     def _mapped(self, address):
         found = self.where(address)
         if found is None:
-            raise ValueError(f"地址不在共享缓存里：{address:#x}")
+            raise ValueError(f"the address is not in the shared cache: {address:#x}")
         return found
 
     def pointer(self, address):
@@ -123,7 +123,7 @@ class Library:
             if s.data is not None and s.vm <= address and address + len(data) <= s.vm + len(s.data):
                 s.data[address - s.vm:address - s.vm + len(data)] = data
                 return
-        raise ValueError(f"{self.path}: 写到库外面了 {address:#x}")
+        raise ValueError(f"{self.path}: written outside the library {address:#x}")
 
     def section(self, name, segment=None):
         return next((v for s in self.segments for v in s.sections if v["name"] == name and segment in (None, s.name)), None)
@@ -145,7 +145,7 @@ class Library:
                     if starts[page] == 0x4000:
                         continue
                     if starts[page] & 0x8000:
-                        raise ValueError(f"{self.path}: 滑动信息带附加页，没有实现")
+                        raise ValueError(f"{self.path}: the slide info carries an extra page, no implementation")
                     at, step = page * page_size + starts[page] * 4, 1
                     while step:
                         raw = unpack(data, first + at)[0]
@@ -259,7 +259,7 @@ class Library:
                 if sum(drop.values()) < need and wanted(kind, at):
                     drop[at] = size
         if sum(drop.values()) < need:
-            raise ValueError(f"{self.path}: 头部放不下 {EXTRA} 的段命令")
+            raise ValueError(f"{self.path}: the header does not fit {EXTRA} the segment command of")
         area = b"".join(text[at:at + size] for _, at, size in self.commands() if at not in drop)
         text[32:32 + _u32(text, 20)] = area.ljust(_u32(text, 20), b"\0")
         struct.pack_into("<II", text, 16, _u32(text, 16) - len(drop), len(area))

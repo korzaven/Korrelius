@@ -91,22 +91,22 @@ _table:
 def _adrp_add(kernel, pc):
     adrp, add = struct.unpack("<II", kernel.read(pc, 8))
     if (adrp & 0x9f000000) != 0x90000000 or (add & 0xffc00000) != 0x91000000:
-        raise ValueError(f"{pc:#x} 不是 adrp+add")
+        raise ValueError(f"{pc:#x} is not adrp+add")
     return isa.adr_target(adrp, pc) + ((add >> 10) & 0xfff), adrp & 31
 
 
 def check_43452(kernel, j96):
     """16 的 43452 init 的表指针布局与 15 一致、表内容与 15 的 43452 表相同。"""
     if struct.unpack("<I", kernel.read(CONFIG_LOAD[0], 4))[0] != CONFIG_LOAD[1]:
-        raise ValueError("43452 init 取配置结构的指令变了")
+        raise ValueError("43452 init the instruction reading the config struct changed")
     for pc, offset, store in POINTERS:
         target, reg = _adrp_add(kernel, pc)
         if target != TABLE_16_43452 + offset:
-            raise ValueError(f"43452 init {pc:#x} 不指向表 +{offset:#x}")
+            raise ValueError(f"43452 init {pc:#x} does not point to the table +{offset:#x}")
         if store is not None and struct.unpack("<I", kernel.read(pc + 8, 4))[0] != store:
-            raise ValueError(f"43452 init {pc + 8:#x} 存放指令变了")
+            raise ValueError(f"43452 init {pc + 8:#x} the store instruction changed")
     if kernel.read(TABLE_16_43452, TABLE_SIZE) != j96.read(TABLE_15_43452, TABLE_SIZE):
-        raise ValueError("16 与 15 的 43452 配置表不同")
+        raise ValueError("16 and 15 43452 the config table differs")
 
 
 def build(input_path, output_dir, model):
@@ -133,7 +133,7 @@ class Wifi(KernelStep):
     id = "kc.wifi"
     feature = "wifi"
     after = ("kc.strip", "kc.sandbox_collection")
-    note = "BCM4345 芯片分派与 B1 固件"
+    note = "BCM4345 chip dispatch and B1 firmware"
 
     def build(self, ctx, source, work):
         return build(source, work, device_model(ctx))

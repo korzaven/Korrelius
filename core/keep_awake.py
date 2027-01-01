@@ -25,4 +25,4 @@ def start():
         _proc = subprocess.Popen([tool, "-ims", "-w", str(os.getpid())], start_new_session=True,
                                  stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except OSError as exc:
-        log.warn(f"没能阻止 Mac 睡眠（{exc}），操作设备期间请不要让它睡眠")
+        log.warn(f"could not prevent Mac sleep ({exc}), please do not let it sleep while operating the device")

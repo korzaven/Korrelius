@@ -87,9 +87,9 @@ def finalize(tree, dest, device_id, build, entries=None):
     entries = tuple(whitelist() if entries is None else entries)
     missing = missing_entries(tree, entries)
     if missing:
-        raise DonorError("来源缺少白名单条目（快照未生成）: " + ", ".join(missing))
+        raise DonorError("the source is missing a whitelist entry (snapshot not generated): " + ", ".join(missing))
     if os.path.exists(dest):
-        raise DonorError(f"快照已存在，不覆盖: {dest}")
+        raise DonorError(f"the snapshot already exists, does not overwrite: {dest}")
     manifest = build_manifest(tree, device_id, build, entries)
     with open(os.path.join(tree, MANIFEST), "w", encoding="utf-8") as stream:
         json.dump(manifest, stream, indent=2, ensure_ascii=False)
@@ -104,7 +104,7 @@ def snapshot_tree(source, dest, device_id, build, entries=None):
     entries = tuple(whitelist() if entries is None else entries)
     missing = missing_entries(source, entries)
     if missing:
-        raise DonorError("来源缺少白名单条目（快照未生成）: " + ", ".join(missing))
+        raise DonorError("the source is missing a whitelist entry (snapshot not generated): " + ", ".join(missing))
     partial = dest + PARTIAL_SUFFIX
     shutil.rmtree(partial, ignore_errors=True)
     os.makedirs(partial)
@@ -141,12 +141,12 @@ def _preboot_dir(session, rel):
         if active in candidates:
             return active
         if candidates:
-            raise DonorError(f"Preboot 的 active 指向 {active}，但只有 {', '.join(candidates)} 下有 {rel}，"
-                             "不确定哪个是原机系统的，不读取")
+            raise DonorError(f"Preboot active points to {active}, but only {', '.join(candidates)} under it has {rel}, "
+                             "unsure which one belongs to the stock system, does not read")
         return None
     if len(candidates) > 1:
-        raise DonorError(f"Preboot 有多个 manifest 目录含 {rel}（{', '.join(candidates)}）且没有 active，"
-                         "无法确定原机系统用的是哪个")
+        raise DonorError(f"Preboot has multiple manifest directories contain {rel} ({', '.join(candidates)})and there is no active, "
+                         "cannot tell which one the stock system uses")
     return candidates[0] if candidates else None
 
 
@@ -184,7 +184,7 @@ def snapshot_device(session, system_slice, dest, device_id, expected_build, entr
                 f'test -e /mnt1/{sep} || echo missing', check=False).strip() == b"missing":
             data = _read_preboot(session, preboot, sep)
             if not data:
-                raise DonorError(f"s1 和 Preboot（s{preboot}）都没有 {sep}")
+                raise DonorError(f"s1 and Preboot (s{preboot})neither has {sep}")
             os.makedirs(os.path.join(staging, os.path.dirname(sep)), exist_ok=True)
             with open(os.path.join(staging, sep), "wb") as stream:
                 stream.write(data)
@@ -202,12 +202,12 @@ def snapshot_device(session, system_slice, dest, device_id, expected_build, entr
         producer.wait()
         if producer.returncode != 0 or consumer.returncode != 0:
             remote = producer.stderr.read()         # 缺哪个文件是设备端 tar 报的
-            raise DonorError("白名单流式拷贝失败: " + (remote + (err or b"")).decode(errors="replace")[:800])
+            raise DonorError("whitelist streaming copy failed: " + (remote + (err or b"")).decode(errors="replace")[:800])
         version_path = os.path.join(staging, "System/Library/CoreServices/SystemVersion.plist")
         with open(version_path, "rb") as stream:
             build = plistlib.load(stream).get("ProductBuildVersion", "")
         if build != expected_build and build not in accepted_builds():
-            raise DonorError(f"设备 SystemA 为 build {build}，期望 {expected_build}，不生成快照")
+            raise DonorError(f"device SystemA is build {build}, expected {expected_build}, does not generate a snapshot")
         return finalize(staging, dest, device_id, build, entries)
     except BaseException:
         shutil.rmtree(staging, ignore_errors=True)
@@ -224,20 +224,20 @@ def verify(dest, entries=None):
     problems = []
     path = os.path.join(dest, MANIFEST)
     if not os.path.isfile(path):
-        return [f"缺少 {MANIFEST}: {dest}"]
+        return [f"missing {MANIFEST}: {dest}"]
     with open(path, encoding="utf-8") as stream:
         manifest = json.load(stream)
     required = tuple(whitelist() if entries is None else entries)
     recorded = set(manifest.get("whitelist", []))
     for entry in required:
         if entry not in recorded:
-            problems.append(f"快照未包含白名单条目: {entry}")
+            problems.append(f"the snapshot does not contain the whitelist entry: {entry}")
     for item in manifest.get("files", []):
         full = os.path.join(dest, item["path"])
         if not os.path.isfile(full):
-            problems.append(f"文件缺失: {item['path']}")
+            problems.append(f"file missing: {item['path']}")
         elif _sha256(full) != item["sha256"]:
-            problems.append(f"sha256 不匹配: {item['path']}")
+            problems.append(f"sha256 does not match: {item['path']}")
     return problems
 
 
@@ -306,7 +306,7 @@ def refresh_if_stale(session, system_slice, dest, device_id, expected_build):
         session.umount("/mnt1")
     if not stale:
         return False
-    log.warn("donor 快照来自上一次刷机（" + "、".join(os.path.basename(r) for r in stale) + " 与设备不同），重新生成")
+    log.warn("donor the snapshot is from the last flash (" + ", ".join(os.path.basename(r) for r in stale) + " differs from the device), regenerate")
     aside = dest + ".stale-" + time.strftime("%Y%m%d-%H%M%S")
     os.replace(dest, aside)
     try:
@@ -315,5 +315,5 @@ def refresh_if_stale(session, system_slice, dest, device_id, expected_build):
         if not os.path.exists(dest):
             os.replace(aside, dest)
         raise
-    log.log(f"donor 快照已更新（旧快照留在 {aside}）")
+    log.log(f"donor snapshot updated (the old snapshot is kept at {aside})")
     return True

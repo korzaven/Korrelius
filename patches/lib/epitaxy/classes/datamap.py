@@ -653,7 +653,7 @@ class Matcher:
             if n < 2 or second * 2 > n or y in taken or not self.compatible(x, y, strong):
                 continue
             self.known[x] = y
-            self.source[x] = ("高" if n >= 3 and second * 3 <= n else "中", n, second)
+            self.source[x] = ("high" if n >= 3 and second * 3 <= n else "in", n, second)
             taken.add(y)
             added += 1
         return added
@@ -679,7 +679,7 @@ class Matcher:
             support = sum(1 for a, d in points[lo:hi] if a != x and d == delta and self.s12.section(a) == sec)
             if support >= need and y not in taken:
                 self.known[x] = y
-                self.source[x] = ("中", 1, 0, "delta")
+                self.source[x] = ("in", 1, 0, "delta")
                 taken.add(y)
                 added += 1
         return added
@@ -699,7 +699,7 @@ class Matcher:
             if t13 in taken or not self.s13.section(t13)[0] or not self.compatible(t12, t13):
                 continue
             self.known[t12] = t13
-            self.source[t12] = ("高", 0, 0, "ptrval")
+            self.source[t12] = ("high", 0, 0, "ptrval")
             taken.add(t13)
             added += 1
         return added
@@ -728,7 +728,7 @@ class Matcher:
             if y in taken or not self.compatible(x, y):
                 continue
             self.known[x] = y
-            self.source[x] = ("中", 0, 0, "delta0")
+            self.source[x] = ("in", 0, 0, "delta0")
             taken.add(y)
             xs.insert(bisect.bisect_left(xs, x), x)
             added += 1
@@ -1015,9 +1015,9 @@ def build(write=True, rounds=4, log=print):
     s12, s13 = _sides()
     known, source = anchors(s12, s13)
     c12, c13 = _STATE["meta12_check"], _STATE["meta13_check"]
-    log(f"锚点 {len(known)}（" + "，".join(f"{k} {v}" for k, v in Counter(source.values()).items()) + "）；"
-        f"12 元类 {c12[0]} 个（family.metaclasses12 {c12[1]} 个，其中名字不同 {c12[2]}、本扫描判为歧义或丢弃 {c12[3]}）；"
-        f"13 元类扫描与内核导出符号核对 {c13[0]} 个、不一致 {c13[1]}，歧义丢弃 {c13[2]}")
+    log(f"anchor {len(known)} (" + ", ".join(f"{k} {v}" for k, v in Counter(source.values()).items()) + "); "
+        f"12 metaclass {c12[0]} (family.metaclasses12 {c12[1]}, where the names differ {c12[2]}, this scan marks it ambiguous or discarded {c12[3]}); "
+        f"13 metaclass scan cross-checked against the kernel exported symbols {c13[0]}, mismatch {c13[1]}, ambiguous, discarded {c13[2]}")
     funcs = _func_pairs()
     m = Matcher(s12, s13, known, funcs)
     m.source.update(source)
@@ -1029,7 +1029,7 @@ def build(write=True, rounds=4, log=print):
     targets = {a for entries in cats.values() for a, (c, _) in entries.items() if c in ("kernel", "shared", "unknown")}
     targets |= {t for t in slots.values()
                 if s12.kind(t) not in ("code", "str") and s12.owner(t) not in missing and t != s12.header}
-    log(f"序列 {len(seqs)} 对（共有 kext {sum(1 for n, _, _ in seqs if not n.startswith('fn '))}）")
+    log(f"sequence {len(seqs)} OK (total kext {sum(1 for n, _, _ in seqs if not n.startswith('fn '))})")
     for round_ in range(rounds):
         votes, votes_alt = defaultdict(Counter), defaultdict(Counter)
         for _, i12, i13 in seqs:
@@ -1041,7 +1041,7 @@ def build(write=True, rounds=4, log=print):
                 merged[x].update(counter)
         by_delta = m.accept_by_delta(merged)
         by_ptr = m.accept_ptrval()
-        log(f"第 {round_ + 1} 轮：收 {added}，按偏移差成组收 {by_delta}，指针常量值 {by_ptr}，累计 {len(m.known)}")
+        log(f"the {round_ + 1} round: gather {added}, grouped by offset delta {by_delta}, pointer constant value {by_ptr}, cumulative {len(m.known)}")
         if not added and not by_delta and not by_ptr:
             break
     m.votes = defaultdict(Counter)
@@ -1049,13 +1049,13 @@ def build(write=True, rounds=4, log=print):
         for x, counter in t.items():
             m.votes[x].update(counter)
     zero = m.accept_zero_delta(targets)
-    log(f"零票目标按邻居偏移差收 {zero}")
+    log(f"zero-vote targets gathered by neighbor offset delta {zero}")
     out = {}
     for x in targets:
         if x in m.known:
             src = m.source.get(x)
             out[x] = ((m.known[x], src[3] if len(src) > 3 else "vote", src[0]) if isinstance(src, tuple)
-                      else (m.known[x], src, "高"))
+                      else (m.known[x], src, "high"))
     vt = _vtable_targets(s12, s13, m.known, slots)
     got13 = {}
     for slot, target in slots.items():
@@ -1095,7 +1095,7 @@ def _neighbors(m, s12, s13, x, window=0x40):
     for _, a in near[:2]:
         y = m.known[a]
         parts.append(f"{a - x:+#x}:{s13.name(y) or hex(y)}")
-    return f" 邻居 {' '.join(parts)}" if parts else ""
+    return f" neighbor {' '.join(parts)}" if parts else ""
 
 
 def main(argv):
@@ -1104,7 +1104,7 @@ def main(argv):
     m, got13, vt, cats, rows = (_STATE[k] for k in ("matcher", "got13", "vt", "cats", "rows"))
     funcs = _func_pairs()
     o = s12.owners()
-    print("\n归属（每节被最长不降子列选中的地址 / 被引用的地址）：")
+    print("\nownership (the addresses each section longest non-decreasing subsequence selects / the referenced address): ")
     for (seg, sect), (a, b) in sorted(o["stats"].items(), key=lambda kv: str(kv[0])):
         print(f"  {seg}.{sect:16s} {a:7d}/{b:7d}  {a / b:6.1%}")
     slots = got_slots(s12, rows)
@@ -1119,7 +1119,7 @@ def main(argv):
             return a in funcs
         return True
 
-    print("\n每个 A7 kext 引用的不同地址（kernel/shared/unknown/got/code 为 已对应/总数，其余按值复制或随 kext 搬）：")
+    print("\neach A7 kext the different address referenced (kernel/shared/unknown/got/code is already matched/total count, the rest copied by value or follow kext move): ")
     total = defaultdict(set)
     lost = {}
     for bundle, entries in cats.items():
@@ -1134,21 +1134,21 @@ def main(argv):
         print(f"  {bundle.split('.')[-1]:34s} " + "  ".join(
             f"{c} {sum(done(c, a) for a in by[c])}/{len(by[c])}" if c in ("kernel", "shared", "unknown", "got", "code")
             else f"{c} {len(by[c])}" for c in CATEGORIES))
-    print("  合计" + " " * 32 + "  ".join(
+    print(" total" + " " * 32 + "  ".join(
         f"{c} {sum(done(c, a) for a in total[c])}/{len(total[c])}" if c in ("kernel", "shared", "unknown", "got", "code")
         else f"{c} {len(total[c])}" for c in CATEGORIES))
     how = Counter(h for _, h in got13.values())
     both = [(s, v) for s, v in vt.items() if slots[s] in funcs]
     agree = [s for s, v in both if funcs[slots[s]] == v[0]]
-    print(f"\nGOT 式槽 {len(slots)} 个，新内核里的目标：" + "，".join(f"{k} {v}" for k, v in how.items()) +
-          f"（虚表途径里 " + "，".join(f"{k} {v}" for k, v in Counter(v[3] for v in vt.values()).items()) +
-          f"）；虚表途径与 pairs.json 都有的 {len(both)} 个里一致 {len(agree)}")
+    print(f"\nGOT -style slot {len(slots)}, the target in the new kernel: " + ", ".join(f"{k} {v}" for k, v in how.items()) +
+          f" (in the vtable path " + ", ".join(f"{k} {v}" for k, v in Counter(v[3] for v in vt.values()).items()) +
+          f"); the vtable path and pairs.json the common one {len(both)} consistent among {len(agree)}")
     for s, v in both:
         if funcs[slots[s]] != v[0]:
-            print(f"  不一致：槽 {s:#x}（下标 {v[1]}→{v[2]}，{v[3]}）虚表给 {v[0]:#x} {s13.name(v[0]) or ''}，"
-                  f"pairs.json 给 {funcs[slots[s]]:#x} {s13.name(funcs[slots[s]]) or ''}")
+            print(f" mismatch: slot {s:#x} (index {v[1]}→{v[2]}, {v[3]})the vtable gives {v[0]:#x} {s13.name(v[0]) or ''}, "
+                  f"pairs.json to {funcs[slots[s]]:#x} {s13.name(funcs[slots[s]]) or ''}")
     counts, referrers = o["counts"], o["referrers"]
-    print(f"\n未对应 {len(lost)} 个（旧内核全部引用次数 / 引用模块数；候选 = 最高票）：")
+    print(f"\nnot matched {len(lost)} (all reference counts in the old kernel / referenced module count; candidate = highest vote): ")
     for a in sorted(lost, key=lambda a: (lost[a], -counts.get(a, 0))):
         c = lost[a]
         shown = slots[a] if c == "got" else a
@@ -1157,14 +1157,14 @@ def main(argv):
         guess = ""
         if votes:
             (y, n), *rest = votes.most_common(2)
-            guess = f"候选 {y:#x} {s13.name(y) or s13.kind(y)} {n} 票" + (f"（次 {rest[0][1]}）" if rest else "")
+            guess = f"candidate {y:#x} {s13.name(y) or s13.kind(y)} {n} ticket" + (f" (times {rest[0][1]})" if rest else "")
         if m.blocked.get(shown):
             (y, n), = m.blocked[shown].most_common(1)
             owner = next((k for k, v in m.known.items() if v == y), None)
-            guess += f" 被占 {y:#x} {s13.name(y) or ''} {n} 票（已给 {owner:#x}）" if owner else ""
+            guess += f" is occupied {y:#x} {s13.name(y) or ''} {n} ticket (already given {owner:#x})" if owner else ""
         extra = f"→ {shown:#x} " if c == "got" else ""
         if c != "got":
             guess += _neighbors(m, s12, s13, shown)
-        print(f"  {a:#x} {c:7s} {extra}{seg}.{sect} 归属 {s12.owner(shown).split('.')[-1]} "
-              f"引用 {counts.get(a, 0)}/{len(referrers.get(a, ()))}  {guess}")
-    print(f"\n写到 {OUTPUT}")
+        print(f"  {a:#x} {c:7s} {extra}{seg}.{sect} ownership {s12.owner(shown).split('.')[-1]} "
+              f"reference {counts.get(a, 0)}/{len(referrers.get(a, ()))}  {guess}")
+    print(f"\nwrite to {OUTPUT}")

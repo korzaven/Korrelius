@@ -20,18 +20,18 @@ class LegacyUsbMuxd:
         if self.process and self.process.poll() is None:
             return
         if os.geteuid() != 0:
-            log.die("LegacyKit usbmuxd 需要 root；请用 sudo 运行 ramdisk 阶段")
+            log.die("LegacyKit usbmuxd needs root; please use sudo run ramdisk stage")
 
         daemon = os.path.join(REPO, "tools/host/vendor/linux/x86_64/usbmuxd-legacykit")
         if not os.path.isfile(daemon):
-            log.die(f"缺少 LegacyKit usbmuxd: {daemon}")
+            log.die(f"missing LegacyKit usbmuxd: {daemon}")
         from . import vendor
         try:
             vendor.verify(daemon)        # 以 root 运行：先核对仓库清单里的 SHA-256
         except vendor.VendorError as exc:
             log.die(str(exc))
         if not shutil.which("systemctl"):
-            log.die("Linux 上使用 LegacyKit usbmuxd 需要 systemd/systemctl")
+            log.die("Linux using on LegacyKit usbmuxd needs systemd/systemctl")
 
         active = subprocess.run(
             ["systemctl", "is-active", "--quiet", "usbmuxd.service"],
@@ -44,7 +44,7 @@ class LegacyUsbMuxd:
             )
             if stopped.returncode:
                 self._restore()
-                log.die("无法暂停系统 usbmuxd.service，未启动 LegacyKit usbmuxd")
+                log.die("cannot pause the system usbmuxd.service, not started LegacyKit usbmuxd")
 
         try:
             self.process = subprocess.Popen(
@@ -52,12 +52,12 @@ class LegacyUsbMuxd:
             )
         except OSError as exc:
             self._restore()
-            log.die(f"无法启动 LegacyKit usbmuxd: {exc}")
+            log.die(f"cannot start LegacyKit usbmuxd: {exc}")
         time.sleep(0.25)
         if self.process.poll() is not None:
             self.process = None
             self._restore()
-            log.die("LegacyKit usbmuxd 启动失败；请检查 /var/run/usbmuxd 和系统日志")
+            log.die("LegacyKit usbmuxd boot failed; please check /var/run/usbmuxd and the system log")
 
     def close(self):
         if self.process and self.process.poll() is None:
@@ -78,4 +78,4 @@ class LegacyUsbMuxd:
         )
         self.restore_system_service = False
         if started.returncode:
-            log.warn("无法自动恢复 usbmuxd.service；请运行 sudo systemctl start usbmuxd")
+            log.warn("cannot automatically restore usbmuxd.service; please run sudo systemctl start usbmuxd")

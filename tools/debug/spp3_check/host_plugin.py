@@ -12,7 +12,7 @@ import sys
 def main(source, dest):
     data = bytearray(open(source, "rb").read())
     if struct.unpack_from("<I", data, 0)[0] != 0xFEEDFACF:
-        raise SystemExit("要薄的 64 位 Mach-O")
+        raise SystemExit("needs a thin 64 -bit Mach-O")
     struct.pack_into("<I", data, 8, 0)
     at = 32
     for _ in range(struct.unpack_from("<I", data, 16)[0]):
@@ -21,7 +21,7 @@ def main(source, dest):
             fixups, = struct.unpack_from("<I", data, at + 8)
             _, _, imports, _, count, kind = struct.unpack_from("<6I", data, fixups)
             if kind not in (1, 2):
-                raise SystemExit(f"没见过的导入表格式 {kind}")
+                raise SystemExit(f"unseen import-table format {kind}")
             for i in range(count):
                 p = fixups + imports + i * 4 * kind
                 struct.pack_into("<I", data, p, struct.unpack_from("<I", data, p)[0] | 0x100)

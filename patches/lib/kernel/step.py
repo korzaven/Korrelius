@@ -12,7 +12,7 @@ class KernelStep(Patch):
 
     def edit(self, ctx, ed):
         """改 ed（patches.lib.kernel.image.Editor），可以返回要记进报告的内容。"""
-        raise NotImplementedError(f"{self.id} 未实现 edit")
+        raise NotImplementedError(f"{self.id} does not implement edit")
 
     def build(self, ctx, source, work):
         ed = Editor(Kernel(source))

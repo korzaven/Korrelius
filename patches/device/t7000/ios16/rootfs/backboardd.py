@@ -45,7 +45,7 @@ INPUT_DETECTION = (
 class Backboardd(SourceOverlay):
     id = "rootfs.backboardd"
     feature = "core"
-    note = "backboardd 忽略集成接近传感器服务；接近检测照 12 发 InputDetectionMode"
+    note = "backboardd ignore the integrated proximity sensor service; proximity detection image 12 send InputDetectionMode"
     items = (SourceItem(source="patch:backboardd", dest=BACKBOARDD, op="patch", depends_on_signing=True, mode=0o755, uid=0, gid=0),)
 
     def patch(self, ctx, name, item):

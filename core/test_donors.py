@@ -69,7 +69,7 @@ class DonorSnapshotTests(unittest.TestCase):
         with open(target, "wb") as stream:
             stream.write(b"changed")
         problems = donors.verify(self.dest)
-        self.assertTrue(any("sha256 不匹配" in p for p in problems))
+        self.assertTrue(any("sha256 does not match" in p for p in problems))
 
     def test_snapshot_is_not_overwritten(self):
         donors.snapshot_tree(self.source, self.dest, "ECID-TEST", "16H88")

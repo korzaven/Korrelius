@@ -29,7 +29,7 @@ def mobileactivationd(data):
     word = lambda va: struct.unpack_from("<I", data, va - BASE)[0]
     if word(CRASH_ON_OIC) != CRASH_ON_OIC_OLD \
             or (word(SHOULD_HACTIVATE), word(SHOULD_HACTIVATE + 4)) != SHOULD_HACTIVATE_OLD:
-        raise ValueError("mobileactivationd 不是 21G115 版本")
+        raise ValueError("mobileactivationd is not 21G115 version")
     struct.pack_into("<I", data, CRASH_ON_OIC - BASE, NOP)
     struct.pack_into("<2I", data, SHOULD_HACTIVATE - BASE, MOV_W0_1, RET)
 

@@ -13,7 +13,7 @@ OLD = 0x3607e1a8                     # tbz w8, #0, TARGET
 class ApfsUnenc(KernelStep):
     id = "kc.apfs_unenc"
     feature = "macos"
-    note = "允许未加密 Data 卷"
+    note = "allow unencrypted Data volume"
 
     def edit(self, ctx, ed):
         cfg = _sites.load(ctx, "APFS_UNENC")

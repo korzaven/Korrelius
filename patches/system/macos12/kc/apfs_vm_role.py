@@ -8,7 +8,7 @@ OLD, NEW = 0xf2820029, 0xf2820229    # movk x9, #0x1001 → #0x1011
 class ApfsVmRole(KernelStep):
     id = "kc.apfs_vm_role"
     feature = "macos"
-    note = "允许建 VM 角色卷"
+    note = "allow creating VM role volume"
 
     def edit(self, ctx, ed):
         site = _sites.load(ctx, "APFS_VM_ROLE")

@@ -44,7 +44,7 @@ CAVE_SIZE = 4 * (len(KEEP_JIT) + 1 + len(PASS_JIT) + 1)
 def _b(pc, target):
     delta = target - pc
     if delta % 4 or not -(1 << 27) <= delta < (1 << 27):
-        raise ValueError(f"跳转超出范围：{pc:#x} → {target:#x}")
+        raise ValueError(f"jump out of range: {pc:#x} → {target:#x}")
     return 0x14000000 | ((delta >> 2) & 0x3FFFFFF)
 
 
@@ -52,7 +52,7 @@ def apply_words(data, kernel, cave):
     """原地改 bytearray；cave 是 CAVE_SIZE 字节的空闲可执行内存。原指令不符、代码洞不空就拒绝。"""
     for va, old in ((SHARE, SHARE_WORDS), (ENTER, ENTER_WORDS), (cave, (0,) * (CAVE_SIZE // 4))):
         if struct.unpack_from(f"<{len(old)}I", data, kernel.offset(va, 4 * len(old))) != old:
-            raise ValueError(f"{va:#x} 原内容不符（内核变了？）")
+            raise ValueError(f"{va:#x} the original content does not match (the kernel changed?)")
     keep, enter = cave, cave + 4 * (len(KEEP_JIT) + 1)
     end = cave + CAVE_SIZE
     code = (*KEEP_JIT, _b(enter - 4, SHARE + 12), *PASS_JIT, _b(end - 4, ENTER + 4))
@@ -65,7 +65,7 @@ class JitSharing(KernelStep):
     id = "kc.jit_sharing"
     feature = "macos"
     requires = ("kc.base", "kc.multiple_jit")
-    note = "MAP_JIT 区域可以共享给别的进程并在那边执行（OpenGL 着色器编译服务 CVMServer 才能用）"
+    note = "MAP_JIT the region can be shared to another process and executed there (OpenGL the shader compile service CVMServer only then usable)"
 
     def edit(self, ctx, ed):
         kernel, data = ed.kernel, ed.data

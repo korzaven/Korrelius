@@ -20,7 +20,7 @@ STORE_FLAGS, BLOCK_IN_X3, VISIBLE_ONLY = 0xf9000be8, 0x910023e3, 0xd2800022     
 class LibraryIconScan(SourceOverlay):
     id = "apple.library_icon_scan"
     versions = tuple(SITES)
-    note = "手指按下时不再走一遍没打开的 App 资源库搜索列表"
+    note = "on finger-down, no longer walks the unopened App the resource-library search list"
 
     def edits(self, ctx, cache):
         site, stub = SITES[ctx.t["version"]]

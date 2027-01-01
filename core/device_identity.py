@@ -49,7 +49,7 @@ def normalize_ecid(value):
     if text.startswith("0x"):
         text = text[2:]
     if not re.fullmatch(r"[0-9a-f]{1,16}", text):
-        raise IdentityError(f"ECID 格式不对: {value!r}")
+        raise IdentityError(f"ECID wrong format: {value!r}")
     return f"{int(text, 16):016x}"
 
 
@@ -67,9 +67,9 @@ def parse_ioreg_chip_id(text):
     try:
         raw = bytes.fromhex(match.group(1).replace(" ", ""))
     except ValueError as exc:
-        raise IdentityError(f"unique-chip-id 不是完整字节: {exc}") from exc
+        raise IdentityError(f"unique-chip-id is not whole bytes: {exc}") from exc
     if not 1 <= len(raw) <= 8:
-        raise IdentityError(f"unique-chip-id 长度异常: {len(raw)} 字节")
+        raise IdentityError(f"unique-chip-id abnormal length: {len(raw)} bytes")
     return f"{int.from_bytes(raw, 'little'):016x}"
 
 
@@ -84,6 +84,6 @@ def bind(state, ecid):
         return {**state, "device_id": ecid}, "bound"
     if normalize_ecid(recorded) != ecid:
         raise IdentityError(
-            f"设备不一致：记录的设备为 {recorded}，当前连接的是 {ecid}。"
-            "确认是另一台设备后，用 `slots rebind-device` 改绑。")
+            f"device mismatch: the recorded device is {recorded}, the currently connected one is {ecid}. "
+            "after confirming it is a different device, use `slots rebind-device` rebind. ")
     return state, "match"

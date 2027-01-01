@@ -19,7 +19,7 @@ N56 = 0x34
 
 
 class Motion(SourceOverlay):
-    note = "本机放回 CoreLocation / CoreMotion 的受支持分组"
+    note = "put back on this device CoreLocation / CoreMotion the supported group of"
     # 各系统填 {"locationd"、"CoreLocation"、"CoreMotion": ((位置, 原字节, 新字节, 表项大小；0 = 不随机型挪), …)}；
     # locationd 是文件偏移，其余是共享缓存地址，表的位置是 N56 那一项
     sites = {}

@@ -57,18 +57,18 @@ def main():
     for name in names:
         want = reference(tool, name)
         if want is None:
-            print(f"{name:22s} 本机画不出参考图，跳过")
+            print(f"{name:22s} this host cannot render the reference image, skip")
             continue
         line, ok = f"{name:22s}", True
-        for kind, label in (("gpu", "GPU"), ("cpu", "软件渲染")):
+        for kind, label in (("gpu", "GPU"), ("cpu", "software rendering")):
             got = load(os.path.join(folder, f"{name}-{kind}.ppm"))
             value = None if got is None else difference(got, want)
             good = value is not None and value <= allowed.get(name, 1.0)
-            line += f" {label} " + ("没有图片    " if value is None else f"{'对' if good else '错'} {value:6.2f}%  ")
+            line += f" {label} " + ("no image " if value is None else f"{'OK' if good else 'BAD'} {value:6.2f}%  ")
             ok &= good or kind != "gpu"
         failed += not ok
         print(line)
-    print(f"GPU 画错或没画出来：{failed} / {len(names)}")
+    print(f"GPU rendered wrong or not at all: {failed} / {len(names)}")
     return 1 if failed else 0
 
 

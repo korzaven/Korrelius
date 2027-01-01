@@ -59,7 +59,7 @@ def trampoline(w, at, back):
     kind = classify(w)
     size, rs, rn, rt = w >> 30, (w >> 16) & 31, (w >> 5) & 31, w & 31
     if kind not in ("amo", "cas", "casp") or rn == 31:
-        raise ValueError(f"不支持的原子指令 {w:#010x}")
+        raise ValueError(f"unsupported atomic instruction {w:#010x}")
     if kind == "casp":
         return _casp(w, at, back)
     x64 = size == 3
@@ -79,7 +79,7 @@ def trampoline(w, at, back):
             src = t1
         else:
             if size < 2 and opc in (4, 5):
-                raise ValueError("byte/half 有符号 min/max 未实现")
+                raise ValueError("byte/half signed min/max does not implement")
             if size < 2:
                 out.append(_uxt(t1, rs, size))
                 out.append(_cmp(t0, t1, False))

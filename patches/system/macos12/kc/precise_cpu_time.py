@@ -123,7 +123,7 @@ b_ret:
 class PreciseCpuTime(KernelStep):
     id = "kc.precise_cpu_time"
     feature = "macos"
-    note = "补 EL0 进出内核的 user/system 计时切换并开 precise_user_kernel_time（% sys 不再恒为 0）"
+    note = "patch EL0 in and out of the kernel user/system timed switch and open precise_user_kernel_time (% sys no longer constant at 0)"
 
     def edit(self, ctx, ed):
         kernel, data = ed.kernel, ed.data
@@ -140,10 +140,10 @@ class PreciseCpuTime(KernelStep):
 
         for name, (site, old) in (("a", HOOK_A), ("b", HOOK_B)):
             if struct.unpack_from("<I", kernel.read(site, 4))[0] != old:
-                raise ValueError(f"EL0 {'进入' if name == 'a' else '返回'}钩子点 {site:#x} 原指令不符")
+                raise ValueError(f"EL0 {'enter' if name == 'a' else 'returns'}hook point {site:#x} the original instruction does not match")
             for label, word in ((f"{name}_adrp", None), (f"{name}_add", None), (f"{name}_ret", None)):
                 if struct.unpack_from("<I", code, labels[label])[0] != NOP:
-                    raise ValueError(f"占位 {label} 不是 NOP")
+                    raise ValueError(f"placeholder {label} is not NOP")
             at = labels[f"{name}_adrp"]
             struct.pack_into("<I", code, at, isa.adrp(base + at, MASTER_PROCESSOR, 9))
             struct.pack_into("<I", code, labels[f"{name}_add"], isa.add_lo12(MASTER_PROCESSOR, 9))
@@ -152,11 +152,11 @@ class PreciseCpuTime(KernelStep):
 
         for site, old, _ in SWITCH_READS:
             if struct.unpack_from("<I", kernel.read(site, 4))[0] != old:
-                raise ValueError(f"precise_user_kernel_time 读取点 {site:#x} 原指令不符")
+                raise ValueError(f"precise_user_kernel_time read point {site:#x} the original instruction does not match")
 
         off = kernel.offset(base, len(code))
         if any(data[off:off + len(code)]):
-            raise ValueError("cave 区域不是全零")
+            raise ValueError("cave the region is not all zero")
         data[off:off + len(code)] = code
         for site, old, rd in SWITCH_READS:
             struct.pack_into("<I", data, kernel.offset(site, 4), 0x52800020 | rd)   # mov w<rd>, #1

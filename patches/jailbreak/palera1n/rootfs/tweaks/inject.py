@@ -115,7 +115,7 @@ Description: Refract 自带的 ElleKit
 def has_systemhook(data):
     """launchd 里是否已有指向 systemhook 的 LC_LOAD_WEAK_DYLIB（上次 finalize 已打过）。"""
     if len(data) < 32 or struct.unpack_from("<I", data, 0)[0] != 0xFEEDFACF:
-        raise ValueError("launchd 不是 arm64 Mach-O")
+        raise ValueError("launchd is not arm64 Mach-O")
     ncmds, = struct.unpack_from("<I", data, 16)
     name = b"/" + SYSTEMHOOK_SYS.encode()
     off = 32
@@ -131,7 +131,7 @@ def patch_launchd(stock):
     """给 launchd 插 LC_LOAD_WEAK_DYLIB → systemhook；返回打补丁后的字节（未签名）。"""
     data = bytearray(stock)
     if struct.unpack_from("<I", data, 0)[0] != 0xFEEDFACF:
-        raise ValueError("launchd 不是 arm64 Mach-O")
+        raise ValueError("launchd is not arm64 Mach-O")
     ncmds, sizeofcmds = struct.unpack_from("<II", data, 16)
     name = b"/" + SYSTEMHOOK_SYS.encode() + b"\0"
     cmdsize = (24 + len(name) + 7) // 8 * 8
@@ -139,7 +139,7 @@ def patch_launchd(stock):
     for _ in range(ncmds):
         cmd, cs = struct.unpack_from("<II", data, off)
         if cmd == LC_LOAD_WEAK_DYLIB and name.rstrip(b"\0") in data[off:off + cs]:
-            raise ValueError("launchd 已插入 systemhook（重复构建？）")
+            raise ValueError("launchd already inserted systemhook (duplicate build?)")
         if cmd == 0x19:
             nsects, = struct.unpack_from("<I", data, off + 64)
             so = off + 72
@@ -151,9 +151,9 @@ def patch_launchd(stock):
         off += cs
     at = 32 + sizeofcmds
     if at + cmdsize > first:
-        raise ValueError("launchd load command 区空间不足")
+        raise ValueError("launchd load command the region space is insufficient")
     if any(data[at:at + cmdsize]):
-        raise ValueError("launchd 插入位置不是零 padding")
+        raise ValueError("launchd the insert position is not zero padding")
     payload = struct.pack("<IIIIII", LC_LOAD_WEAK_DYLIB, cmdsize, 24, 0, 0, 0) + name
     data[at:at + cmdsize] = payload + b"\0" * (cmdsize - len(payload))
     struct.pack_into("<II", data, 16, ncmds + 1, sizeofcmds + cmdsize)

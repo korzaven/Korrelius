@@ -52,7 +52,7 @@ class TargetSettingsTests(unittest.TestCase):
         self.assertEqual(values, {"a_flag": True, "b_flag": True})
 
 
-@unittest.skipIf(CLI_ERROR is not None, f"本机无法导入 core.slots_cli：{CLI_ERROR}")
+@unittest.skipIf(CLI_ERROR is not None, f"this host cannot import core.slots_cli: {CLI_ERROR}")
 class ParseTests(unittest.TestCase):
     def test_values(self):
         parse = slots_cli.parse_setting_value
@@ -74,7 +74,7 @@ class ParseTests(unittest.TestCase):
                 parse(bad, TABLE)
 
 
-@unittest.skipIf(SLOTS_ERROR is not None, f"本机无法导入 core.slots：{SLOTS_ERROR}")
+@unittest.skipIf(SLOTS_ERROR is not None, f"this host cannot import core.slots: {SLOTS_ERROR}")
 class RecordTests(unittest.TestCase):
     def setUp(self):
         # core.slots 导入时按当时的 REFRACT_DEVICE 绑定版本表；和别的用例（n56）同跑时先导入的会赢，这里固定成 j81 的
@@ -115,13 +115,13 @@ class LeafDefaultsTests(unittest.TestCase):
         try:
             leaf = importlib.import_module(f"{self.LEAVES}.{module}")
         except ModuleNotFoundError:
-            self.skipTest(f"没有 {module} 补丁（对应功能还没合入）")
+            self.skipTest(f"no {module} patch (the corresponding feature is not merged yet)")
         return getattr(leaf, cls).settings
 
     def impl(self, module):
         mod, error = _try_import(f"{self.LEAVES}.{module}")
         if mod is None:
-            self.skipTest(f"本机无法导入 {module}：{error}")
+            self.skipTest(f"this host cannot import {module}: {error}")
         return mod
 
     def test_trim(self):
@@ -143,12 +143,12 @@ class LeafDefaultsTests(unittest.TestCase):
     def test_ipados(self):
         ipados = self.impl("ipados")
         if not hasattr(ipados, "GPU_ANALYSIS_SETTING"):
-            self.skipTest("ipados 还没有后台 GPU 分析开关（对应功能还没合入）")
+            self.skipTest("ipados does not yet have a background GPU analysis toggle (the corresponding feature is not merged yet)")
         self.assertEqual(self.leaf("ipados", "Ipados"),
                          {ipados.GPU_ANALYSIS_SETTING: ipados._gpu_analysis_off(SimpleNamespace(t={}))})
 
 
-@unittest.skipIf(FLOW_ERROR is not None, f"本机无法导入 core.flow：{FLOW_ERROR}")
+@unittest.skipIf(FLOW_ERROR is not None, f"this host cannot import core.flow: {FLOW_ERROR}")
 class FlowFingerprintTests(unittest.TestCase):
     def test_marker_and_tc_inputs_follow_settings(self):
         p = FakePatch()

@@ -18,9 +18,9 @@ def _plist(raw, name):
     try:
         result = plistlib.loads(raw)
     except (plistlib.InvalidFileException, ValueError, TypeError, OverflowError, ExpatError) as exc:
-        raise ValueError(f"{name}: 无效 plist") from exc
+        raise ValueError(f"{name}: invalid plist") from exc
     if not isinstance(result, dict):
-        raise ValueError(f"{name}: 顶层必须是 dictionary")
+        raise ValueError(f"{name}: the top level must be dictionary")
     return result
 
 
@@ -29,15 +29,15 @@ def _resolve(table, name, label):
     seen = set()
     while True:
         if name in seen:
-            raise ValueError(f"{label}: 别名循环 {name}")
+            raise ValueError(f"{label}: alias cycle {name}")
         seen.add(name)
         if name not in table:
-            raise ValueError(f"{label}: 引用不存在的表项 {name}")
+            raise ValueError(f"{label}: references a nonexistent table entry {name}")
         value = table[name]
         if isinstance(value, dict):
             return value
         if not isinstance(value, str):
-            raise ValueError(f"{label}: {name} 必须是 dictionary 或 string 别名")
+            raise ValueError(f"{label}: {name} must be dictionary or string alias")
         name = value
 
 
@@ -49,57 +49,57 @@ def _multistream(camera):
     label = camera.get("uniqueID", camera.get("position", "camera"))
     stream = camera.get("MultiStream")
     if not isinstance(stream, dict):
-        raise ValueError(f"{label}: 没有 MultiStream 格式表 dictionary")
+        raise ValueError(f"{label}: no MultiStream format table dictionary")
     for name in TABLES:
         table = stream.get(name)
         if not isinstance(table, dict) or not table or not (table.keys() - {"Common"}):
-            raise ValueError(f"{label}: MultiStream.{name} 必须是非空命名表")
+            raise ValueError(f"{label}: MultiStream.{name} must be a non-empty name table")
         if "Common" in table and not isinstance(table["Common"], dict):
-            raise ValueError(f"{label}: {name}.Common 必须是 dictionary")
+            raise ValueError(f"{label}: {name}.Common must be dictionary")
         for key in table:
             _resolve(table, key, f"{label}.{name}")
     formats, streams, presets = (stream[name] for name in TABLES)
     for name in streams.keys() - {"Common"}:
         value = dict(streams.get("Common", {}), **_resolve(streams, name, label))
         if not all(_positive(value.get(k)) for k in ("SensorWidth", "SensorHeight")):
-            raise ValueError(f"{label}: 流格式 {name} 缺少有效 sensor 尺寸")
+            raise ValueError(f"{label}: stream format {name} missing a valid sensor size")
     for name in formats.keys() - {"Common"}:
         value = dict(formats.get("Common", {}), **_resolve(formats, name, label))
         ref = value.get("CaptureStreamFormat")
         if not isinstance(ref, str):
-            raise ValueError(f"{label}: 设备格式 {name} 缺少 CaptureStreamFormat")
+            raise ValueError(f"{label}: device format {name} missing CaptureStreamFormat")
         _resolve(streams, ref, label)
         if not all(_positive(value.get(k)) for k in ("Width", "Height")):
-            raise ValueError(f"{label}: 设备格式 {name} 缺少有效尺寸")
+            raise ValueError(f"{label}: device format {name} missing a valid size")
     for name in presets.keys() - {"Common"}:
         value = dict(presets.get("Common", {}), **_resolve(presets, name, label))
         ref = value.get("DeviceFormat")
         if not isinstance(ref, str):
-            raise ValueError(f"{label}: 预设 {name} 缺少 DeviceFormat")
+            raise ValueError(f"{label}: preset {name} missing DeviceFormat")
         _resolve(formats, ref, label)
         low, high = value.get("MinFrameRate"), value.get("MaxFrameRate")
         if not _positive(low) or not _positive(high) or low > high:
-            raise ValueError(f"{label}: 预设 {name} 的帧率范围无效")
+            raise ValueError(f"{label}: preset {name} the frame-rate range is invalid")
     return stream
 
 
 def _cameras(config):
     devices = config.get("AVCaptureDevices")
     if not isinstance(devices, list) or not all(isinstance(d, dict) for d in devices):
-        raise ValueError("AVCaptureDevices 必须是设备 dictionary 数组")
+        raise ValueError("AVCaptureDevices must be a device dictionary array")
     cameras = [d for d in devices if d.get("mediaType") == "vide"]
     if not cameras:
-        raise ValueError("AVCaptureSession.plist 里没有视频设备")
+        raise ValueError("AVCaptureSession.plist has no video device inside")
     for camera in cameras:
         _multistream(camera)
         label = camera.get("uniqueID", camera.get("position", "camera"))
         modes = camera.get("focusModes", [])
         if not isinstance(modes, list) or not all(type(m) is int for m in modes):
-            raise ValueError(f"{label}: focusModes 必须是整数数组")
+            raise ValueError(f"{label}: focusModes must be an integer array")
         if "hasAutoFocus" in camera and type(camera["hasAutoFocus"]) is not bool:
-            raise ValueError(f"{label}: hasAutoFocus 必须是 boolean")
+            raise ValueError(f"{label}: hasAutoFocus must be boolean")
         if "UseMultiStream" in camera and camera["UseMultiStream"] is not True:
-            raise ValueError(f"{label}: 原生配置没有启用 MultiStream")
+            raise ValueError(f"{label}: native config not enabled MultiStream")
     return cameras
 
 

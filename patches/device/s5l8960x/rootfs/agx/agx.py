@@ -12,7 +12,7 @@ class Agx(Patch):
     layer = "rootfs"
     role = "overlay"
     requires = ("rootfs.base_stream",)
-    note = "12.5.8 的 A7 Metal / OpenGL 驱动与着色器编译器"
+    note = "12.5.8 A7 Metal / OpenGL driver and shader compiler"
     release = None              # 各系统填 driver.Release
 
     def signing_inputs(self, ctx):

@@ -44,7 +44,7 @@ class Prepare(unittest.TestCase):
             for target in (flow, slots_device):
                 stack.enter_context(mock.patch.object(target, "Apfs", Apfs))
             stack.enter_context(mock.patch.object(slots_device, "delete_slice", delete))
-            unlock = mock.Mock(side_effect=log.Die("写不进去") if refuse else None)
+            unlock = mock.Mock(side_effect=log.Die("cannot be written") if refuse else None)
             for name, value in {"unlock": unlock, "clean": lambda ctx: done.append("clean")}.items():
                 stack.enter_context(mock.patch.object(keep_data, name, value))
             ctx.installation = mock.Mock()

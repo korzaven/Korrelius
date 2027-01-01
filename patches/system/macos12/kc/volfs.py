@@ -32,32 +32,32 @@ def _allocate(kernel, size):
             return allocate(kernel, size)
         except ValueError:
             pass
-    raise ValueError("内核里没有放 volfs 的地方")
+    raise ValueError("not placed in the kernel volfs the place of")
 
 
 class Volfs(KernelStep):
     id = "kc.volfs"
     feature = "macos"
-    note = "/.vol/<卷号>/<文件号> 路径（压缩拷贝、.pkg 安装要用）"
+    note = "/.vol/<volume number>/<file number> path (compressed copy,.pkg installation needs)"
 
     def edit(self, ctx, ed):
         kernel, data = ed.kernel, ed.data
         word = lambda va: struct.unpack_from("<I", kernel.read(va, 4))[0]
         for va, name in CALLS:
             if isa.branch_target(word(va), va) != SYMBOLS[name]:
-                raise ValueError(f"{va:#x} 调用的不是 {name}")
+                raise ValueError(f"{va:#x} what is called is not {name}")
         for va, expected in AROUND.items():
             if word(va) != expected:
-                raise ValueError(f"namei 指纹不符 @ {va:#x}")
+                raise ValueError(f"namei fingerprint does not match @ {va:#x}")
         objs = kcc.compile_sources([Path(__file__).with_name("volfs.c")], Path(ctx.wk("volfs")), cflags=("-Os", "-ffixed-x18"))
         size = len(kcc.link(objs, SITE & ~0xfff, 0, SYMBOLS)[0])
         base = _allocate(kernel, size)
         code, data_size, labels = kcc.link(objs, base, 0, SYMBOLS)
         if data_size:
-            raise ValueError("volfs 不该有可写数据")
+            raise ValueError("volfs should have no writable data")
         offset = kernel.offset(base, len(code))
         if any(data[offset:offset + len(code)]):
-            raise ValueError("cave 区域不是全零")
+            raise ValueError("cave the region is not all zero")
         data[offset:offset + len(code)] = code
         struct.pack_into("<I", data, kernel.offset(SITE, 4), isa.bl(SITE, labels["refract_volfs_copyin"]))
         return dict(cave=hex(base), code_size=len(code))

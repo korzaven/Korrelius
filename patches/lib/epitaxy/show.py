@@ -85,7 +85,7 @@ def _optional(work):
             try:
                 return work(*args, **options)
             except Exception:                                               # noqa: BLE001
-                print("画面数据没取到：\n" + traceback.format_exc())
+                print("the frame data was not obtained: \n" + traceback.format_exc())
     return run
 
 
@@ -200,7 +200,7 @@ def run(command, **options):
                 if line.strip():
                     last = line.strip()
                 if not (gui and os.path.isabs(line.strip()) and os.path.exists(line.strip())):
-                    print(("" if line.startswith("没搬") else tag) + line, end="", flush=True)
+                    print(("" if line.startswith("not moved") else tag) + line, end="", flush=True)
         except BaseException:
             process.kill()
             raise

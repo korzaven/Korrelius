@@ -171,8 +171,8 @@ def tokens(w):
     return native.tokens(w)[w != 0xd503201f]
 
 
-WHY = ("", "骨架唯一相同", "字符串集合唯一相同", "调用位置 {votes} 票/次名 {second}，骨架 {sim:.2f}", "源码顺序，骨架 {sim:.2f}",
-       "相邻，骨架 {sim:.2f}", "相邻（两侧），骨架 {sim:.2f}", "夹住，骨架 {sim:.2f}", "互为最佳，骨架 {sim:.2f}")
+WHY = ("", "the skeleton is unique and identical", "the string set is unique and identical", "call site {votes} ticket/secondary name {second}, skeleton {sim:.2f}", "source-code order, skeleton {sim:.2f}",
+       "adjacent, skeleton {sim:.2f}", "adjacent (both sides), skeleton {sim:.2f}", "clamp, skeleton {sim:.2f}", "mutually best, skeleton {sim:.2f}")
 
 
 class Matcher:

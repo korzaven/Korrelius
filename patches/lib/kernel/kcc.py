@@ -85,7 +85,7 @@ def _patch(buf, at, pc, target, rtype):
         struct.pack_into("<q", buf, at, target - pc)
         return
     else:
-        raise ValueError(f"不支持的重定位类型 {rtype}（绝对指针无法随 KASLR 修正）")
+        raise ValueError(f"unsupported relocation type {rtype} (the absolute pointer cannot follow KASLR fixup)")
     struct.pack_into("<I", buf, at, word)
 
 
@@ -100,7 +100,7 @@ def link(objs, code_base, data_base, symbols):
             align = max(s["align"], 1)
             if s["flags"] & SHF_WRITE:
                 if s["type"] != SHT_NOBITS and any(o.data[s["off"]:s["off"] + s["size"]]):
-                    raise ValueError(f"可写段 {s['sname']} 有非零初值（可写区开机内容不保证）")
+                    raise ValueError(f"writable segment {s['sname']} has a nonzero initial value (writable-region boot content is not guaranteed)")
                 data_size = (data_size + align - 1) & ~(align - 1)
                 place[oi, si] = data_base + data_size
                 data_size += s["size"]
@@ -115,7 +115,7 @@ def link(objs, code_base, data_base, symbols):
             if sym["name"] and 0 < sym["shndx"] < 0xff00 and (oi, sym["shndx"]) in place:
                 addr = place[oi, sym["shndx"]] + sym["value"]
                 if sym["bind"] == 1 and sym["name"] in labels and labels[sym["name"]] != addr:
-                    raise ValueError(f"重复定义 {sym['name']}")
+                    raise ValueError(f"duplicate definition {sym['name']}")
                 labels.setdefault(sym["name"], addr)
     for oi, o in enumerate(objs):
         for s in o.sh:
@@ -125,7 +125,7 @@ def link(objs, code_base, data_base, symbols):
             if (oi, target_sec) not in place:
                 continue
             if o.sh[target_sec]["flags"] & SHF_WRITE:
-                raise ValueError("可写段里不能有重定位")
+                raise ValueError("a writable segment cannot contain relocations")
             sec_addr = place[oi, target_sec]
             for off in range(s["off"], s["off"] + s["size"], 24):
                 r_off, info, addend = struct.unpack_from("<QQq", o.data, off)
@@ -137,7 +137,7 @@ def link(objs, code_base, data_base, symbols):
                     elif sym["name"] in symbols:
                         base = symbols[sym["name"]]
                     else:
-                        raise ValueError(f"未解析的内核符号 {sym['name']}")
+                        raise ValueError(f"unresolved kernel symbol {sym['name']}")
                 elif sym["type"] == 3:                  # STT_SECTION
                     base = place[oi, sym["shndx"]]
                 else:
@@ -152,5 +152,5 @@ def fill(code, base, labels, words):
     for label, word in words.items():
         at = labels[label] - base
         if struct.unpack_from("<I", code, at)[0] != isa.NOP:
-            raise ValueError(f"占位 {label} 不是 NOP")
+            raise ValueError(f"placeholder {label} is not NOP")
         struct.pack_into("<I", code, at, word)

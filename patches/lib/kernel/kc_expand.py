@@ -107,17 +107,17 @@ def build(input_path, output_dir, skip_stub=False, sizes=None, allow_base_move=F
     lowest = min(s[2] for s in segs.values() if s[3] and s[1] != '__PAGEZERO')
     highest = max(s[2] + s[3] for s in segs.values() if s[3])
     checks = {
-        '__PRELINK_TEXT 是最低段': lowest == pt_vm,
-        'N 不越过 iBoot 的 2MB 对齐基址': allow_base_move or pt_vm - N >= (pt_vm & ~0x1fffff),
-        '__PRELINK_TEXT 与 __PLK_TEXT_EXEC 首尾相接（VA/文件）': hi == te_vm and pt_fo + pt_fs == te_fo,
-        '段整段落盘': pt_vs == pt_fs and te_vs == te_fs and pd_vs == pd_fs and pi_vs == pi_fs,
-        '__PRELINK_DATA 与 __PRELINK_INFO 首尾相接（VA/文件）': pd_vm + pd_vs == pi_vm and pd_fo + pd_fs == pi_fo,
-        '__PRELINK_INFO 是最高段且在文件末尾': pi_vm + pi_vs == highest and pi_fo + pi_fs == len(data),
-        '增量按 16K 对齐': not (E % PAGE or P % PAGE or D % PAGE or I % PAGE),
+        '__PRELINK_TEXT is the lowest segment': lowest == pt_vm,
+        'N does not cross iBoot 2MB aligned base address': allow_base_move or pt_vm - N >= (pt_vm & ~0x1fffff),
+        '__PRELINK_TEXT and __PLK_TEXT_EXEC head-to-tail connected (VA/file)': hi == te_vm and pt_fo + pt_fs == te_fo,
+        'whole-segment flush': pt_vs == pt_fs and te_vs == te_fs and pd_vs == pd_fs and pi_vs == pi_fs,
+        '__PRELINK_DATA and __PRELINK_INFO head-to-tail connected (VA/file)': pd_vm + pd_vs == pi_vm and pd_fo + pd_fs == pi_fo,
+        '__PRELINK_INFO is the highest segment and at the file end': pi_vm + pi_vs == highest and pi_fo + pi_fs == len(data),
+        'increment by 16K align': not (E % PAGE or P % PAGE or D % PAGE or I % PAGE),
     }
     bad = [name for name, ok in checks.items() if not ok]
     if bad:
-        raise ValueError(f'kc_expand 前提不成立: {bad}')
+        raise ValueError(f'kc_expand the precondition does not hold: {bad}')
 
     # ---- 1. 文件：__PLK_TEXT_EXEC 前插 N，__PRELINK_INFO 前插 D，末尾补 I
     out = bytearray(data[:te_fo]) + bytes(N) + data[te_fo:pi_fo] + bytes(D) + data[pi_fo:] + bytes(I)
@@ -147,7 +147,7 @@ def build(input_path, output_dir, skip_stub=False, sizes=None, allow_base_move=F
             offset = struct.unpack_from('<I', out, sp + 48)[0]
             whole = addr == vm and size == vs
             if name in ('__PRELINK_TEXT', '__PLK_TEXT_EXEC', '__PRELINK_DATA', '__PRELINK_INFO') and size and not whole:
-                raise ValueError(f'{name} 的节不覆盖整段，不能按整段扩')
+                raise ValueError(f'{name} the section does not cover the whole segment, cannot be grown by whole segment')
             addr += nvm - vm
             if whole:
                 size = nvs
@@ -208,7 +208,7 @@ def build(input_path, output_dir, skip_stub=False, sizes=None, allow_base_move=F
                         noff = new_offset(offset, addr, head)
                         if noff != offset:
                             if noff >> 32:
-                                raise ValueError(f'{head:#x} 节偏移超 32 位')
+                                raise ValueError(f'{head:#x} section offset exceeds 32 -bit')
                             struct.pack_into('<I', out, sp + 48, noff)
                             offset_edits += 1
                     if lo <= addr < hi:
@@ -234,7 +234,7 @@ def build(input_path, output_dir, skip_stub=False, sizes=None, allow_base_move=F
             word = words[at].astype(np.int64)
             pages = ((word >> 29 & 3 | (word >> 5 & 0x7ffff) << 2) ^ 1 << 20) - (1 << 20) - (N >> 12)            # N 是整页：adrp 的页数减去 N 的页数
             if (pages < -(1 << 20)).any():
-                raise ValueError(f'{start:#x} 起的代码里有 adrp 够不到下移后的 __PRELINK_TEXT')
+                raise ValueError(f'{start:#x} the code it raises contains adrp cannot reach the shifted-down one __PRELINK_TEXT')
             words[at] = word & 0x9f00001f | (pages & 3) << 29 | (pages >> 2 & 0x7ffff) << 5
             out[fo:fo + end - start] = words.tobytes()
         adrp_edits += len(at)
@@ -243,7 +243,7 @@ def build(input_path, output_dir, skip_stub=False, sizes=None, allow_base_move=F
     # ---- 5. KASLR 指针值与偏移表
     slots = np.array(k.slide_slots(), np.uint64)
     if ((slots >= np.uint64(lo)) & (slots < np.uint64(hi))).any():
-        raise ValueError('有 KASLR 槽落在 __PRELINK_TEXT 内（偏移规则要分开处理）')
+        raise ValueError('there are KASLR the slot falls in __PRELINK_TEXT within (offset rules must be handled separately)')
     values = qwords(new, slots, out)
     inside = (values >= np.uint64(lo)) & (values < np.uint64(hi))
     for s, v in zip(slots[inside].tolist(), values[inside].tolist()):
@@ -273,13 +273,13 @@ def build(input_path, output_dir, skip_stub=False, sizes=None, allow_base_move=F
     blob = base64.b64decode(xml[start:stop])
     words = np.frombuffer(blob, '<u4').astype(np.int64)
     if words[0] != len(words) - 1:
-        raise ValueError('KASLR 计数不符')
+        raise ValueError('KASLR count does not match')
     words[1:] += N
     if words[1:].max() >= 1 << 32:
-        raise ValueError('KASLR 偏移溢出 32 位')
+        raise ValueError('KASLR offset overflow 32 -bit')
     encoded = base64.b64encode(words.astype('<u4').tobytes())
     if len(encoded) != stop - start:
-        raise ValueError('KASLR 表重编码长度变了')
+        raise ValueError('KASLR table re-encode length changed')
     xml = xml[:start] + encoded + xml[stop:]
 
     # ---- 6. plist 里落在 __PRELINK_TEXT 的整数（各 kext 头地址），等长替换
@@ -295,7 +295,7 @@ def build(input_path, output_dir, skip_stub=False, sizes=None, allow_base_move=F
         return m.group(0)
     fixed = INTEGER.sub(fix, xml)
     if len(fixed) != len(xml):
-        raise ValueError('plist 整数替换改变了长度')
+        raise ValueError('plist the integer replacement changed the length')
     out[pi_new['fo']:pi_new['fo'] + pi_new['fs']] = fixed
     report['integer_edits'] = integer_edits
 
@@ -306,7 +306,7 @@ def build(input_path, output_dir, skip_stub=False, sizes=None, allow_base_move=F
     listed = {i['_PrelinkExecutableLoadAddr'] for i in k.kexts.values() if '_PrelinkExecutableLoadAddr' in i}
     if not skip_stub:
         if last['address'] in listed:
-            raise ValueError('头链最后一个是真 kext，不是桩；需要另造桩头')
+            raise ValueError('the last of the header chain is real kext, not a stub; a separate stub header is needed')
         stub = last['address'] - N
         off = new.offset(stub)
         ncmds = struct.unpack_from('<I', out, off + 16)[0]
@@ -319,10 +319,10 @@ def build(input_path, output_dir, skip_stub=False, sizes=None, allow_base_move=F
                 break
             p += length
         else:
-            raise ValueError('桩头没有 __TEXT 段命令')
+            raise ValueError('the stub header lacks __TEXT segment command')
         body = (32 + struct.unpack_from('<I', out, off + 20)[0] + 15) & ~15
         if any(out[off + body:new.offset(new_end - 1) + 1]):
-            raise ValueError('桩头之后到新段尾不是全零')
+            raise ValueError('from the stub header to the new segment end is not all zero')
         report['stub'] = dict(address=hex(stub), size=hex(new_end - stub))
     else:
         report['stub'] = None
@@ -357,10 +357,10 @@ def _refresh_fips(old, _unused, out, tmp):
         if mac is None:
             continue
         if mac['size'] != 32 or text is None:
-            raise ValueError(f'{bundle}: __fips_hmacs 格式不认识')
+            raise ValueError(f'{bundle}: __fips_hmacs format unrecognized')
         stored = old.read(mac['addr'], 32)
         if hmac.new(b'', old.read(text['addr'], text['size']), hashlib.sha256).digest() != stored:
-            raise ValueError(f'{bundle}: 原 KC 上 FIPS HMAC 公式对不上，不能重算')
+            raise ValueError(f'{bundle}: original KC on FIPS HMAC the formula does not match, cannot be recomputed')
         nmac, ntext = _fips_sections(new, bundle)
         digest = hmac.new(b'', new.read(ntext['addr'], ntext['size']), hashlib.sha256).digest()
         off = new.offset(nmac['addr'], 32)
@@ -383,16 +383,16 @@ def verify(old, new, owned, skip_stub=False, sizes=None):
     for name in ('__TEXT', '__DATA_CONST', '__TEXT_EXEC', '__DATA', '__PLK_DATA_CONST', '__PRELINK_DATA', '__LINKEDIT'):
         a, b = so[name], sn[name]
         if a['vm'] != b['vm'] or (name not in ('__PRELINK_DATA',) and a['vs'] != b['vs']):
-            raise ValueError(f'{name} 位置变了')
+            raise ValueError(f'{name} the position changed')
     if sn['__PLK_TEXT_EXEC']['vm'] + E != so['__PLK_TEXT_EXEC']['vm']:
-        raise ValueError('__PLK_TEXT_EXEC 起点不对')
+        raise ValueError('__PLK_TEXT_EXEC start point is wrong')
     # 2. 头链：数量 = 旧数量，地址整体 −N，最后一个桩延到段尾
     ho, _ = prelink_text_chain(old)
     hn, tail = prelink_text_chain(new)
     if [h['address'] - N for h in ho] != [h['address'] for h in hn]:
-        raise ValueError('头链地址不是整体 −N')
+        raise ValueError('the header-chain address is not whole −N')
     if not skip_stub and tail != sn['__PRELINK_TEXT']['vm'] + sn['__PRELINK_TEXT']['vs']:
-        raise ValueError(f'头链没走到新段尾: {tail:#x}')
+        raise ValueError(f'the header chain did not reach the new segment end: {tail:#x}')
     # 2b. 头里的文件偏移：每个非零字段在新 KC 里仍按原来的写法（相对头 / KC 文件偏移）指向同一处
     def kinds(k, head):
         out = []
@@ -421,28 +421,28 @@ def verify(old, new, owned, skip_stub=False, sizes=None):
         return out
     for a, b in zip(ho, hn):
         if kinds(old, a['address']) != kinds(new, b['address']):
-            raise ValueError(f'头 {b["address"]:#x} 的文件偏移字段写法变了（没跟着重算）')
+            raise ValueError(f'header {b["address"]:#x} the file-offset field encoding changed (was not recomputed along with it)')
     # 3. plist：每个 kext 的加载地址 = 映射；__TEXT 段命令与之一致
     if set(old.kexts) != set(new.kexts):
-        raise ValueError('kext 集合变了')
+        raise ValueError('kext the set changed')
     for bundle, info in old.kexts.items():
         for key in ('_PrelinkExecutableLoadAddr', '_PrelinkExecutableSourceAddr', '_PrelinkKmodInfo'):
             if key in info and new.kexts[bundle][key] != moved(info[key]):
-                raise ValueError(f'{bundle} {key} 不是映射值')
+                raise ValueError(f'{bundle} {key} not a mapped value')
         if '_PrelinkExecutableLoadAddr' in info and '_PrelinkInterfaceUUID' not in info:
             for a, b in zip(old.ksegments(bundle), new.ksegments(bundle)):
                 if b['vm'] != moved(a['vm']) or b['vs'] != a['vs']:
-                    raise ValueError(f'{bundle} {a["name"]} 段地址不是映射值')
+                    raise ValueError(f'{bundle} {a["name"]} the segment address is not a mapped value')
     # 4. KASLR：槽地址不变，值 = 映射
     s_old, s_new = old.slide_slots(), new.slide_slots()
     if s_old != s_new:
-        raise ValueError('KASLR 槽地址变了')
+        raise ValueError('KASLR the slot address changed')
     index = np.array(s_old, np.uint64)
     before, after = (qwords(k, index) for k in (old, new))
     inside = (before >= np.uint64(lo)) & (before < np.uint64(hi))
     for s in index[after != np.where(inside, before - np.uint64(N), before)].tolist():        # 数组先筛，剩下的逐个核
         if struct.unpack('<Q', new.read(s, 8))[0] != moved(struct.unpack('<Q', old.read(s, 8))[0]):
-            raise ValueError(f'KASLR 槽 {s:#x} 值不是映射')
+            raise ValueError(f'KASLR slot {s:#x} the value is not a mapping')
     # 5. kext 代码：逐字比较，只允许 adrp 不同且新页 = 映射(旧页)
     changed = 0
     for start, end in owned:
@@ -453,8 +453,8 @@ def verify(old, new, owned, skip_stub=False, sizes=None):
             continue
         ia, pa = (x[diff] for x in _adrp_targets(a, start))
         ib, pb = (x[diff] for x in _adrp_targets(b, start))
-        for wrong, why in ((~(ia & ib) | ((a[diff] ^ b[diff]) & 0x9f00001f != 0), '非 adrp 指令被改'),
-                           ((pb != pa - N) | (pa < lo - start) | (pa >= hi - start), 'adrp 新页不是映射')):
+        for wrong, why in ((~(ia & ib) | ((a[diff] ^ b[diff]) & 0x9f00001f != 0), 'non adrp the instruction was changed'),
+                           ((pb != pa - N) | (pa < lo - start) | (pa >= hi - start), 'adrp the new page is not a mapping')):
             if wrong.any():
                 raise ValueError(f'{start + 4 * int(diff[wrong][0]):#x} {why}')
         changed += len(diff)
@@ -467,7 +467,7 @@ def verify(old, new, owned, skip_stub=False, sizes=None):
             continue
         address = struct.unpack('<Q', new.read(kmod + 0x9c, 8))[0]
         if address != info['_PrelinkExecutableLoadAddr']:
-            raise ValueError(f'{bundle} kmod_info.address {address:#x} != 头 {info["_PrelinkExecutableLoadAddr"]:#x}')
+            raise ValueError(f'{bundle} kmod_info.address {address:#x}!= header {info["_PrelinkExecutableLoadAddr"]:#x}')
         kmod_fields |= {kmod + 0x9c + i for i in range(8)}
     for name in ('__PLK_DATA_CONST', '__PRELINK_DATA', '__PLK_TEXT_EXEC'):
         a = np.frombuffer(old.read(so[name]['vm'], so[name]['vs']), dtype=np.uint8)
@@ -487,7 +487,7 @@ def verify(old, new, owned, skip_stub=False, sizes=None):
             inside = (near > 0) & (at - slots[np.maximum(near, 1) - 1] < 8) if len(slots) else np.zeros(len(at), bool)
             bad = [a for a in at[~inside].tolist() if a not in kmod_fields]
         if bad:
-            raise ValueError(f'{name} 有未登记的改动，首个 {min(bad):#x}')
+            raise ValueError(f'{name} there is an unregistered change, the first {min(bad):#x}')
     pt_old = np.frombuffer(old.read(lo, hi - lo), dtype=np.uint8)
     pt_new = np.frombuffer(new.read(lo - N, hi - lo), dtype=np.uint8)
     allowed = []
@@ -500,16 +500,16 @@ def verify(old, new, owned, skip_stub=False, sizes=None):
         if mac is None:
             continue
         if new.read(mac['addr'], 32) != hmac.new(b'', new.read(text['addr'], text['size']), hashlib.sha256).digest():
-            raise ValueError(f'{bundle} FIPS HMAC 与新代码不符')
+            raise ValueError(f'{bundle} FIPS HMAC does not match the new code')
         allowed.append((mac['addr'] + N - lo, mac['addr'] + N - lo + 32))
     changed_text = pt_old != pt_new
     for a, b in allowed:
         changed_text[max(a, 0):max(b, 0)] = False
     bad = np.nonzero(changed_text)[0].tolist()
     if bad:
-        raise ValueError(f'__PRELINK_TEXT 头之外的内容变了，首个旧地址 {lo + bad[0]:#x}')
+        raise ValueError(f'__PRELINK_TEXT content outside the header changed, the first old address {lo + bad[0]:#x}')
     # 7. 内核本体代码一字未动
     for name in ('__TEXT_EXEC', '__KLD'):
         if old.read(so[name]['vm'], so[name]['vs']) != new.read(sn[name]['vm'], sn[name]['vs']):
-            raise ValueError(f'内核 {name} 被改动')
+            raise ValueError(f'kernel {name} was changed')
     return dict(headers=len(hn), slots=len(s_new), adrp_changed=changed)

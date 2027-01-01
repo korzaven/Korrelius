@@ -33,14 +33,14 @@ def patch_cold_start(source):
     name, segment, address, size, offset = struct.unpack_from("<16s16sQQI", data, TEXT_SECTION)
     if (name.rstrip(b"\0"), segment.rstrip(b"\0"), address, size, offset) != (
             b"__text", b"__TEXT", 0x100000000 + TEXT_START, 0x11F8, TEXT_START):
-        raise ValueError("oscard 的 __text 与 19H422 布局不匹配")
+        raise ValueError("oscard __text and 19H422 layout does not match")
     if data[MAIN_DISPATCH:MAIN_DISPATCH + 4] != _branch(MAIN_DISPATCH, DISPATCH_MAIN, link=True):
-        raise ValueError("oscard 主循环调用点不匹配")
+        raise ValueError("oscard the main-loop call site does not match")
 
     # 用 __text 前的对齐空间，保留原有函数地址和主循环的栈帧。
     stub = TEXT_START - 8
     if any(data[stub:TEXT_START]):
-        raise ValueError("oscard 的启动桩空间已占用")
+        raise ValueError("oscard the boot-stub space is already used")
     data[stub:TEXT_START] = _branch(stub, FIND_FIRMWARE, link=True) + _branch(stub + 4, DISPATCH_MAIN)
     data[MAIN_DISPATCH:MAIN_DISPATCH + 4] = _branch(MAIN_DISPATCH, stub)
     struct.pack_into("<QQI", data, TEXT_SECTION + 32, address - 8, size + 8, stub)
@@ -55,7 +55,7 @@ def pad(ctx):
 class Oscar(SourceOverlay):
     id = "rootfs.oscar"
     feature = "core"
-    note = "oscard 与 M8 固件"
+    note = "oscard and M8 firmware"
     firmware = FIRMWARE
     items = (SourceItem(source="patch:oscard", dest=DAEMON, op="copy", depends_on_signing=True, mode=0o755, uid=0, gid=0),)
 

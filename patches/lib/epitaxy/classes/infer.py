@@ -91,7 +91,7 @@ class Fields:
         """→ (类, 依据) 或 (None, 原因)。skip：留一验证时不算这个函数自己的证据。"""
         fields = {k for k in fields if k[0] >= 0x10}
         if not fields:
-            return None, "没有字段"
+            return None, "no field"
         top = max(k[0] for k in fields)
         anchored = self._anchor(fields, top, skip)
         if anchored:
@@ -107,17 +107,17 @@ class Fields:
             if all(support):
                 hits.append((c, min(support), sum(support)))
         if not hits:
-            return None, "没有类的字段集合能盖住"
+            return None, "no class field set can cover it"
         names = [h[0] for h in hits]
         if any(not self.related(a, b) for a in names for b in names):
-            return None, "不止一条继承线满足"
+            return None, "more than one inheritance line satisfies"
         best = min(hits, key=lambda h: len(self.reg.chain(h[0])))   # 最靠近根、又装得下所有字段的类
         if best[1] < 2:                                             # 只有一个函数佐证的字段：留一验证里的误判几乎全在这里
-            return None, "佐证太少"
+            return None, "too little evidence"
         strong = len(fields) >= 3 or (len(fields) == 2 and (is_object or top >= 0x200)) or (top >= 0x200 and best[1] >= 5)
         if not strong:
-            return None, "证据不够"
-        return best[0], f"{len(fields)} 个字段全部吻合且唯一（最弱一个有 {best[1]} 个函数佐证，最大偏移 {top:#x}）"
+            return None, "not enough evidence"
+        return best[0], f"{len(fields)} all fields match and are unique (the weakest one has {best[1]} functions as evidence, maximum offset {top:#x})"
 
     def neighbour(self, f, fields):
         """同一个类的方法在代码段里连续：前后最近两个 this 已知的函数各两个都是同一个类，且这个类装得下、本类代码也用过其中的大偏移 → 就是它。"""
@@ -131,7 +131,7 @@ class Fields:
             return None
         big = [k for k in fields if k[0] >= 0x100]
         seen = [k for k in big if k in self.valid[cls]]
-        return (cls, f"前后函数的 this 都是它，{len(fields)} 个字段装得下、{len(seen)} 个同类代码用过") if seen else None
+        return (cls, f"of the surrounding functions this all are it, {len(fields)} fields fit, {len(seen)} same-class sites have used it") if seen else None
 
     def _anchor(self, fields, top, skip):
         """最大偏移只有一条继承线的类装得下，且有一个 ≥0x200 的字段在这条线上至少 5 个函数用过：其余字段没见过也认。"""
@@ -150,7 +150,7 @@ class Fields:
         support = max((len(who) - (skip in who) for k in fields if k[0] >= 0x200 for who in (self.valid[best].get(k, ()),)), default=0)
         if support < 5:
             return None
-        return best, f"最大偏移 {top:#x} 只有这条继承线装得下，锚点字段有 {support} 个函数佐证"
+        return best, f"maximum offset {top:#x} only this inheritance line fits, the anchor field has {support} functions as evidence"
 
     def validate(self):
         """留一：把类型已知的 (函数, 类) 当未知重推。→ 对 / 错 / 没下结论"""
@@ -162,11 +162,11 @@ class Fields:
                 continue
             got, _ = self.match(fields, False, skip=f)
             if got is None:
-                r["未定"] += 1
+                r["undetermined"] += 1
             elif self.related(got, cls):
-                r["对"] += 1
+                r["OK"] += 1
             else:
-                r["错"] += 1
+                r["BAD"] += 1
                 wrong.append((f, cls, got))
         return r, wrong
 
@@ -206,9 +206,9 @@ def infer(bundle, ctx, check=False):
                 pins["ret"][where] = cls
                 key = f"ret:{where:#x}"
             if key not in store:
-                store[key] = {"class": cls, "evidence": f"第 {turn + 1} 轮：{why}"}
+                store[key] = {"class": cls, "evidence": f"the {turn + 1} round: {why}"}
                 new += 1
-        print(f"  {bundle} 第 {turn + 1} 轮：新定 {new}", flush=True)
+        print(f"  {bundle} the {turn + 1} round: newly defined {new}", flush=True)
         if not new:
             break
     return (store, first, F.validate()) if check else (store, None, None)
@@ -242,9 +242,9 @@ def main(argv=None):
     bundles = [a for a in args if not a.startswith("--")]
     results = fork_map(lambda b: infer(b, ctx, True), bundles, cost=lambda b: sum(len(raw) for _, raw in ctx.k12.code(b)))
     for b, (store, first, last) in zip(bundles, results):
-        print(f"{b}: 定出 {len(store)} 个；留一验证 初始 {dict(first[0])}，最终 {dict(last[0])}")
+        print(f"{b}: determine {len(store)}; keep one for verification initial {dict(first[0])}, final {dict(last[0])}")
         for f, c, g in last[1][:10]:
-            print(f"    错：{f:#x} 实为 {c}，推成 {g}")
+            print(f" BAD: {f:#x} is actually {c}, inferred as {g}")
         print("   ", Counter(v["class"] for v in store.values()).most_common(12))
     if write:
         save({b: store for b, (store, _, _) in zip(bundles, results)})

@@ -146,4 +146,4 @@ def main():
     found = derive(reg, harvest.view(reg.k12), harvest.view(reg.k13), pairs)
     TABLES.write_text(json.dumps(found))
     load.cache_clear()
-    print(f"字段布局：{len(found)} 个保留类的字段挪过位置，写到 {TABLES}")
+    print(f"field layout: {len(found)} reserved class fields moved position, write to {TABLES}")

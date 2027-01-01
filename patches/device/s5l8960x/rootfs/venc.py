@@ -50,7 +50,7 @@ def build(ctx):
         extracted = derive.extract(source, library, stage / "extracted")
         entry = derive.build_one(library, extracted, out, stage, source, target, derive.Resolver(source))
     if entry["branches_skipped"] or entry["foreign_pages_skipped"]:
-        log.die(f"{library}: 还有没修的镜像外引用 {str(entry['branches_skipped'])[:300]}")
+        log.die(f"{library}: there are still unpatched out-of-image references {str(entry['branches_skipped'])[:300]}")
     shutil.rmtree(stage)
     receipt.write_text(json.dumps({"inputs": stamp}))
     return out
@@ -62,7 +62,7 @@ class VideoEncoder(Patch):
     layer = "rootfs"
     role = "overlay"
     requires = ("rootfs.base_stream",)
-    note = "12.5.8 的 A7 H.264 编码器放进 13.7（没有它一录像 mediaserverd 就崩）"
+    note = "12.5.8 A7 H.264 put the encoder into 13.7 (without it, recording mediaserverd then crashes)"
 
     def signing_inputs(self, ctx):
         return {"paths": [build(ctx) / ENCODER]}

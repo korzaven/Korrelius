@@ -77,7 +77,7 @@ def install_controls(ed):
 class LegacySep(KernelStep):
     id = "kc.legacy_sep"
     after = ("kc.checkra1n",)
-    note = "旧 SEP 协议、密钥与凭据管理兼容"
+    note = "old SEP protocol, the key is compatible with credential management"
 
     def edit(self, ctx, ed):
         work = ctx.wk("legacy_sep")

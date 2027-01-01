@@ -20,7 +20,7 @@ ENDPOINTS = Layout(
 
 class LegacySep(KernelStep):
     id = "kc.legacy_sep"
-    note = "12 SEP 端点与凭据通道"
+    note = "12 SEP the endpoint and credential channel"
     endpoints = ENDPOINTS
 
     def edit(self, ctx, ed):

@@ -89,7 +89,7 @@ def main():
     names = sorted(n for n in os.listdir(a.dyld) if n.startswith("dyld_shared_cache_arm64e") and not n.endswith((".map", ".symbols")))
     paths = [os.path.join(a.dyld, n) for n in names]
     plan = L.plan(paths)
-    print(f"计划：{len(plan)} 处（LSE/CAS/CASP {sum(p[5] == 'lse' for p in plan)}，FP16 {sum(p[5] == 'fp16' for p in plan)}）")
+    print(f"plan: {len(plan)} places (LSE/CAS/CASP {sum(p[5] == 'lse' for p in plan)}, FP16 {sum(p[5] == 'fp16' for p in plan)})")
 
     lse, fp16 = {}, {}
     for va, w, jump, blk, words, kind, d, x, image in plan:
@@ -104,13 +104,13 @@ def main():
             key = (w, n, dead)
             fp16.setdefault(key, dict(word=w, norm=n, dead=dead, d=d, va=va, image=image, count=0))["count"] += 1
     lse, fp16 = list(lse.values()), list(fp16.values())
-    print(f"形状：LSE/CAS/CASP {len(lse)} 种，FP16 {len(fp16)} 种")
+    print(f"shapes: LSE/CAS/CASP {len(lse)} kinds, FP16 {len(fp16)} kinds")
 
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     emit(lse, "k", False, out / "lse.S")
     emit(fp16, "f", True, out / "fp16.S")
-    h = ["// tools/debug/lse_check/gen.py 生成", "typedef void (*fn)(void*);",
+    h = ["// tools/debug/lse_check/gen.py generate", "typedef void (*fn)(void*);",
          "typedef struct{const char*name;fn nat,det,nop;int kind,sf,acq,rel,s,t,n,sz;unsigned dead,spill;unsigned long long va;int count;}site;"]
     h += [f"extern void k{k}_nat(void*),k{k}_det(void*),k{k}_nop(void*);" for k in range(len(lse))]
     h.append("static const site SITES[]={")
@@ -121,7 +121,7 @@ def main():
                  f'{d["s"]},{d["t"]},{d["n"]},{d.get("size", 3 if d["sf"] else 2)},{sh["dead"]:#x}u,{sh["spill"]:#x}u,{sh["va"]:#x}ull,{sh["count"]}}},')
     h.append(f"}};\n#define NSITES {len(lse)}")
     (out / "lse.h").write_text("\n".join(h) + "\n")
-    h = ["// tools/debug/lse_check/gen.py 生成", "typedef void (*fn)(void*);",
+    h = ["// tools/debug/lse_check/gen.py generate", "typedef void (*fn)(void*);",
          "typedef struct{const char*name;fn nat,det,nop;int kind,n,m,d,dead;int count;}site;"]
     h += [f"extern void f{k}_nat(void*),f{k}_det(void*),f{k}_nop(void*);" for k in range(len(fp16))]
     h.append("static const site SITES[]={")
@@ -132,7 +132,7 @@ def main():
                  f'{d.get("d", 0)},{sh["dead"]},{sh["count"]}}},')
     h.append(f"}};\n#define NSITES {len(fp16)}")
     (out / "fp16.h").write_text("\n".join(h) + "\n")
-    print("已写出", out)
+    print("written out", out)
 
     if a.compare:
         want = {}
@@ -144,7 +144,7 @@ def main():
         bad = 0
         for fo, fn_ in zip(orig.f, new.f):
             if len(fo) != len(fn_):
-                print("大小不同"); bad += 1; continue
+                print("different size"); bad += 1; continue
             so = struct.unpack_from("<Q", fo, 0x28)[0]           # 代码签名之前的部分
             maps = L._maps(fo)
             import numpy as np
@@ -156,10 +156,10 @@ def main():
                 if va is None or want.pop(va, None) != (int(wa[i]), int(wb[i])):
                     bad += 1
                     if bad <= 10:
-                        print(f"  意外改动：偏移 {off:#x} {int(wa[i]):#010x} -> {int(wb[i]):#010x}")
+                        print(f" unexpected change: offset {off:#x} {int(wa[i]):#010x} -> {int(wb[i]):#010x}")
         if want:
-            print(f"  计划里有 {len(want)} 个字没有出现在构建结果里")
-        print("核对：" + ("一致" if not bad and not want else "不一致"))
+            print(f" the plan has {len(want)} glyphs did not appear in the build result")
+        print("verify: " + ("consistent" if not bad and not want else "mismatch"))
         sys.exit(1 if bad or want else 0)
 
 

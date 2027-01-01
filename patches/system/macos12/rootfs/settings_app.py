@@ -81,7 +81,7 @@ def build(ctx, root):
 class SettingsApp(layer.Layer):
     id = "rootfs.settings_app"
     settings = {"settings_app": True}
-    note = "Refract.app 与 refract-settingsd：在设备上改本项目各代理的偏好，按需运行，不常驻"
+    note = "Refract.app and refract-settingsd: changes this project agents preferences on the device, run on demand, not resident"
 
     build = staticmethod(build)
 

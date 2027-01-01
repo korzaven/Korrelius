@@ -9,7 +9,7 @@ from core.overlay import SourceOverlay
 
 class Nfc(SourceOverlay):
     id = "rootfs.nfc"
-    note = "原机 NFC 旧固件拒绝 field-coalescing 后继续加载"
+    note = "stock NFC the old firmware refuses field-coalescing continue loading afterward"
 
     def cache_edits(self, ctx, cache):
         return ((0x1d808b18c, bytes.fromhex("34008052"), bytes.fromhex("14008052")),)

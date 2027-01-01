@@ -23,7 +23,7 @@ class DyldCache(Patch):
     versions = ("ios13", "ios14", "ios15")
     requires = ("rootfs.base_stream",)
     resumable = False            # 别的步骤改了内容也要重写；已经写好的位置只核对，很快
-    note = "写入各步骤对共享缓存的改动"
+    note = "writes each step changes to the shared cache"
 
     def signing_inputs(self, ctx):
         return {"entries": [(bytes.fromhex(entry["cdhash"]), entry["hash_type"]) for entry in plan(ctx)["trustcache_entries"]]}

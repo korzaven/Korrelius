@@ -33,12 +33,12 @@ def reply_edits(version, room, hooks):
         code, symbols = assemble(Path(__file__).with_name("motion_replies.S"), Path(work) / "motion.o",
                                  {"HOST": hex(host), version.upper(): None})
     if len(code) > end - host:
-        raise ValueError("motion_replies.S 超出可用空间")
+        raise ValueError("motion_replies.S exceeds the available space")
     return [(host, bytes(len(code)), bytes(code)), *((offset, old, isa.b(offset, host + symbols[name])) for offset, old, name in hooks)]
 
 
 class Motion(SourceOverlay):
-    note = "locationd 的本机机型与 M7 旧格式包"
+    note = "locationd this device model and M7 old-format package"
     # 各系统填
     room = ()                   # 转接代码放在 locationd 的 (开头, 末尾)
     hooks = ()                  # 三处跳转：(文件偏移, 原指令, motion_replies.S 的入口)

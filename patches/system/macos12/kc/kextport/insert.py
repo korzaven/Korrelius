@@ -95,7 +95,7 @@ def neuter(xml, bundle):
         new = body.replace(ident, ident.replace(bundle.encode(), f"com.refract.replaced.{bundle}".encode()))
         new = new.replace(b"<key>AppleSecurityExtension</key><true/>", b"")
         return xml[:a] + new + xml[z:]
-    raise ValueError(f"plist 里找不到 {bundle} 的条目")
+    raise ValueError(f"plist cannot find in {bundle} the entry of")
 
 
 def patch_plist(k, data, entries, slots, replaced):
@@ -152,14 +152,14 @@ def insert(kernel_path, work, items, sizes, replaced=()):
         uuid = hashlib.sha256(b"".join(b for _, b in blobs)).digest()[:16]
         hdr, segs = macho_header(tail, out, uuid)
         if len(hdr) > room:
-            raise ValueError(f"{bundle} 头 {len(hdr):#x} 超出预留 {room:#x}")
+            raise ValueError(f"{bundle} header {len(hdr):#x} exceeds the reserved {room:#x}")
         blobs.append((tail, hdr))
         for va, b in blobs:
             if not any(lo <= va and va + len(b) <= hi for lo, hi in regions):
-                raise ValueError(f"{bundle} 块 {va:#x}+{len(b):#x} 不在新增区里（扩容不够）")
+                raise ValueError(f"{bundle} block {va:#x}+{len(b):#x} not in the added region (not enough growth)")
             off = k.offset(va, len(b))
             if any(data[off:off + len(b)]):
-                raise ValueError(f"{bundle} 块 {va:#x} 落点不是空白")
+                raise ValueError(f"{bundle} block {va:#x} the landing spot is not blank")
             data[off:off + len(b)] = b
         if out["own_kmod"]:                         # 自己的 kmod_info：补 address/size（start/stop 已是 KASLR 槽）
             off = k.offset(kmod_va, 0xc4)
@@ -180,7 +180,7 @@ def insert(kernel_path, work, items, sizes, replaced=()):
         data_end = max(a + b for n, (a, b) in out["segs"].items() if n.startswith("__DATA"))
         data_cur = _align(max(data_end, kmod_va + 0xc4), PAGE)
     if failed:
-        raise ValueError(f"改写失败：{failed}")
+        raise ValueError(f"rewrite failed: {failed}")
     patch_plist(k, data, entries, sorted(slots), replaced)
     result = work / "kc.kextport.raw"
     result.write_bytes(data)
@@ -189,7 +189,7 @@ def insert(kernel_path, work, items, sizes, replaced=()):
     for s in slots:
         v = struct.unpack("<Q", nk.read(s, 8))[0]
         if not any(x["vm"] <= v < x["vm"] + x["vs"] for x in nk.segs if x["vs"]):
-            raise ValueError(f"KASLR 槽 {s:#x} 的值 {v:#x} 不在 KC 里")
+            raise ValueError(f"KASLR slot {s:#x} the value of {v:#x} not in KC in")
     summary = dict(kexts=report, used=dict(code=hex(code_cur - code_lo), data=hex(data_cur - pd_lo),
                                            header=hex(tail - prelink_text_chain(k)[1])),
                    expand={k_: v for k_, v in rep.items() if k_ in "NEPDI"}, replaced=list(replaced),

@@ -74,7 +74,7 @@ def address(pc, target, rd):
 def fix(code, labels, name, base, target, encode=bl):
     """汇编好的代码要放在 base：把 name 处的占位 nop 换成到 target 的跳转。"""
     if struct.unpack_from('<I', code, labels[name])[0] != NOP:
-        raise ValueError(f'{name} 处不是占位 nop')
+        raise ValueError(f'{name} this site is not a placeholder nop')
     struct.pack_into('<I', code, labels[name], encode(base + labels[name], target))
 
 

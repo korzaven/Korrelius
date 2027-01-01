@@ -57,7 +57,7 @@ def _write(cache, at, words, allow):
         if cur == x:
             continue
         if not allow(i, cur):
-            raise ValueError(f"{at + 4 * i:#x} 不是空闲区，也不是本跳板")
+            raise ValueError(f"{at + 4 * i:#x} not a free region, nor is it this trampoline")
         struct.pack_into("<I", bf, bo, x)
         changed.append((cache.paths[cache.f.index(bf)], bo))
     return changed
@@ -68,7 +68,7 @@ def _old_length(cache, at):
     data = cache.read(at, 4 * 32)
     end = bytes(data).find(NAME) if data is not None else -1
     if end < 0 or (struct.unpack_from("<I", data, 0)[0] & 0xFF00001F) != 0xB4000000:   # 开头是 cbz x0
-        raise ValueError(f"{at:#x} 处不是 gl_renderer 的跳板（找不到 {NAME!r}）")
+        raise ValueError(f"{at:#x} this site is not gl_renderer the trampoline of (cannot find {NAME!r})")
     return (end + len(NAME) + 3) // 4
 
 
@@ -78,7 +78,7 @@ def apply(paths):
     word = struct.unpack_from("<I", f, off)[0]
     if word != SITE_WORD:
         if (word >> 26) != 5:
-            raise ValueError(f"{SITE:#x} 原指令不符（缓存版本不对）")
+            raise ValueError(f"{SITE:#x} the original instruction does not match (the cache version is wrong)")
         # 已打过：按现在的 block() 重新生成原处的跳板（缓存层复用时 gen 的修正也要落到盘上）。
         # 原跳板以外只许覆盖全零字（不碰后来 lse_tramp 放进同一空闲区的东西）。
         at = isa.branch_target(word, SITE)

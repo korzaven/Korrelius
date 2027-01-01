@@ -47,7 +47,7 @@ def _cave():
     }
     for offset, word in patched.items():
         if words[offset // 4] != NOP:
-            raise ValueError("diskarbitrationd cave 占位不是 nop")
+            raise ValueError("diskarbitrationd cave the placeholder is not nop")
         words[offset // 4] = word
     # strtab 在 0x8C（4 字节对齐）：代码 + 字符串
     return struct.pack(f"<{len(words)}I", *words[:0x8C // 4]) + NAMES
@@ -58,10 +58,10 @@ def diskarbitrationd(data):
     if word == isa.bl(CALL, CAVE):
         return                                              # 已打过
     if word != CALL_OLD:
-        raise ValueError("diskarbitrationd 不是 21G115 版本")
+        raise ValueError("diskarbitrationd is not 21G115 version")
     cave = _cave()
     if any(data[CAVE - BASE:CAVE - BASE + len(cave)]):
-        raise ValueError("diskarbitrationd cave 区域不是全零")
+        raise ValueError("diskarbitrationd cave the region is not all zero")
     data[CAVE - BASE:CAVE - BASE + len(cave)] = cave
     struct.pack_into("<I", data, CALL - BASE, isa.bl(CALL, CAVE))
 

@@ -71,7 +71,7 @@ def run_stage(b):
     if stage in SYSTEM_STAGES and not system:
         return {"ok": False, "reason": "need-system"}
     if b.get("dry"):                            # 演练已删掉；还开着的旧页面会带着它来，不能当真的跑
-        raise ValueError("页面是旧版本，刷新后再试")
+        raise ValueError("the page is an old version, refresh and try again")
     if stage == "boot" and system == slots.NATIVE:      # 原机系统没有记录：走 slots boot
         args = action_args({"action": "boot", "id": system})
     else:
@@ -83,7 +83,7 @@ def run_stage(b):
 def run_action(b):
     args = action_args(b)
     if args is None:
-        raise ValueError(f"不认识的操作 {b.get('action')}")
+        raise ValueError(f"unrecognized action {b.get('action')}")
     action = b["action"]
     needs_root = action in SUDO_ACTIONS or action in RAMDISK_ACTIONS and privilege.stale_root_proxies()
     return privilege.start(args, action, b.get("password"), needs_root, b.get("theme"))

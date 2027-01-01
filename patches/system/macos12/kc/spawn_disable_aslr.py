@@ -38,14 +38,14 @@ def apply_words(data, kernel):
     """原地改 bytearray；原指令不符就拒绝。"""
     offset = kernel.offset(SITE, 4 * len(OLD))
     if struct.unpack_from(f"<{len(OLD)}I", data, offset) != OLD:
-        raise ValueError(f"{SITE:#x} 原内容不符（内核变了？）")
+        raise ValueError(f"{SITE:#x} the original content does not match (the kernel changed?)")
     struct.pack_into(f"<{len(NEW)}I", data, offset, *NEW)
 
 
 class SpawnDisableAslr(KernelStep):
     id = "kc.spawn_disable_aslr"
     feature = "macos"
-    note = "posix_spawn 的 _POSIX_SPAWN_DISABLE_ASLR 生效（要求固定地址的程序、调试器）"
+    note = "posix_spawn _POSIX_SPAWN_DISABLE_ASLR takes effect (a program requiring a fixed address, debugger)"
 
     def edit(self, ctx, ed):
         kernel, data = ed.kernel, ed.data

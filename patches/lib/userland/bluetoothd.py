@@ -25,7 +25,7 @@ def identity_edits(site, before, product):
 class Bluetooth(SourceOverlay):
     """各芯片继承它，写 id、借用的机型和其余改动；芯片组那处的偏移在 system/<系统>/rootfs/bluetooth.py。"""
     feature = "bluetooth"
-    note = "bluetoothd 的本机机型与本机 BlueTool"
+    note = "bluetoothd this device model and this device BlueTool"
     model = None                # 借用的机型的原字节，同上
     chipset_site = model_site = None    # 两处的文件偏移：(前 16 字节, 尾巴)
     edits = ()                  # 其余改动 (文件偏移, 原字节, 新字节)

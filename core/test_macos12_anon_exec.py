@@ -31,7 +31,7 @@ class FakeKernel:
 
 
 def branch(pc, word):
-    assert word >> 26 & 0x1F == 5, f"{word:#x} 不是 b/bl"
+    assert word >> 26 & 0x1F == 5, f"{word:#x} is not b/bl"
     return pc + 4 * ((word & 0x3FFFFFF) - ((word & 0x2000000) << 1))
 
 
@@ -126,7 +126,7 @@ class AnonExec(unittest.TestCase):
                 self.assertEqual((code[i] >> 31, branch(kernel.EXEC + 4 * i, code[i])), (1, anon_exec.HAS_ENTITLEMENT))
         self.assertEqual(branch(kernel.EXEC + 4 * count, code[-1]), anon_exec.EXEC_SITE + 4)
 
-    @unittest.skipUnless(platform.system() == "Darwin" and platform.machine() == "arm64", "要 Apple Silicon 的 Mac")
+    @unittest.skipUnless(platform.system() == "Darwin" and platform.machine() == "arm64", "needs Apple Silicon Mac")
     def test_both_pieces_follow_the_macos_rule(self):
         lines = ["_exec_start:"] + ["  bl _has" if w is None else f"  .long {w:#x}" for w in anon_exec.EXEC_CODE] + ["  b _exec_back"]
         lines += [f'  .asciz "{name}"' for name in anon_exec.NAMES.decode().split("\0")[:-1]] + ["  .p2align 2"]

@@ -27,7 +27,7 @@ T(uint8_t, 8) T(uint16_t, 16) T(uint32_t, 32) T(uint64_t, 64)
 """
 
 
-@unittest.skipUnless(lse_macho and platform.system() == "Darwin" and platform.machine() == "arm64", "要 Apple Silicon 的 Mac 和 capstone")
+@unittest.skipUnless(lse_macho and platform.system() == "Darwin" and platform.machine() == "arm64", "needs Apple Silicon Mac and capstone")
 class LseMacho(unittest.TestCase):
     def test_same_results_without_lse(self):
         with tempfile.TemporaryDirectory() as tmp:

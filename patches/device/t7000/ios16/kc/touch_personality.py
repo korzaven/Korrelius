@@ -70,12 +70,12 @@ def build(input_path, output_dir, model):
     output_dir.mkdir(parents=True, exist_ok=True)
     k = Kernel(input_path)
     if k.xml.count(ANCHOR + EMPTY) != 1:
-        raise ValueError(f"{KEXT} 的 IOKitPersonalities 不是空 dict，或锚点不唯一")
+        raise ValueError(f"{KEXT} IOKitPersonalities not empty dict, or the anchor is not unique")
     entry = f"<key>{escape(key)}</key>{_xml(personality(model))}".encode()
     xml = k.xml.replace(ANCHOR + EMPTY, ANCHOR + b"<dict>" + entry + b"</dict>", 1)
     seg = next(s for s in k.segs if s["name"] == "__PRELINK_INFO")
     if len(xml) > seg["fs"]:
-        raise ValueError("新 plist 比 __PRELINK_INFO 还大")
+        raise ValueError("new plist than __PRELINK_INFO still larger")
     data = bytearray(k.data)
     data[seg["fo"]:seg["fo"] + seg["fs"]] = xml + bytes(seg["fs"] - len(xml))
     out = output_dir / f"kernel.touch_{model.lower()}.raw"
@@ -87,7 +87,7 @@ def build(input_path, output_dir, model):
 class TouchPersonality(KernelStep):
     id = "kc.touch_personality"
     after = ("kc.strip",)
-    note = "原机触摸 personality"
+    note = "the original device touch personality"
 
     def build(self, ctx, source, work):
         return build(source, work, device_model(ctx))

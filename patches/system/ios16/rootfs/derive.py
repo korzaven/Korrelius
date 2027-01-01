@@ -19,7 +19,7 @@ def libraries(source_root, src, paths, work):
         for path in paths:
             missing = [load["path"] for load in source.images[path].loads if load["path"] not in target.images and load["path"] != path]
             if missing:
-                raise ValueError(f"{path}: 目标缓存缺依赖 {missing}")
+                raise ValueError(f"{path}: the target cache is missing a dependency {missing}")
             extracted = derive.extract(source, path, work / "extracted")
             entry = derive.build_one(path, extracted, work / "libraries", work, source, target, derive.Resolver(source))
             done.append((work / "libraries" / path.lstrip("/"), entry))

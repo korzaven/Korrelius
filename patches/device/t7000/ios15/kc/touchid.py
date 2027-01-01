@@ -49,7 +49,7 @@ class TouchId(KernelStep):
     id = "kc.touchid"
     requires = ("kc.legacy_sep",)
     after = ("kc.rtbuddy_legacy", "kc.boot_volumes")
-    note = "Touch ID：sbio 服务与 Mesa 收发转换（具名、非默认域不支持）"
+    note = "Touch ID: sbio the service and Mesa transceive conversion (named, a non-default domain is not supported)"
 
     def edit(self, ctx, ed):
         legacy = ctx.patch_reports["kc.legacy_sep"]

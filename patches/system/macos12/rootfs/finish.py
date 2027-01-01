@@ -29,7 +29,7 @@ class Finish(Patch):
     role = "finalize"
     feature = "macos"
     requires = ("rootfs.userland",)
-    note = "原机固件（Wi-Fi/蓝牙/触控）、出厂数据、SEP 固件与票据放 iSCPreboot 路径、首次启动"
+    note = "the original device firmware (Wi-Fi/Bluetooth/touch), factory data, SEP place firmware and ticket iSCPreboot path, first boot"
 
     def apply(self, ctx, art=None):
         from patches.system.macos12.rootfs import firstboot
@@ -44,7 +44,7 @@ class Finish(Patch):
         session.sh(f"mkdir -p {HW_MNT} /mnt6{FACTORY}")
         hardware = Apfs(ctx).slice_by_role(HARDWARE_ROLE)      # 原机 Hardware/Update 在 s3、s5 的次序每次刷机不固定，按 role 找
         if hardware is None:
-            raise RuntimeError("容器里找不到 role=Hardware 的卷")
+            raise RuntimeError("not found in the container role=Hardware volume")
         session.mount(hardware, HW_MNT, ro=True)
         session.sh(f"cp -Rp {HW_MNT}/FactoryData/System/Library/Caches/com.apple.factorydata /mnt6{FACTORY}/")
         session.umount(HW_MNT)

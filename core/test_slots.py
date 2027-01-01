@@ -79,14 +79,14 @@ class AllocationTests(unittest.TestCase):
 
     def test_names_can_be_set_and_are_checked(self):
         state, sid = with_system()
-        state = slots.set_name(state, sid, "  我的 iOS  ")
-        self.assertEqual(state["systems"][sid]["names"], {"system": "我的 iOS", "data": "我的 iOS - Data"})
+        state = slots.set_name(state, sid, " My iOS ")
+        self.assertEqual(state["systems"][sid]["names"], {"system": "My iOS", "data": "My iOS - Data"})
         for bad in ("", "a/b", "Data", "x" * 250):
             with self.assertRaises(slots.SlotError):
                 slots.set_name(state, sid, bad)
         state2, sid2 = with_system(state, system=6, data=7)
         with self.assertRaises(slots.SlotError):
-            slots.set_name(state2, sid2, "我的 iOS")
+            slots.set_name(state2, sid2, "My iOS")
 
 
 class ChangeTests(unittest.TestCase):

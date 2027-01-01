@@ -20,7 +20,7 @@ from patches.system.macos12.rootfs.ipados import DISPLAY_ROTATION
 from patches.lib.userland.dyld_cache import patch_words
 
 if DISPLAY_ROTATION not in (90, 270):
-    raise ValueError(f"DISPLAY_ROTATION 只能是 90 或 270，现在是 {DISPLAY_ROTATION}")
+    raise ValueError(f"DISPLAY_ROTATION can only be 90 or 270, is now {DISPLAY_ROTATION}")
 
 NOP = 0xD503201F
 MOV_W8_0 = 0x52800008

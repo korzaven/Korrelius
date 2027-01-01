@@ -56,7 +56,7 @@ def devices():
 def use(name, remember=True):
     """选定当前设备（写进环境变量，子进程跟着用）；remember 时记成“上次设备”。"""
     if name not in devices():
-        raise KeyError(f"没有设备 {name}（可选 {', '.join(devices())}）")
+        raise KeyError(f"no device {name} (optional {', '.join(devices())})")
     os.environ[DEVICE_ENV] = name
     if not remember or "REFRACT_SLOTS_STATE" in os.environ:         # 离线对比之类的隔离运行，不改用户的“上次设备”
         return
@@ -164,9 +164,9 @@ def current():
         name = None
     if name in known:
         return name
-    raise KeyError(f"有多台设备（{', '.join(known)}），不知道要操作哪一台。\n"
-                   "  · 让设备进入 DFU 模式再运行，会按型号自动识别；\n"
-                   f"  · 或用 --device 指定，例如 --device {known[0]}")
+    raise KeyError(f"there are multiple devices ({', '.join(known)}), do not know which one to operate. \n"
+                   " put the device into DFU mode, then run, it will auto-detect by model; \n"
+                   f" or use --device specify, e.g. --device {known[0]}")
 
 
 def require():
@@ -274,7 +274,7 @@ def load(name):
     dev = device(device_name)
     table = ports(device_name)
     if system_name not in table:
-        raise KeyError(f"{dev['name']}（{device_name.upper()}）没有 {system_name}（可选 {', '.join(table)}）")
+        raise KeyError(f"{dev['name']} ({device_name.upper()})no {system_name} (optional {', '.join(table)})")
     port = table[system_name]
     t = _base(dev)
     for key, value in {**system(system_name), **port}.items():
@@ -306,7 +306,7 @@ def drop_features(features, drop):
     """去掉 drop 里的功能；关不掉的抛 ValueError。"""
     stuck = [f for f in drop if f in MERGED or f == fixed_feature(features)]
     if stuck:
-        raise ValueError(f"{', '.join(stuck)} 是系统必需的，不能关")
+        raise ValueError(f"{', '.join(stuck)} is required by the system, cannot be turned off")
     return [f for f in features if f not in drop]
 
 
@@ -321,12 +321,12 @@ def experimental_gate(t, allow=False, readonly=False):
     时返回一句警告给调用方打印；否则抛 ExperimentalTarget。只看清单里的标记，不认具体设备或系统。"""
     if not t.get("experimental"):
         return None
-    what = f"{t['name']} 是实验性目标：从未完整构建、也没在设备上验证过，补丁偏移、donor 资源和设备树都可能不对"
+    what = f"{t['name']} is an experimental target: never fully built, and has not been validated on a device, patch offsets, donor donor assets and the device tree may all be wrong"
     if allow:
-        return f"{what}；已用 --allow-experimental 放行，刷入前请确认有可恢复的原机系统"
+        return f"{what}; used --allow-experimental allowed through, before flashing, make sure you have a recoverable stock system"
     if readonly:
-        return f"{what}；本次不碰设备、不产出，照常执行"
-    raise ExperimentalTarget(f"{what}。确认要试，加 --allow-experimental")
+        return f"{what}; does not touch the device this time, produces nothing, runs as usual"
+    raise ExperimentalTarget(f"{what}. to confirm and try, add --allow-experimental")
 
 
 def apply_settings(t, overrides):
@@ -380,7 +380,7 @@ def split_bootargs(text):
             current.append(ch)
             started = True
     if quote:
-        raise BootArgsError(f"boot-args 的引号没有闭合：{text}")
+        raise BootArgsError(f"boot-args quotes are not closed: {text}")
     if started:
         tokens.append("".join(current))
     return tokens
@@ -406,9 +406,9 @@ def check_bootargs_length(text, reserve=0, what="boot-args"):
     size = len(text.encode())
     limit = BOOTARGS_MAX - reserve
     if size > limit:
-        extra = f"（另需给自动追加的 rd=…/refract_safe=1 留 {reserve} 字节）" if reserve else ""
-        raise BootArgsError(f"{what} 共 {size} 字节，超过上限 {limit} 字节{extra}：设备上会被截断、末尾参数丢失。"
-                            f"请删掉不需要的项再试：{text}")
+        extra = f" (also leaving room for the auto-appended rd=…/refract_safe=1 leave {reserve} bytes)" if reserve else ""
+        raise BootArgsError(f"{what} total {size} bytes, over the limit {limit} bytes{extra}: will be truncated on the device, trailing arguments are lost. "
+                            f"remove the items you do not need and try again: {text}")
 
 
 def merge_bootargs(custom, required=()):
@@ -440,5 +440,5 @@ def merge_bootargs(custom, required=()):
         elif not _same_value(bootarg_key_value(present[key])[1], value):
             overridden.append((item, present[key]))
     merged = " ".join(tokens)
-    check_bootargs_length(merged, reserve=BOOTARGS_RESERVE, what="合并必需项后的自定义 boot-args")
+    check_bootargs_length(merged, reserve=BOOTARGS_RESERVE, what="custom, after merging the required items boot-args")
     return merged, added, overridden, dropped

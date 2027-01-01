@@ -10,7 +10,7 @@ from unittest import mock
 from core import decmpfs, rootread
 
 
-@unittest.skipIf(os.geteuid() == 0, "root 什么都读得了")
+@unittest.skipIf(os.geteuid() == 0, "root can read anything")
 class RootReadTest(unittest.TestCase):
     def setUp(self):
         base = Path(tempfile.mkdtemp()).resolve()

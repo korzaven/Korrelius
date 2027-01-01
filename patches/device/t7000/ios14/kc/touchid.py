@@ -33,7 +33,7 @@ class TouchId(KernelStep):
     id = "kc.touchid"
     requires = ("kc.legacy_sep",)
     after = ("kc.rtbuddy_legacy", "kc.boot_volumes")
-    note = "Touch ID：sbio 服务与 iOS 12 SEP 收发桥"
+    note = "Touch ID: sbio the service and iOS 12 SEP transceive bridge"
 
     def edit(self, ctx, ed):
         publish_sbio(ed, int(ctx.patch_reports["kc.legacy_sep"]["service_count"], 16))

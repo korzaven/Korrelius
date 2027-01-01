@@ -11,9 +11,9 @@ from .slots_device import validate_slot_volume_names
 def bind_volumes(ctx, system, data, preboot=None):
     minimum = ctx.t["volumes"].get("min_slice", 1)
     if system is None or data is None:
-        log.die("没有绑定系统：用 --system 指定（slots list 查看已有系统）")
+        log.die("no system bound: use --system specify (slots list view existing systems)")
     if not minimum <= system <= 100 or not minimum <= data <= 100 or system == data:
-        log.die(f"System/Data 需要不同的卷号，范围为 s{minimum}–s100")
+        log.die(f"System/Data need different volume numbers, range is s{minimum}–s100")
     ctx.t["mounts"].update(system_b=system, data_b=data)
     ctx.t["mounts"].pop("preboot", None)
     if preboot:
@@ -32,7 +32,7 @@ def restore_layout(ctx):
     if path.is_file():
         layout = json.loads(path.read_text())
         if layout["target"] != ctx.t["name"] or layout["build"] != ctx.t.get("build"):
-            log.die("工作目录属于另一系统目标，请更换 --workdir")
+            log.die("the work directory belongs to another system target, please change --workdir")
         if (layout["system"], layout["data"]) != (ctx.slot["system"], ctx.slot["data"]):
             return
         ctx.hook("restore_layout", layout)
@@ -68,7 +68,7 @@ class IndependentInstallation:
             self.mount(self.ctx.t["mounts"]["native"], "/mnt1", ro=True)
             mounts = self.session.sh("/sbin/mount").decode()
             if not any("disk0s1s1 on /mnt1 " in line and "read-only" in line for line in mounts.splitlines()):
-                log.die("SystemA 需要只读挂载")
+                log.die("SystemA needs a read-only mount")
         self.ctx.verify_device_system(self.session)
         if create and self.encrypted_data:
             self.session.require_sep()
@@ -84,13 +84,13 @@ class IndependentInstallation:
             if index not in present:
                 if single and label == "Data":
                     continue
-                log.die(f"s{index} 不存在：{slot['id']} 的 {label} 卷还没建，先跑 volumes（或端到端）")
+                log.die(f"s{index} does not exist: {slot['id']} {label} the volume is not built yet, run first volumes (or end-to-end)")
         if not single:
             encrypted = apfs.enc_state(present[slot["data"]][2]) == "encrypted"
             if encrypted != self.encrypted_data:
-                log.die(f"s{slot['data']} 的保护模式与系统 {slot['id']} 的配置不符")
+                log.die(f"s{slot['data']} protection mode, and system {slot['id']} config does not match")
         if slot.get("preboot") and slot["preboot"] not in present:
-            log.die(f"s{slot['preboot']} 不存在：{slot['id']} 的 Preboot 卷没了，先跑 volumes（或端到端）")
+            log.die(f"s{slot['preboot']} does not exist: {slot['id']} Preboot the volume is gone, run first volumes (or end-to-end)")
         validate_slot_volume_names(self.ctx, present.values())
         bind_volumes(self.ctx, slot["system"], slot["data"], slot.get("preboot"))
         self.ctx.hook("volumes_selected", present[slot["system"]], present.get(slot["data"]))

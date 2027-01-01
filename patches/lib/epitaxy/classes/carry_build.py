@@ -60,7 +60,7 @@ def ready(shared, bundle, typing=None):
     """不用等前面的 kext 就能算的：改写方案、改好指令的旧内核、外部地址。typing：给了就先推这个 kext 的指针类型，记在里面。"""
     twice = shared.ctx.twice(bundle, shared.base.k.kexts)
     if twice:
-        raise ValueError(f"{bundle}: 同名类会重复注册，先剥掉 " + "，".join(f"{b}（{len(names)} 个：{names[0]} …）" for b, names in twice.items()))
+        raise ValueError(f"{bundle}: a same-name class will be registered twice, strip first " + ", ".join(f"{b} ({len(names)}: {names[0]} …)" for b, names in twice.items()))
     if codeless(shared, bundle):
         if typing is not None:
             typing[bundle] = {}
@@ -85,7 +85,7 @@ def place(shared, bundle, prepared, current, moved, output_dir):
         t = Kernel(current)
         data, info = bytearray(t.data), shared.donor.k.kexts[bundle]
         if missing := sorted(set(info.get("OSBundleLibraries", {})) - set(t.kexts)):
-            raise ValueError(f"{bundle}: 依赖 {missing} 不在")
+            raise ValueError(f"{bundle}: dependencies {missing} not in")
         emit.patch_plist(t, data, info, [], compact_added=True, append=True)
         out = output_dir / f"kernel.{name}.raw"
         out.write_bytes(data)
@@ -94,7 +94,7 @@ def place(shared, bundle, prepared, current, moved, output_dir):
     carry.moved, t = moved, KC(current, base=shared.base)
     missing = sorted(carry.parents - set(t.k.kexts))
     if missing:
-        raise ValueError(f"{bundle}: 父类所在的 {missing} 没有搬成")
+        raise ValueError(f"{bundle}: where the parent class is {missing} was not moved")
     overrides, agree, clash, none = carry.overrides(outside, shared.resolve, t.k)
     for a, *both in clash[:]:                                                             # 两个说法里只有一个还在原来那个 kext 里：就是它
         home = (d.owner(a) or [None])[0]
@@ -118,14 +118,14 @@ def place(shared, bundle, prepared, current, moved, output_dir):
             overrides[a] = carry.rebase(to, t.k)
             none.remove(a)
     if clash or none:
-        raise ValueError(f"{bundle}: 外部地址\n" + "\n".join([f"  冲突 {a:#x} → {x:#x} / {y:#x}" for a, x, y in clash] + [f"  没有对应 {a:#x}" for a in none]))
+        raise ValueError(f"{bundle}: external address\n" + "\n".join([f" conflict {a:#x} → {x:#x} / {y:#x}" for a, x, y in clash] + [f" no match {a:#x}" for a in none]))
     panic = shared.ctx.k13.symbols["_panic"]
     for a, to in overrides.items():
         if a in found or carry._relocated(a) == to:                                              # 前面刚搬进来的，放在扩出来的空间里，不属于任何段
             continue
         old, new = d.owner(a), t.owner(to)
         if not old or not new or old[0] != new[0] and to != panic and a not in PORT.MANUAL and PORT.SAME_AS.get(old[0]) != new[0]:
-            raise ValueError(f"{bundle}: {a:#x}（{old}）对到了 {to:#x}（{new}）")
+            raise ValueError(f"{bundle}: {a:#x} ({old})matched to {to:#x} ({new})")
     if written:
         data = bytearray(t.k.data)
         for at, code in written.items():
@@ -158,7 +158,7 @@ def checked(bundle, placed, out):
     check()
     left = leftovers(carry, Kernel(out), layout)
     if left:
-        raise ValueError(f"{bundle}: 还引用着旧类 {[(hex(a), hex(b)) for a, b in left]}")
+        raise ValueError(f"{bundle}: still references the old class {[(hex(a), hex(b)) for a, b in left]}")
     return dict(done, compared=carry.compared, differs=[[hex(x) if isinstance(x, int) else x for x in row] for row in carry.differs],
                 against={hex(a): [hex(x) for x in v] for a, v in carry.against.items()}, agree=agree, supplied=supplied)
 
@@ -193,7 +193,7 @@ def _build(input_path, output_dir, keep_going):
         except Exception as e:                                                       # noqa: BLE001
             if not keep_going:
                 raise
-            return None, f"{type(e).__name__}: {e}" + (f"（{traceback.extract_tb(e.__traceback__)[-1]}）" if not isinstance(e, ValueError) else "")
+            return None, f"{type(e).__name__}: {e}" + (f" ({traceback.extract_tb(e.__traceback__)[-1]})" if not isinstance(e, ValueError) else "")
 
     def step(bundle, prepared, held):
         if prepared[1]:
@@ -219,9 +219,9 @@ def _build(input_path, output_dir, keep_going):
 
 def report(result):
     for bundle, r in result["kexts"].items():
-        print("搬好", bundle, {k: v for k, v in r.items() if k in ("edits", "agree", "supplied", "stopped", "sizes", "tramps", "compared")})
+        print("moved", bundle, {k: v for k, v in r.items() if k in ("edits", "agree", "supplied", "stopped", "sizes", "tramps", "compared")})
     for bundle, why in result["failed"].items():
-        print("没搬", bundle, why[:1500])
+        print("not moved", bundle, why[:1500])
     print(result["output_kernel"])
 
 

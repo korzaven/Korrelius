@@ -9,7 +9,7 @@ ENTITLEMENT = b"com.apple.private.amfi.can-check-trust-cache"
 class AmfiTrustcacheQuery(KernelStep):
     id = "kc.amfi_trustcache_query"
     feature = "macos"
-    note = "放开 AMFI 信任缓存查询（anchor apple 求值要用），authd/系统偏好设置才认改写后的系统进程"
+    note = "release AMFI trust-cache lookup (anchor apple evaluation needs), authd/so authd / System Preferences will accept the rewritten system processes"
 
     def edit(self, ctx, ed):
         cfg = _sites.load(ctx, "AMFI_TRUSTCACHE_QUERY")
@@ -17,7 +17,7 @@ class AmfiTrustcacheQuery(KernelStep):
         va = cfg["entitlement_va"]
         if va is not None:
             if kernel.read(va, len(ENTITLEMENT)) != ENTITLEMENT:
-                raise ValueError("AMFI can-check-trust-cache 入口变化")
+                raise ValueError("AMFI can-check-trust-cache the entry changed")
         elif ENTITLEMENT not in kernel.data:
-            raise ValueError("AMFI can-check-trust-cache 入口变化")
+            raise ValueError("AMFI can-check-trust-cache the entry changed")
         ed.write(cfg["site"], OLD, NEW)

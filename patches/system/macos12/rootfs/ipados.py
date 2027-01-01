@@ -179,7 +179,7 @@ H264_SANDBOXES = (*(
     f"System/Library/Frameworks/VideoToolbox.framework/Versions/A/XPCServices/{n}.xpc/Contents/Resources/VTDecoderSandboxProfile.sb"
     for n in ("VTDecoderXPCService", "VTDecoderXPCServiceZonto")),
     "System/Library/Frameworks/WebKit.framework/Versions/A/Resources/com.apple.WebKit.GPUProcess.sb")
-H264_SANDBOX_RULE = (';; refract: A8X 的 H.264 硬解码（VXD393）\n(allow iokit-open-service\n\t\t(iokit-registry-entry-class "AppleVXD393"))\n'
+H264_SANDBOX_RULE = (';; refract: A8X H.264 hardware decode (VXD393)\n(allow iokit-open-service\n\t\t(iokit-registry-entry-class "AppleVXD393"))\n'
                      '(allow iokit-open\n\t\t(iokit-user-client-class "AppleVXD393UserClient"))\n')
 H264_SHIMS = {
     "/System/Library/PrivateFrameworks/CMCapture.framework/CMCapture":
@@ -206,7 +206,7 @@ H264_ENC_BUNDLE = "System/Library/Video/Plug-Ins/AVEH264Encoder.bundle"
 H264_ENC_SANDBOXES = tuple(
     f"System/Library/Frameworks/VideoToolbox.framework/Versions/A/XPCServices/{n}.xpc/Contents/Resources/VTEncoderSandboxProfile.sb"
     for n in ("VTEncoderXPCService", "VTEncoderXPCServiceZonto"))
-H264_ENC_SANDBOX_RULE = (';; refract: A8X 的 H.264 硬编码（AVE）\n(allow iokit-open-service\n\t\t(iokit-registry-entry-class "AppleAVEDriver"))\n'
+H264_ENC_SANDBOX_RULE = (';; refract: A8X H.264 hardcode (AVE)\n(allow iokit-open-service\n\t\t(iokit-registry-entry-class "AppleAVEDriver"))\n'
                          '(allow iokit-open\n\t\t(iokit-user-client-class "AppleAVEUserClient"))\n')
 H264_ENC_SHIMS = {
     "/System/Library/PrivateFrameworks/CMCapture.framework/CMCapture":
@@ -273,13 +273,13 @@ MT_MERGE_DAEMON = "System/Library/LaunchDaemons/com.apple.mtmergeprops.plist"
 DISPLAY_ROTATION = 90            # 横屏：90 = 界面顶边在面板左边（Home 键在左）；Home 键在右用 270
 # WindowServer 沙盒只放行 Mac 触控板的用户客户端（AppleMultitouchDeviceUserClient 等），iOS 驱动的另加
 WS_SANDBOX = "System/Library/Sandbox/Profiles/com.apple.WindowServer.sb"
-WS_SANDBOX_RULE = ('\n;; refract: iOS 内核的触摸屏驱动\n'
+WS_SANDBOX_RULE = ('\n;; refract: iOS the kernel touchscreen driver\n'
                    '(allow iokit-open (iokit-registry-entry-class "AppleMultitouchSPIUserClient"))\n'
                    '(allow iokit-set-properties (iokit-registry-entry-class "AppleMultitouchN1SPI"))\n'
-                   ';; refract: 电量计插件（AppleHDQGasGaugeHID）直接读写 HDQ 串口，并开控制用户客户端\n'
+                   ';; refract: the fuel-gauge plugin (AppleHDQGasGaugeHID)direct read/write HDQ serial, and open the control user client\n'
                    '(allow file-read* file-write-data file-ioctl (literal "/dev/cu.gas-gauge"))\n'
                    '(allow iokit-open (iokit-registry-entry-class "AppleHDQGasGaugeControlUserClient"))\n'
-                   ';; refract: 触摸插件的校准/参数覆盖文件（只读；插件自己校验 root 属主与权限）\n'
+                   ';; refract: the touch plugin calibration/the parameter override file (read-only; the plugin verifies itself root owner and permissions)\n'
                    '(allow file-read* (literal "/Library/Preferences/com.refract.touch.plist"))\n')
 DRIVERKIT_DAEMON = "System/Library/LaunchDaemons/com.apple.driverkitd.plist"
 # 电量计插件由 WindowServer（macOS 的 HID 事件系统宿主）加载，它打开 AppleHDQGasGaugeControlUserClient 时
@@ -387,7 +387,7 @@ def _movz_w1(imm):
 def _bias_selectors(binary, sites):
     """选择子 +0x1000、featureProfile 改 6。sites：芯片层的 agx_sites 模块。"""
     if set(sites.SELECTORS.values()) != KERNEL_PASSTHROUGH:
-        raise ValueError(f"{sites.__name__} 的 SELECTORS 与 iogpu_compat.c ios_selector_ok 不一致")
+        raise ValueError(f"{sites.__name__} SELECTORS and iogpu_compat.c ios_selector_ok mismatch")
     words = {at: (_movz_w1(sel), _movz_w1(sel + SELECTOR_BIAS)) for at, sel in sites.SELECTORS.items()}
     words[sites.FEATURE_PROFILE_AT] = (_movz(0, FEATURE_PROFILE_IOS), _movz(0, FEATURE_PROFILE_MAC))
     _patch_words(binary, words)
@@ -401,7 +401,7 @@ def _patch_words(binary, words):
         if cur == new:
             continue
         if cur != old:
-            raise ValueError(f"{binary.name} +{at:#x} 原指令不符：{cur.hex()}")
+            raise ValueError(f"{binary.name} +{at:#x} the original instruction does not match: {cur.hex()}")
         data[at:at + 4] = new
     binary.write_bytes(data)
 
@@ -526,7 +526,7 @@ def _ws_sandbox_digest():
 
 def _add_ws_sandbox(ctx, work, info):
     """早先生成的层：WindowServer 沙盒规则有变（如新加的触摸校准文件放行），从原版重写（文本配置，不进信任缓存）。"""
-    log.log("ipados 层：更新 WindowServer 沙盒规则…")
+    log.log("ipados layer: update WindowServer sandbox rules…")
     _ws_sandbox(work / "root", Path(ctx.mount_userland()))
     info = {**info, "ws_sandbox": _ws_sandbox_digest()}
     (work / "ipados.json").write_text(json.dumps(info, indent=1) + "\n")
@@ -547,7 +547,7 @@ def _h264_sandbox_digest():
 
 def _add_h264_sandboxes(ctx, work, info):
     """早先生成的层：放行硬件编解码的沙盒清单或规则有变（如新加的 WebKit GPU 进程），从原版重写（文本配置，不进信任缓存）。"""
-    log.log("ipados 层：更新 H.264 硬件编解码的沙盒规则…")
+    log.log("ipados layer: update H.264 sandbox rules for the hardware codec…")
     _h264_sandboxes(work / "root", Path(ctx.mount_userland()))
     info = {**info, "h264_sandbox": _h264_sandbox_digest()}
     (work / "ipados.json").write_text(json.dumps(info, indent=1) + "\n")
@@ -624,7 +624,7 @@ def _helper_paths(root):
 
 def _helpers(ctx, work, info):
     """早先生成的层重编本层的小程序（源码或编译参数有变，如补上 -mcpu=apple-a8），旧 cdhash 从清单删掉。"""
-    log.log("ipados 层：重编触摸插件、解码桩库、电量计桩库…")
+    log.log("ipados layer: recompile the touch plugin, the decode stub library, the fuel-gauge stub library…")
     root, mac = work / "root", Path(ctx.mount_userland())
     stale = [h for path in _helper_paths(root) for h in _hashes_of(path)]
     fresh = [*_touch_plugin(root, mac), *_hevc_stubs(root), ios_binary.sign(root / HEVC_BUNDLE),
@@ -679,7 +679,7 @@ def _compiler_service(ctx, root, mac):
 
 def _add_userland(ctx, work, info):
     """早先生成的层：改写层里的来源二进制或改法有变，重做这些文件，旧 cdhash 从清单删掉。"""
-    log.log("ipados 层：用户态改写层有变，重做 WindowServer 等加 entitlement/补丁的二进制与 MTLCompilerService…")
+    log.log("ipados layer: the userland rewrite layer changed, redo WindowServer and so on, add entitlement/the patch binary and MTLCompilerService…")
     root, mac = work / "root", Path(ctx.mount_userland())
     stale = [h for path in (*(root / rel for rel, _ in _userland_patched()), root / COMPILER_SERVICE)
              for h in _hashes_of(path)]
@@ -711,10 +711,10 @@ def _gpu_analysis(ctx, root, mac):
             (root / rel).write_bytes((mac / rel).read_bytes())
         done.append(rel.rsplit("/", 1)[1])
     if off:
-        log.log(f"ipados 层：后台 GPU 分析默认关闭（{', '.join(done) or '系统盘上没有对应的 launchd 配置'}）")
+        log.log(f"ipados layer: background GPU analysis is off by default ({', '.join(done) or 'nothing matching on the system disk launchd config'})")
     else:
-        log.log(f"ipados 层：后台 GPU 分析保持开启，放入原版 launchd 配置以覆盖之前装过的 Disabled 副本"
-                f"（{', '.join(done) or '系统盘上没有对应的 launchd 配置'}）")
+        log.log(f"ipados layer: background GPU analysis stays on, put in the original launchd config to override what was installed before Disabled copy"
+                f" ({', '.join(done) or 'nothing matching on the system disk launchd config'})")
 
 
 def _gpu_analysis_digest(ctx):
@@ -736,14 +736,14 @@ def _bluetooth(root, mac):
     (root / BT_LINK).unlink(missing_ok=True)
     daemon = plistlib.loads((mac / BT_DAEMON).read_bytes())
     if "SandboxProfile" in daemon:
-        raise ValueError("bluetoothd 的 launchd 项带 SandboxProfile，启动包装会被沙盒拦住")
+        raise ValueError("bluetoothd launchd the entry carries SandboxProfile, the boot wrapper will be blocked by the sandbox")
     argv = list(daemon.get("ProgramArguments") or [daemon["Program"]])
     program = daemon.get("Program", argv[0])
     if not program.endswith("/bluetoothd"):
-        raise ValueError(f"bluetoothd 的 launchd 项程序不是 bluetoothd：{program}")
+        raise ValueError(f"bluetoothd launchd the entry program is not bluetoothd: {program}")
     # 包装要 chown/chmod 串口节点、建 /dev 下的软链接，只能以 root 跑；launchd 项改成别的用户时同样报错，不静默装坏
     if daemon.get("UserName", "root") != "root":
-        raise ValueError(f"bluetoothd 的 launchd 项 UserName 是 {daemon['UserName']}，启动包装需要 root")
+        raise ValueError(f"bluetoothd launchd items UserName is {daemon['UserName']}, the boot wrapper needs root")
     daemon["Program"] = "/bin/sh"
     daemon["ProgramArguments"] = ["/bin/sh", "-c", BT_WRAPPER, program, *argv[1:]]
     daemon.setdefault("EnvironmentVariables", {})["BT_HCI_TRANSPORT"] = BT_TRANSPORT
@@ -759,7 +759,7 @@ def _bt_digest():
 
 def _add_bluetooth(ctx, work, info):
     """早先生成的层：bluetoothd 的 launchd 项换成带启动包装的，删掉旧的建链接守护进程。"""
-    log.log("ipados 层：bluetoothd 改由启动包装建 /dev/cu.BLTH 并收紧串口节点权限…")
+    log.log("ipados layer: bluetoothd now built by the boot wrapper /dev/cu.BLTH and tighten serial node permissions…")
     _bluetooth(work / "root", Path(ctx.mount_userland()))
     info = {**info, "bt": _bt_digest()}
     (work / "ipados.json").write_text(json.dumps(info, indent=1) + "\n")
@@ -776,7 +776,7 @@ def _add_h264(ctx, work, info, library, mark):
     root = work / "root"
     ipad, mac = Path(ctx.mount_rootfs(ctx.t["gpu_source"])), Path(ctx.mount_userland())
     bundle, shims, _, exports = H264_BUNDLES[library]
-    log.log(f"ipados 层：补 H.264 硬件编解码（{Path(bundle).stem}）…")
+    log.log(f"ipados layer: patch H.264 hardware codec ({Path(bundle).stem})…")
     _h264_sandboxes(root, mac)
     with CacheIndex(ipad / IOS_CACHE) as source, CacheIndex(mac / MAC_CACHE) as target:
         own, real = set(libraries(ctx)), set(target.images)
@@ -833,7 +833,7 @@ def _gl_renderer_binary(ctx):
 # GL 渲染器按 GPU 型号写死了能力表，A8X 落在 Apple5（A12）那一张上。点的最大尺寸表里是 16，M1 的是 64，A8X 支持 64。
 # 每处改动必须恰好出现一次，否则停下。
 GL_RENDERER_EDITS = (
-    ("点的最大尺寸", bytes.fromhex("df0c001000000000000080410000804100000000"), 8, bytes.fromhex("00008041"), bytes.fromhex("00008042")),
+    ("the maximum size of the point", bytes.fromhex("df0c001000000000000080410000804100000000"), 8, bytes.fromhex("00008041"), bytes.fromhex("00008042")),
 )
 
 
@@ -841,14 +841,14 @@ def _patch_gl_renderer(data):
     """按 GL_RENDERER_EDITS 改渲染器主程序（bytearray，原地）。"""
     for name, pattern, offset, old, new in GL_RENDERER_EDITS:
         if data.count(pattern) != 1:
-            log.die(f"GL 渲染器：找不到唯一的“{name}”位置（{data.count(pattern)} 处），系统版本变了？")
+            log.die(f"GL renderer: cannot find a unique one“{name}”location ({data.count(pattern)} places), the system version changed? ")
         at = data.index(pattern) + offset
         assert data[at:at + 4] == old
         data[at:at + 4] = new
 
 
 def _gl_window_digest(ctx):
-    return _digest(_HERE / "gl/gl_window_shim.m", Path(lse_macho.__file__), Path(lse_macho.L.__file__), GL_WINDOW_SHIM, "整包取系统盘",
+    return _digest(_HERE / "gl/gl_window_shim.m", Path(lse_macho.__file__), Path(lse_macho.L.__file__), GL_WINDOW_SHIM, "take the whole system-disk package",
                    CLANG_A8, _gl_renderer_binary(ctx), repr(GL_RENDERER_EDITS), *_source(_gl_window, _patch_gl_renderer))
 
 
@@ -871,7 +871,7 @@ def _camera_digest():
 def _add_camera(ctx, work, info):
     """早先生成的层重编摄像头守护进程与 DAL 插件（源码或编译参数有变；旧层没有这个标记时也重做一次），
     旧 cdhash 从清单删掉。"""
-    log.log("ipados 层：重编摄像头守护进程与 DAL 插件…")
+    log.log("ipados layer: recompile the camera daemon and DAL plugin…")
     root = work / "root"
     ipad, mac = Path(ctx.mount_rootfs(ctx.t["gpu_source"])), Path(ctx.mount_userland())
     stale = [h for path in (root / camera.DAEMON, root / camera.PLUGIN) for h in _hashes_of(path)]
@@ -923,7 +923,7 @@ def _add_gl(ctx, work, info):
 
     root = work / "root"
     ipad, mac = Path(ctx.mount_rootfs(ctx.t["gpu_source"])), Path(ctx.mount_userland())
-    log.log("ipados 层：补 OpenGL 走 GPU（GL 插件、中继、MTLCompiler、驱动垫片）…")
+    log.log("ipados layer: patch OpenGL over GPU (GL plugin, relay, MTLCompiler, driver shim)…")
     library = "/System/Library/Frameworks/OpenGLES.framework/libGLVMPlugin.dylib"
     compiler = root / PLACE["/System/Library/PrivateFrameworks/MTLCompiler.framework/MTLCompiler"].lstrip("/")
     driver_bundle = (root / agx_shim(ctx).lstrip("/")).parent
@@ -965,7 +965,7 @@ def _metal_headers(ipad, root):
 
 def _add_metal_headers(ctx, work, info):
     """早先生成的层补 Metal 头文件与运行库。"""
-    log.log("ipados 层：补 iPadOS 的 Metal 头文件与运行库…")
+    log.log("ipados layer: patch iPadOS Metal header files and runtime library…")
     _metal_headers(Path(ctx.mount_rootfs(ctx.t["gpu_source"])), work / "root")
     info = {**info, "metal_rt": True}
     (work / "ipados.json").write_text(json.dumps(info, indent=1) + "\n")
@@ -994,7 +994,7 @@ def _gl_window(ctx, root, mac):
     _patch_gl_renderer(data)
     binary.unlink()
     data, changed, left = lse_macho.convert(ios_binary.relink(data, _SamePath(), (GL_WINDOW_SHIM,)))
-    log.log(f"GL 渲染器：{changed} 条 LSE 指令改成原生" + (f"，{left} 条没法改" if left else ""))
+    log.log(f"GL renderer: {changed} entries LSE change the instruction to native" + (f", {left} cannot be changed" if left else ""))
     binary.write_bytes(data)
     binary.chmod(0o755)
     shim = root / GL_WINDOW_SHIM.lstrip("/")
@@ -1007,7 +1007,7 @@ def _gl_window(ctx, root, mac):
 
 def _add_gl_window(ctx, work, info):
     """早先生成的层补 OpenGL 窗口垫片。"""
-    log.log("ipados 层：补 OpenGL 窗口在 GPU 上显示（渲染器垫片）…")
+    log.log("ipados layer: patch OpenGL the window is at GPU shown on (the renderer shim)…")
     root = work / "root"
     stale = [h for path in (root / GL_WINDOW_SHIM.lstrip("/"), root / GL_RENDERER) for h in _hashes_of(path)]
     hashes = _gl_window(ctx, root, Path(ctx.mount_userland()))
@@ -1028,7 +1028,7 @@ def build(ctx):
             daemon = work / "root" / TRACKPAD_DAEMON
             info = {**_swap_hashes(info, _hashes_of(daemon), [_trackpadd(daemon)]), "trackpadd": digest}
             report.write_text(json.dumps(info, indent=1) + "\n")
-            log.log("ipados 层：触摸板守护进程源码或编译参数有变，已重编")
+            log.log("ipados layer: the trackpad daemon source or build flags changed, already recompiled")
         if not info.get("h264"):                 # 早先生成的层没有 H.264 硬解码 bundle：只补这一个
             info = _add_h264(ctx, work, info, H264_DECODER, "h264")
         if not info.get("h264_enc"):             # 同上，硬编码 bundle
@@ -1110,13 +1110,13 @@ def build(ctx):
             decl["UTTypeDescription"] = decl["UTTypeDescription"].split(" (Model ")[0]
             renamed += 1
     if not renamed:
-        raise ValueError(f"MobileDevices.bundle 里没有 {model_code} 的带型号描述")
+        raise ValueError(f"MobileDevices.bundle has no {model_code} the model-bearing descriptor of")
     for rel in (DEVICE_TYPES, DEVICE_TYPES_TEMPLATE):
         (root / rel).parent.mkdir(parents=True, exist_ok=True)
         (root / rel).write_bytes(plistlib.dumps(types, fmt=plistlib.FMT_BINARY))
     _display_preview(mac, root, sorted({d["UTTypeIconFile"] for d in types["UTExportedTypeDeclarations"]
                                         if model_code in d.get("UTTypeTagSpecification", {}).get("com.apple.device-model-code", [])}))
-    log.log("搬 iPadOS 用户态部件：显卡驱动与编译器、BlueTool…")
+    log.log("move iPadOS userland parts: GPU driver and compiler, BlueTool…")
     hashes = entitled_hashes
     with CacheIndex(ipad / IOS_CACHE) as source, CacheIndex(mac / MAC_CACHE) as target:
         own, real = set(libraries(ctx)), set(target.images)
@@ -1187,7 +1187,7 @@ def build(ctx):
 class Ipados(layer.Layer):
     id = "rootfs.ipados"
     settings = {"disable_background_gpu_analysis": True}
-    note = "iPadOS 15.8.8 的 Metal 驱动/编译器、BlueTool、触摸屏插件，改成 macOS 平台、4K 重签"
+    note = "iPadOS 15.8.8 Metal drivers/compiler, BlueTool, the touchscreen plugin, change to macOS platform, 4K re-sign"
 
     build = staticmethod(build)
 

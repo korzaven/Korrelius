@@ -19,7 +19,7 @@ def _library():                             # 用到才编译
 def _decode(name, data, size):
     out = ctypes.create_string_buffer(size + 1)
     if getattr(_library(), name)(bytes(data) + bytes(8), len(data), out, size) != size:
-        raise ValueError(f"压缩数据损坏，或解出来不是 {size} 字节")
+        raise ValueError(f"the compressed data is corrupt, or it decompresses to not {size} bytes")
     return memoryview(out)[:size].tobytes()
 
 

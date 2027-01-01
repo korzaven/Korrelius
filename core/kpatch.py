@@ -15,29 +15,29 @@ _MOV_W0_0 = 0x52800000
 def bypass_firmware_validate_13(buf):
     first = buf.find(b"Image4: Encrypted payloads are not supported")
     if first < 0:
-        raise ValueError('找不到 "Image4: Encrypted payloads are not supported"')
+        raise ValueError('cannot find "Image4: Encrypted payloads are not supported"')
     ref = pf.xref64_kernel(buf, 0, len(buf), first)
     if not ref:
-        raise ValueError("找不到 Image4 加密载荷字符串的 xref")
+        raise ValueError("cannot find Image4 of the encrypted-payload string xref")
     pf.w32(buf, ref + 0x50, _NOP)
     pf.w32(buf, ref - 0x50, _NOP)
 
     second = buf.find(b"Image4: Payload hash check failed")
     if second < 0:
-        raise ValueError('找不到 "Image4: Payload hash check failed"')
+        raise ValueError('cannot find "Image4: Payload hash check failed"')
     ref2 = pf.xref64_kernel(buf, 0, len(buf), second)
     if not ref2:
-        raise ValueError("找不到 Image4 哈希校验字符串的 xref")
+        raise ValueError("cannot find Image4 of the hash-check string xref")
     pf.w32(buf, ref2 - 0x08, 0x17FFFF96)      # B 回退到成功分支
 
 
 def disable_touchid_sensor(buf):
     s = buf.find(b"_sepTransactResponse")
     if s < 0:
-        raise ValueError('找不到 "_sepTransactResponse"')
+        raise ValueError('cannot find "_sepTransactResponse"')
     ref = pf.xref64_kernel(buf, 0, len(buf), s)
     if not ref:
-        raise ValueError("找不到 _sepTransactResponse 的 xref")
+        raise ValueError("cannot find _sepTransactResponse xref")
     func = pf.bof64(buf, 0, ref)
     pf.w32(buf, func, _MOV_W0_0)              # mov w0, #0
     pf.w32(buf, func + 0x4, _RET)             # ret
@@ -55,6 +55,6 @@ def patch(data, flags):
     for flag in flags:
         fn = _PATCHES.get(flag)
         if fn is None:
-            raise ValueError(f"未实现的内核补丁开关：{flag}")
+            raise ValueError(f"unimplemented kernel-patch toggle: {flag}")
         fn(buf)
     return bytes(buf)

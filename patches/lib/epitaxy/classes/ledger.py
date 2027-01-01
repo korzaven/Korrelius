@@ -93,12 +93,12 @@ def _origin(eng, pc):
 def _source(eng, ident):
     kind, where = ident
     if kind == "e":
-        return f"函数 {where[0]:#x} 的参数 {where[1]}"
+        return f"function {where[0]:#x} the parameter of {where[1]}"
     if kind == "n":
-        return f"{where:#x} 的返回值（{eng.nsrc.get(where)}）"
+        return f"{where:#x} the return value of ({eng.nsrc.get(where)})"
     d = eng.code.dec(where)
     owners = sorted({v[1] if v[0] in ("o", "x") else v[0] for v in eng.bases.get(where, ()) if v})
-    return f"{where:#x} 从 {'/'.join(map(str, owners)) or '?'} 的 {d[5]:#x} 取出" if isinstance(d[5], int) else f"{where:#x} 取出"
+    return f"{where:#x} from {'/'.join(map(str, owners)) or '?'} {d[5]:#x} extract" if isinstance(d[5], int) else f"{where:#x} extract"
 
 
 def collect(plan, eng, bundle=None, twin=None):
@@ -130,7 +130,7 @@ def collect(plan, eng, bundle=None, twin=None):
     vcalls = [dict(site=hex(u["address"]), off=u.get("off"), reason=u["reason"]) for u in plan.unknown]
     guesses = []
     for r in plan:
-        if r.kind == "vcall" and r.basis.startswith("猜测"):
+        if r.kind == "vcall" and r.basis.startswith("guess"):
             loads = {w[1] for v in eng.bases.get(r.address, ()) if v and v[0] == "a" for w in eng.bases.get(v[1], ()) if w and w[0] == "p" and w[1]}
             src = {(o[1], eng.code.dec(pc)[5]) for pc in loads for o in eng.bases.get(pc, ()) if o and o[0] == "o"}
             why = PORT.SETTLED_CALLS.get(r.address) or next((w for (c, off), w in PORT.SETTLED_FIELDS.items() if src and all(o == off and c in reg.chain(k) for k, o in src)), None)
@@ -146,22 +146,22 @@ def collect(plan, eng, bundle=None, twin=None):
 
 def open_items(led):
     """还没有定论、必须查清的访问。"""
-    out = [f"虚调用 {v['site']} 槽偏移 {v['off']:#x}：{v['reason']}" for v in led["vcalls"] if v["off"] is not None and int(v["site"], 16) not in PORT.SETTLED_CALLS]
-    out += [f"字段 {f['site']}：{f['reason']}" for f in led["dropped"]]
-    out += [f"虚调用 {g['site']} 槽偏移 {g['old']:#x}→{g['new']:#x} 是猜的，出处 {' '.join(g['source']) or '不明'}" for g in led["guesses"] if not g["settled"]]
-    out += [f"虚调用 {o['site']} 槽偏移 {o['old']:#x}→{o['new']:#x}：若接收者是 {' 或 '.join(o['classes'][:4])} 就错了" for o in led["outsiders"]]
-    out += [f"私有类虚表 {p['vt']}（{p['slots']} 槽）没查清流向" for p in led["plains"] if not p["settled"]]
+    out = [f"virtual call {v['site']} slot offset {v['off']:#x}: {v['reason']}" for v in led["vcalls"] if v["off"] is not None and int(v["site"], 16) not in PORT.SETTLED_CALLS]
+    out += [f"field {f['site']}: {f['reason']}" for f in led["dropped"]]
+    out += [f"virtual call {g['site']} slot offset {g['old']:#x}→{g['new']:#x} is a guess, origin {' '.join(g['source']) or 'unclear'}" for g in led["guesses"] if not g["settled"]]
+    out += [f"virtual call {o['site']} slot offset {o['old']:#x}→{o['new']:#x}: if the receiver is {' or '.join(o['classes'][:4])} is then wrong" for o in led["outsiders"]]
+    out += [f"the private class vtable {p['vt']} ({p['slots']} slot)the flow was not resolved" for p in led["plains"] if not p["settled"]]
     for f in led["fields"]:
         sites = [s for s in f["sites"] if int(s.split("+")[0], 16) not in PORT.SETTLED]
         if f["only"] and sites:
-            out.append(f"字段 {f['source']}：{' '.join(sites[:6])} {f['if_class']}")
+            out.append(f"field {f['source']}: {' '.join(sites[:6])} {f['if_class']}")
     for f in led["blind"]:
         sites = [s for s in f["sites"] if int(s.split("+")[0], 16) not in PORT.SETTLED]
         if sites:
-            out.append(f"字段 {f['source']}：{' '.join(sites[:6])} 哪个类都没用过，要移位的有 {dict(list(f['if_class'].items())[:4])}")
+            out.append(f"field {f['source']}: {' '.join(sites[:6])} no class has ever used it, the ones to shift are {dict(list(f['if_class'].items())[:4])}")
     return out
 
 
 def summary(led):
     sure = sum(1 for f in led["fields"] if f["only"])
-    return f"字段 {len(led['fields'])}（其中无论是哪个类都要移位的 {sure}）、类型矛盾 {len(led['conflicts'])}、虚调用 {len(led['vcalls'])}、按多数规则取的虚调用 {len(led['guesses'])}（没定论 {sum(1 for g in led['guesses'] if not g['settled'])}）"
+    return f"field {len(led['fields'])} (of which those shifted no matter the class {sure}), type conflict {len(led['conflicts'])}, virtual call {len(led['vcalls'])}, virtual call taken by majority rule {len(led['guesses'])} (undecided {sum(1 for g in led['guesses'] if not g['settled'])})"

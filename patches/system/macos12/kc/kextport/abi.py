@@ -108,11 +108,11 @@ class DiscMap:
         if v is None:
             raise KeyError(key)                     # iOS 没有这个方法：调用处换 brk
         if v == "unknown":
-            raise ValueError(f"虚调用 {off:#x}/{disc:#06x} 落在 iOS 布局未知的宿主类上")
+            raise ValueError(f"virtual call {off:#x}/{disc:#06x} falls in iOS on a host class of unknown layout")
         if v is not False:
             return v
         if key in self.conflict:
-            raise ValueError(f"虚调用 {off:#x}/{disc:#06x} 在不同类里对应不同 iOS 槽")
+            raise ValueError(f"virtual call {off:#x}/{disc:#06x} maps differently in different classes iOS slot")
         return self.map[key]
 
 
@@ -135,7 +135,7 @@ def meta_alloc_index(fs):
             for i, (_, f) in enumerate(vt):
                 if (fs.sym_at(f.target) or "").endswith("9MetaClass5allocEv"):
                     return i
-    raise ValueError("找不到 MetaClass::alloc")
+    raise ValueError("cannot find MetaClass::alloc")
 
 
 def ios_classes(kernel, bundle, meta_ctor, alloc_index):

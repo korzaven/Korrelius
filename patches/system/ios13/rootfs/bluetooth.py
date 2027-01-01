@@ -55,7 +55,7 @@ EDITS = (
 class Bluetooth(SourceOverlay):
     id = "rootfs.bluetooth"
     feature = "bluetooth"
-    note = "原机的 bluetoothd（接到 13 的接口上）和 BlueTool"
+    note = "of the original device bluetoothd (receive 13 on the interface of)and BlueTool"
     items = (SourceItem(source="patch:bluetoothd", dest="usr/sbin/bluetoothd", op="copy", depends_on_signing=True, mode=0o755, uid=0, gid=0),
              SourceItem(source="device_s1:usr/sbin/BlueTool", dest="usr/sbin/BlueTool", op="copy", depends_on_signing=True,
                         mode=0o755, uid=0, gid=0))
@@ -63,7 +63,7 @@ class Bluetooth(SourceOverlay):
     def patch(self, ctx, name, item):
         data = bytearray((Path(ctx.mount_rootfs(ctx.native)) / item.dest).read_bytes())
         if hashlib.sha256(data).hexdigest() != SHA256:
-            raise ValueError("原机 bluetoothd 不是 16H88 的")
+            raise ValueError("stock bluetoothd is not 16H88 ")
         for offset, new in EDITS:
             new = bytes.fromhex(new)
             data[offset:offset + len(new)] = new

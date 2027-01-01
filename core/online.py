@@ -37,7 +37,7 @@ ROOM = ".refract-update"
 DATA = "/System/Volumes/Data"
 BLOCK = 16384
 LARGE = 64 << 20
-RAMDISK_FILE = "<SEP 固件>"                       # 要本机票据现做，只在 ramdisk 里写
+RAMDISK_FILE = "<SEP firmware>"                       # 要本机票据现做，只在 ramdisk 里写
 RAMDISK_ONLY = ("rootfs.data_volume", "rootfs.set_roles")
 WRITE = re.compile(r"cat > \"?([^\s\";&|]+)\"?")
 MODE = re.compile(r"chmod ([0-7]{3,4}) ")
@@ -179,7 +179,7 @@ class Live:
     def run(self, command, data=None, timeout=900):
         r = subprocess.run([*self.base, command], input=data, capture_output=True, timeout=timeout)
         if r.returncode:
-            log.die(f"设备上的命令失败（{r.returncode}）：{command[:200]}\n{r.stderr.decode(errors='replace')}")
+            log.die(f"the command on the device failed ({r.returncode}): {command[:200]}\n{r.stderr.decode(errors='replace')}")
         return r.stdout
 
     def check(self, ctx):
@@ -189,11 +189,11 @@ class Live:
             f"sysctl -n hw.model; sw_vers -buildVersion; cat {DATA}{DATA_MARKER} 2>/dev/null; true").decode().split("\n")[:3]
         device = ctx.t["device"]                         # macOS 的 hw.model 是产品号（iPad5,3），ramdisk 里是板号（J81AP）
         if model.strip().lower() not in {str(device.get(k)).lower() for k in ("model", "product")}:
-            log.die(f"连上的是 {model}，这个系统装在 {device['name']} 上")
+            log.die(f"what is connected is {model}, this system is installed on {device['name']} on")
         if version != ctx.t["build"]:
-            log.die(f"设备上是 {version}，现在的代码装的是 {ctx.t['build']}：换系统版本要重装")
+            log.die(f"on the device is {version}, the current code installs {ctx.t['build']}: changing the system version requires a reinstall")
         if marker.strip() and marker.strip() != ctx.slot["id"]:
-            log.die(f"设备上开着的是 {marker.strip()}，不是 {ctx.slot['id']}")
+            log.die(f"what is running on the device is {marker.strip()}, is not {ctx.slot['id']}")
 
     def install_tool(self, ctx):
         binary = ctx.wk("refract-online")
@@ -211,7 +211,7 @@ class Live:
             return {}
         out = self.run(f"{self.tool} hash", b"".join(p.encode() + b"\0" for p in paths)).split(b"\0")[:-1]
         if len(out) != len(paths):
-            log.die(f"设备只答了 {len(out)} / {len(paths)} 个文件")
+            log.die(f"the device answered only {len(out)} / {len(paths)} files")
         found = {}
         for path, line in zip(paths, out):
             kind, *rest = line.decode(errors="surrogateescape").split(" ", 5)
@@ -293,7 +293,7 @@ def plan(items, commands, before, present, links, original=lambda path: None):
                 kept.append(path)
             continue
         if now is not None and now[0] not in "fl":
-            log.die(f"{path} 在设备上不是文件")
+            log.die(f"{path} is not a file on the device")
         change[path] = ("replace" if now is not None else "create", items[path])
     for path in sorted(old.keys() - prints.keys()):
         if present.get(path) == old[path]:                  # 我们不再写它：系统自带的换回原版，自己加的才删
@@ -324,7 +324,7 @@ def delta(live_, path, item, new):
             index += 1
     process.stdin.close()
     if process.wait():
-        log.die(f"{path} 没传完：{process.stderr.read().decode(errors='replace')}")
+        log.die(f"{path} not fully transferred: {process.stderr.read().decode(errors='replace')}")
     return sent
 
 
@@ -335,7 +335,7 @@ def stage(live_, change, links, number):
         room = f"{DATA if on_data(path, links) else ''}/{ROOM}/{number}"
         new, old = f"{room}/new/{n}", f"{room}/old/{n}"
         if "\t" in path or "\n" in path:
-            log.die(f"路径里有制表符或换行：{path!r}")
+            log.die(f"the path contains a tab or newline: {path!r}")
         rows.append(f"{action}\t{path}\t{new}\t{old}\n")
         if item:
             files[new] = (path, action, item)
@@ -356,10 +356,10 @@ def stage(live_, change, links, number):
     live_.run("set -e; /bin/sh -s", fix.encode())
     wrong = [files[new][0] for new, now in live_.prints(checks).items() if now != checks[new]]
     if wrong:
-        log.die("写到设备上的内容核对不上，没有替换任何文件：\n  " + "\n  ".join(wrong[:20]))
+        log.die("what was written to the device failed verification, replaced no files: \n " + "\n  ".join(wrong[:20]))
     listing = f"{DATA}/{ROOM}/{number}/list"
     live_.run("set -e; umask 022; " + "".join(f"mkdir -p {shlex.quote(p)}; " for p in parents) + f"cat > {listing}", "".join(rows).encode())
-    log.log(f"新文件已写到设备上并核对，传了 {sent / 1e6:.1f} MB")
+    log.log(f"the new files were written to the device and verified, transferred {sent / 1e6:.1f} MB")
     return listing
 
 
@@ -383,7 +383,7 @@ def _send(live_, small):
             total += len(data)
     process.stdin.close()
     if process.wait():
-        log.die("文件没传完：" + process.stderr.read().decode(errors="replace"))
+        log.die("the file was not fully transferred: " + process.stderr.read().decode(errors="replace"))
     return total
 
 
@@ -457,32 +457,32 @@ def update(ctx, selection, host, port, go, adopt=False):
     from .flow import Flow
     flow = Flow(ctx, selection)
     if go and pending(ctx):
-        log.die(f"上次在线更新（{pending(ctx)}）断在中间：先 update --rollback 退回，再更新")
+        log.die(f"the last online update ({pending(ctx)})broke off midway: first update --rollback roll back, then update")
     live_ = Live(ctx, host, port)
     live_.check(ctx)
     live_.install_tool(ctx)
-    log.log("算出现在的代码要装的文件…")
+    log.log("computing the files the current code should install…")
     items, commands = record(ctx, selection, live_.run)
     before, links = load(ctx), firmlinked(ctx)
-    log.log(f"和设备上的比较（{len(items)} 个文件）…")
+    log.log(f"comparing with the device ({len(items)} files)…")
     old = (before or {}).get("files", {})
     p = plan(items, commands, before, live_.prints(sorted(items.keys() | old.keys())), links,
              lambda path: stock(ctx.mount_userland(), path))
     show(p, before)
     if p.ramdisk:
-        log.die("上面这些补丁有不能在线做的改动：要用 patch-rootfs（进 ramdisk，Data 保留）")
+        log.die("the patches above make changes that cannot be done online: needs to use patch-rootfs (enter ramdisk, Data kept)")
     unknown = [] if before else sorted(q.id for q in selection["rootfs"] if commands.get(q.id) and not flow.current(q))
     if unknown and not adopt:
-        log.warn("没有上次的记录，这些补丁有只能在 ramdisk 里做的步骤，又不是现在的代码装的：" + "、".join(unknown))
+        log.warn("there is no previous record, these patches have steps that can only be done in ramdisk the steps done in, and it was not installed by the current code: " + ", ".join(unknown))
     if not go:
-        log.log("只比较，没有改动设备。换上：加 --yes")
+        log.log("compare only, did not change the device. swap in: add --yes")
         return p
     if unknown and not adopt:
-        log.die("说不准那些步骤变没变。重跑一次 patch-rootfs 最稳妥；核对过代码确实没变，加 --adopt")
+        log.die("cannot be sure whether those steps changed. re-run once patch-rootfs is safest; having checked that the code really did not change, add --adopt")
     if not p.change:
         flow.mark_updated(selection["rootfs"])
         save(ctx, p, (before or {}).get("last"))
-        log.log("设备上已经是最新的")
+        log.log("the device is already up to date")
         return p
     number = time.strftime("%Y%m%d-%H%M%S")
     with writable(live_):
@@ -494,29 +494,29 @@ def update(ctx, selection, host, port, go, adopt=False):
         if wrong:
             live_.run(f"{live_.tool} rollback {listing}")
             Path(ctx.wk(PENDING)).unlink()
-            log.die("换上之后核对不上，已全部退回：\n  " + "\n  ".join(wrong[:20]))
+            log.die("after swapping in, verification fails, all rolled back: \n " + "\n  ".join(wrong[:20]))
         finish(ctx, flow, selection, p, number)
         prune(live_, number)                                 # 记完账才删更早的：断在前面还退得回去
     if os.path.isfile(ctx.wk("boot_TC.img4")):               # 启动包随时认得设备上的文件和退回用的旧文件，不等下次 build
         flow._refresh_components(["TC"])
-    log.log(f"换好 {len(p.change)} 个文件，旧的留在设备的 /{ROOM}/{number}。新打开的程序马上用新文件；"
-            "共享缓存和一直开着的服务要重启后才用上，重启前先 build")
+    log.log(f"swapped {len(p.change)} files, the old ones stay on the device at /{ROOM}/{number}. newly opened programs use the new files immediately; "
+            "the shared cache and always-running services only take effect after a restart, before rebooting, first build")
     return p
 
 
 def show(p, before):
-    names = {"replace": "换", "create": "新增", "delete": "删除"}
+    names = {"replace": "change", "create": "added", "delete": "delete"}
     for path, (action, item) in p.change.items():
-        log.log(f"  {names[action]} {path}" + (f"（{item.size() / 1e6:.1f} MB）" if item and item.link is None and item.size() > 1e6 else ""))
-    log.log(f"要改 {len(p.change)} 个文件")
+        log.log(f"  {names[action]} {path}" + (f" ({item.size() / 1e6:.1f} MB)" if item and item.link is None and item.size() > 1e6 else ""))
+    log.log(f"needs to change {len(p.change)} files")
     for path in p.kept:
-        log.warn(f"保留设备上的 {path}（改过，或不知道上次装的是什么）")
+        log.warn(f"keep, on the device, the {path} (modified, or it is unknown what was installed last time)")
     for name in p.ramdisk:
         if name not in p.commands:
-            log.warn(f"{name} 不再选用，它以前在 ramdisk 里跑过的命令要重跑 patch-rootfs 才能撤回")
+            log.warn(f"{name} no longer selected, it previously, in ramdisk the commands it ran in must be re-run patch-rootfs to undo it")
             continue
         old = {c.split(" ")[0] for c in before["commands"].get(name, [])}
-        log.warn(f"{name} 要在 ramdisk 里重跑：" + "；".join(c for c in p.commands[name] if c.split(" ")[0] not in old)[:400])
+        log.warn(f"{name} must, in ramdisk re-run in: " + "; ".join(c for c in p.commands[name] if c.split(" ")[0] not in old)[:400])
 
 
 def rollback(ctx, selection, host, port):
@@ -525,7 +525,7 @@ def rollback(ctx, selection, host, port):
     last, broken = (before or {}).get("last"), pending(ctx)
     number = broken or last
     if not number:
-        log.die("没有可以退回的在线更新")
+        log.die("there is no online update to roll back to")
     live_ = Live(ctx, host, port)
     live_.check(ctx)
     live_.install_tool(ctx)
@@ -536,9 +536,9 @@ def rollback(ctx, selection, host, port):
         from .flow import Flow
         Flow(ctx, selection).mark_updated([], stale=selection["rootfs"])
     Path(ctx.wk(PENDING)).unlink(missing_ok=True)
-    log.log(f"已退回 {done} 个文件。重启前先 build")
+    log.log(f"rolled back {done} files. before rebooting, first build")
     if not Path(ctx.wk(ROLLBACK_TC)).is_file():
-        log.warn("没有那次更新之前的 TrustCache：更新后 build 过的话，旧文件可能不被信任，重启前先 patch-rootfs")
+        log.warn("there is no pre-update TrustCache: after the update build if so, old files may not be trusted, before rebooting, first patch-rootfs")
 
 
 def remember(ctx, selection, session):

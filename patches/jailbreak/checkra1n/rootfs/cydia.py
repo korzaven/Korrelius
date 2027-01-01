@@ -26,7 +26,7 @@ def fetch(url, digest=None):
     path = Path(IPSW_DIR) / "cache/cydia" / url.rsplit("/", 1)[1]
     path.parent.mkdir(parents=True, exist_ok=True)
     if not path.exists():
-        log.log(f"下载 {path.name}…")
+        log.log(f"download {path.name}…")
         partial = path.with_suffix(path.suffix + ".part")
         # python.org 版 Python 不带根证书：复用 setup 的证书兜底，再不行改用系统 curl。
         from tools.host.fetch_checkra1n import USER_AGENT, ssl_context
@@ -36,16 +36,16 @@ def fetch(url, digest=None):
                     partial.open("wb") as dest:
                 shutil.copyfileobj(source, dest)
         except OSError as exc:
-            log.warn(f"urllib 下载失败（{exc}），改用 curl 重试…")
+            log.warn(f"urllib download failed ({exc}), switch to curl retry…")
             curl = shutil.which("curl") or "/usr/bin/curl"
             if subprocess.run([curl, "-fL", "--retry", "3", "--connect-timeout", "30",
                                "-o", str(partial), url]).returncode:
                 partial.unlink(missing_ok=True)
-                log.die(f"下载 {path.name} 失败。可手动下载 {url}，放到 {path} 后重跑。")
+                log.die(f"download {path.name} failed. can download manually {url}, put to {path} then re-run. ")
         partial.replace(path)
     if digest and hashlib.sha256(path.read_bytes()).hexdigest() != digest:
         path.unlink()
-        log.die(f"{path.name} 校验失败，已删除")
+        log.die(f"{path.name} verification failed, deleted")
     return path
 
 
@@ -58,18 +58,18 @@ def install(ctx):
     """装进已挂在 /mnt6 的 System。装过就不动：底包会覆盖 /Library/dpkg，用户后来装的包的记录会丢。"""
     ssh = ctx.ssh
     if ssh.sh(f"test -e /mnt6{PENDING} -o -e /mnt6/.bootstrapped && echo yes || true").strip():
-        log.log("Cydia 已装过，跳过")
+        log.log("Cydia already installed, skip")
         return
     for url, digest in ARCHIVES:
         archive = fetch(url, digest)
-        log.log(f"解包 {archive.name} → SystemB…")
+        log.log(f"unpack {archive.name} → SystemB…")
         lzma = subprocess.Popen(["bsdtar", "-cf", "-", f"@{archive}"], stdout=subprocess.PIPE)
         consumer = subprocess.Popen(ssh.ssh_argv() + ["/usr/bin/tar --numeric-owner -xpf - -C /mnt6"],
                                     stdin=lzma.stdout, stderr=subprocess.PIPE)
         lzma.stdout.close()
         _, err = consumer.communicate()
         if lzma.wait() or consumer.returncode:
-            log.die(f"{archive.name} 解包失败\n{(err or b'').decode(errors='replace')}")
+            log.die(f"{archive.name} unpack failed\n{(err or b'').decode(errors='replace')}")
     status = fetch(STATUS, STATUS_SHA256)
     data = status.read_bytes()
     check_status(status.name, data)
@@ -81,9 +81,9 @@ def install(ctx):
 def check_status(name, data):
     """追加进 dpkg status 之前的格式检查：没有 NUL、以 Package: 段开头（宽松，只挡明显不是 status 的内容）。"""
     if STATUS_SHA256 is None:
-        log.warn(f"{name} 没有固定哈希（sha256={hashlib.sha256(data).hexdigest()}），只做格式检查")
+        log.warn(f"{name} no fixed hash (sha256={hashlib.sha256(data).hexdigest()}), only do a format check")
     if b"\0" in data or not data.lstrip().startswith(b"Package:"):
-        log.die(f"{name} 不像 dpkg status（应以 Package: 段开头、不含 NUL），拒绝写入")
+        log.die(f"{name} does not look like dpkg status (should with Package: segment start, does not contain NUL), refuse to write")
 
 
 MACHO_MAGICS = (b"\xcf\xfa\xed\xfe", b"\xce\xfa\xed\xfe", b"\xca\xfe\xba\xbe", b"\xbe\xba\xfe\xca")

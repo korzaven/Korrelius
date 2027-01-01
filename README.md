@@ -28,6 +28,8 @@ this is inherent to checkm8 on this hardware — not something a future version 
 It is **experimental**. It has been taken end‑to‑end on exactly one unit. Treat it as a research
 project, keep a way back to stock, and expect rough edges.
 
+![The Korrelius installer — an all‑black local web GUI with a live log](docs/gui.png)
+
 ## Status on the iPod touch 6
 
 | Subsystem | State |
@@ -56,10 +58,29 @@ project, keep a way back to stock, and expect rough edges.
 
   refract downloads these from Apple automatically if you let it; you can also drop them in yourself.
 
-## Install (tethered)
+## Install — the easy way (GUI)
 
-These are the exact steps the port was validated with. Read `docs/n102/README.md` for the evidence
-behind each one.
+Korrelius ships a local web installer with a live log (the all‑black interface you see in `docs/`).
+It drives the same steps as the command line, with device detection and one button per stage. This is
+the recommended path.
+
+1. **Restore the iPod to stock iOS 12.5.8** with Finder/iTunes, and leave it at the Hello screen.
+2. **Launch the installer:**
+   - **macOS** — double‑click `start-korrelius.command` (first time: right‑click → Open to clear
+     Gatekeeper), or run `python3 gui.py`.
+   - **Linux** — run `python3 gui.py`.
+
+   It opens `http://127.0.0.1:8756` in your browser.
+3. Put the iPod in **DFU** when asked. The GUI detects it as **“iPod touch (6th generation)”**.
+4. Choose system **iOS 15.8.8**, enable **experimental** in **Options**, then run **End to end**.
+   Watch the log; the first run restores a clean system (~5 GB), builds, and boots. The first boot to
+   the home screen takes a few minutes (it prepares its data on first run).
+5. **Every later boot** (after any power‑off): double‑click `boot-korrelius.command`, put the iPod in DFU when asked, and wait for it to say the boot chain was sent. (Or open the GUI again and run **Boot system**.)
+
+## Install — command line
+
+The exact commands the port was validated with (the GUI runs these for you). Read
+`docs/n102/README.md` for the evidence behind each one.
 
 1. **Restore the iPod to stock iOS 12.5.8** with Finder/iTunes, and let it sit at the Hello screen.
 2. **Set up the toolchain** and confirm it's healthy:

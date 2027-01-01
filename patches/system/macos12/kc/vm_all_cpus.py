@@ -20,10 +20,10 @@ NEW = 0x52800009                                            # mov w9, #0
 class VmAllCpus(KernelStep):
     id = "kc.vm_all_cpus"
     feature = "macos"
-    note = "回收内存的线程不绑在一个核上，优先级照 macOS（内存紧张时不再卡几秒）"
+    note = "the memory-reclaim thread is not pinned to one core, priority image macOS (no longer stalls for seconds under memory pressure)"
 
     def edit(self, ctx, ed):
         kernel, data = ed.kernel, ed.data
         if struct.unpack("<4I", kernel.read(SITE - 4, 16)) != WORDS:
-            raise ValueError(f"vm_set_restrictions 指纹不符 @ {SITE:#x}")
+            raise ValueError(f"vm_set_restrictions fingerprint does not match @ {SITE:#x}")
         struct.pack_into("<I", data, kernel.offset(SITE, 4), NEW)

@@ -17,7 +17,7 @@ def build(ctx):
             data = img4.extract(z.read(name))
             version, count = struct.unpack_from("<I", data)[0], struct.unpack_from("<I", data, 20)[0]
             if version != 2 or len(data) != 24 + count * 24:
-                raise ValueError(f"{name}: 不是 v2 trust cache")
+                raise ValueError(f"{name}: is not v2 trust cache")
             for i in range(count):
                 entry = data[24 + i * 24:48 + i * 24]
                 entries.setdefault(entry[:20], entry)

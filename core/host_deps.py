@@ -14,19 +14,19 @@ from core import vendor  # noqa: E402
 
 # (命令, apt 包, 用途)。每次 init 都要用到。
 COMMANDS = [
-    ("git", "git", "拉取子模块、克隆源码"),
-    ("make", "build-essential", "编越狱的内核补丁器"),
-    ("cc", "build-essential", "C 编译器"),
-    ("clang", "clang", "Linux 上编 ARM64 汇编与内核补丁"),
-    ("ld64.lld", "lld", "clang 交叉链接 Mach-O"),
-    ("llvm-install-name-tool", "llvm", "改越狱工具里的库路径"),
-    ("7z", "p7zip-full", "解 checkra1n DMG"),
-    ("bsdtar", "libarchive-tools", "解 Cydia 底包"),
-    ("zstd", "zstd", "解越狱底包"),
-    ("curl", "curl", "下载 IPSW 与 checkra1n"),
-    ("ssh", "openssh-client", "SSH ramdisk 生成与取 SHSH"),
-    ("lsusb", "usbutils", "SSHRD 等待设备进入 DFU"),
-    ("systemctl", "systemd", "暂停并恢复系统 usbmuxd"),
+    ("git", "git", "fetch submodules, clone the source"),
+    ("make", "build-essential", "build the jailbreak kernel patcher"),
+    ("cc", "build-essential", "C compiler"),
+    ("clang", "clang", "Linux compile on ARM64 assembly and kernel patches"),
+    ("ld64.lld", "lld", "clang cross-link Mach-O"),
+    ("llvm-install-name-tool", "llvm", "fix the library paths in the jailbreak tools"),
+    ("7z", "p7zip-full", "unpack checkra1n DMG"),
+    ("bsdtar", "libarchive-tools", "unpack Cydia base package"),
+    ("zstd", "zstd", "unpack the jailbreak base package"),
+    ("curl", "curl", "download IPSW and checkra1n"),
+    ("ssh", "openssh-client", "SSH ramdisk generate and fetch SHSH"),
+    ("lsusb", "usbutils", "SSHRD waiting for the device to enter DFU"),
+    ("systemctl", "systemd", "pause and resume the system usbmuxd"),
 ]
 
 # 只在仓库自带的预编译二进制不可信（架构不同或被改）时才需要现场编译。
@@ -54,14 +54,14 @@ def missing():
         if find(cmd) is None:
             out.append((cmd, pkg, why))
     if not vendor.trusted(str(APFS_FUSE)) and shutil.which("cmake") is None:
-        out.append(("cmake", "cmake", "现场编译 apfs-fuse"))
+        out.append(("cmake", "cmake", "build locally apfs-fuse"))
     if not vendor.trusted(str(LDID)):
         for cmd, pkg in (("c++", "build-essential"), ("pkg-config", "pkg-config")):
             if shutil.which(cmd) is None:
-                out.append((cmd, pkg, "现场编译 ldid"))
+                out.append((cmd, pkg, "build locally ldid"))
         for name, pkg in (("libplist-2.0", "libplist-dev"), ("openssl", "libssl-dev")):
             if not _pkg_config(name):
-                out.append((f"{name} 开发文件", pkg, "现场编译 ldid"))
+                out.append((f"{name} development files", pkg, "build locally ldid"))
     return out
 
 
@@ -72,13 +72,13 @@ def check_linux():
     gaps = missing()
     if not gaps:
         return
-    lines = ["缺少宿主依赖（请先装好再运行，本检查不会自动安装）："]
+    lines = ["missing host dependencies (install them first, then run, this check does not install anything automatically): "]
     packages = []
     for what, pkg, why in gaps:
-        lines.append(f"  - {what}：{why}（apt 包 {pkg}）")
+        lines.append(f"  - {what}: {why} (apt package {pkg})")
         if pkg not in packages:
             packages.append(pkg)
-    lines.append("安装命令：")
+    lines.append("install command: ")
     lines.append("  sudo apt install " + " ".join(packages))
     raise SystemExit("\n".join(lines))
 

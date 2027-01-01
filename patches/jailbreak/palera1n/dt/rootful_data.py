@@ -18,7 +18,7 @@ class RootfulData(DeviceTreeStep):
     versions = ("ios15", "ios16")
     requires = ("dt.base", "kc.palera1n")
     after = ("dt.boot_volumes",)
-    note = "rootful：System 读写挂载，Data 保持原样"
+    note = "rootful: System read/write mount, Data keep as-is"
 
     def edit(self, ctx, tree):
         return configure(tree)

@@ -10,7 +10,7 @@ from patches.lib.kernel.step import KernelStep
 class LseEmul(KernelStep):
     id = "kc.lse_emul"
     after = ("kc.strip", "kc.sks_rpc", "kc.sks_data")
-    note = "模拟 CPU 没有的 LSE 原子指令"
+    note = "emulation CPU the absent one LSE atomic instruction"
 
     def edit(self, ctx, ed):
         return lse_emul.build(ed.kernel, ed.data, allocate_prelink, ctx.wk("lse_emul"))

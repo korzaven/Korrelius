@@ -19,12 +19,12 @@ ADD, NEW_ADD = 0x9134A108, 0x14000009            # add x8, ... -> b 写容量
 class NandFormatCapacities(KernelStep):
     id = "kc.nand_format_capacities"
     feature = "macos"
-    note = "NAND 块设备 doGetFormatCapacities 判空（diskutil/磁盘工具查整盘不再 panic）"
+    note = "NAND block device doGetFormatCapacities null check (diskutil/Disk Utility whole-disk check no longer panic)"
 
     def edit(self, ctx, ed):
         site = _sites.at(ctx, SITE)
         adrp, = struct.unpack("<I", ed.kernel.read(site, 4))
         if adrp & ADRP_MASK != ADRP_X8:
-            raise ValueError(f"doGetFormatCapacities 指纹不符 @ {site:#x}")
+            raise ValueError(f"doGetFormatCapacities fingerprint does not match @ {site:#x}")
         ed.write(site, adrp, NEW)
         ed.write(site + 4, ADD, NEW_ADD)

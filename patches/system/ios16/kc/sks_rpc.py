@@ -84,7 +84,7 @@ def _pass_size(kernel, code, at, op_table):
     op = next(w >> 5 & 0xffff for w in reversed(words[:call]) if w & 0xffe0001f == 0x52800001)      # mov w1, #操作号
     number, size = struct.unpack("<II", kernel.read(op_table + 0x50 * op, 8))
     if number != op:
-        raise ValueError(f"SKS 操作表第 {op:#x} 项不对")
+        raise ValueError(f"SKS operation table entry {op:#x} the entry is wrong")
     words += [0x52800003 | size << 5, words[call] & ~0x00200000]
     words[call] = isa.bl(at + 4 * call, at + len(code))
     return struct.pack(f"<{len(words)}I", *words)
@@ -96,7 +96,7 @@ def build(input_path, output_dir, modern=MODERN, stock_v0=V0, align=ALIGN, defin
     ed = Editor(Kernel(input_path))
     for name, (address, stock) in modern.items():
         if ed.kernel.read(address, 16).hex() != stock:
-            raise ValueError(f"SKS 新式编码器入口不是原版：{name}")
+            raise ValueError(f"SKS new-style encoder entry is not the original: {name}")
     code, labels = assemble_labels(source or Path(__file__).with_suffix(".S"), output_dir, defines)
     donor = Kernel(firmware.get(DONOR))
     base = allocate_prelink(ed.kernel, len(code) + sum(hi - lo + (8 if op_table else 0) for lo, hi in moved.values()))
@@ -117,7 +117,7 @@ class SksRpc(KernelStep):
     id = "kc.sks_rpc"
     requires = ("kc.base", "kc.legacy_sep")
     after = ("kc.rtbuddy_legacy", "kc.boot_volumes")
-    note = "新式 SKS → 12 v0 封装"
+    note = "new-style SKS → 12 v0 wrap"
 
     def build(self, ctx, source, work):
         return build(source, work)

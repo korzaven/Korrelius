@@ -22,7 +22,7 @@ SITES = {
 
 class BlurQuality(SourceOverlay):
     versions = tuple(SITES)
-    note = "毛玻璃按同代机型的低画质算（新系统的名单里没有这台，会按最高画质算）"
+    note = "blur uses the low quality of same-generation models (the new system list does not contain this device, counted at the highest quality)"
 
     def parts(self, ctx):
         """改哪几项。"""

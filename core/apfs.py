@@ -65,11 +65,11 @@ class Apfs:
             r = self.ssh.sh(f"dd if={RDEV} bs={BS} skip={n} count=1 2>/dev/null", check=False)
             if len(r) == BS:
                 return r
-            detail = f"读到 {len(r)} 字节"
+            detail = f"read {len(r)} bytes"
             if attempt < self.READ_TRIES:
-                log.warn(f"块 {n} 读取失败（{detail}），重试 {attempt}/{self.READ_TRIES - 1}…")
+                log.warn(f"block {n} read failed ({detail}), retry {attempt}/{self.READ_TRIES - 1}…")
                 time.sleep(1)
-        log.die(f"块 {n} 读取失败（{detail}，已重试 {self.READ_TRIES - 1} 次；检查 ramdisk SSH 是否稳定）")
+        log.die(f"block {n} read failed ({detail}, retried {self.READ_TRIES - 1} times; check ramdisk SSH is stable)")
 
     def read_blocks(self, starts, count=1):
         """一次 SSH 读回多段块：starts 为起始块号列表，每段 count 块。按 starts 顺序返回每段的字节。
@@ -83,7 +83,7 @@ class Apfs:
         size = BS * count
         if len(r) == size * len(starts):
             return [r[i * size:(i + 1) * size] for i in range(len(starts))]
-        log.warn(f"批量读块长度不符（{len(r)} 字节），改为逐块读")
+        log.warn(f"the bulk block read length does not match ({len(r)} bytes), switch to reading block by block")
         return [b"".join(self.read_block(n + k) for k in range(count)) for n in starts]
 
     def write_block(self, n, data):
@@ -114,7 +114,7 @@ class Apfs:
     def _latest_nxsb(self):
         nx = self.read_block(0)
         if nx[32:36] != b"NXSB":
-            log.die("块 0 不是 APFS 容器超级块")
+            log.die("block 0 is not APFS container superblock")
         xp_blocks = struct.unpack_from("<I", nx, 0x68)[0] & 0x7FFFFFFF
         xp_base = struct.unpack_from("<Q", nx, 0x70)[0]
         best = nx
@@ -141,7 +141,7 @@ class Apfs:
                 return found
             nx = None
             if attempt < self.READ_TRIES:
-                log.warn(f"{found}（可能刚好被改写），重读 {attempt}/{self.READ_TRIES - 1}…")
+                log.warn(f"{found} (may have just been rewritten), re-read {attempt}/{self.READ_TRIES - 1}…")
         log.die(found)
 
     def _read_volumes(self, nx):
@@ -152,10 +152,10 @@ class Apfs:
         om = self.read_block(omap_oid)
         tree = self.read_block(struct.unpack_from("<Q", om, 0x30)[0])
         if not (self.checksum_ok(om) and self.checksum_ok(tree)):
-            return "omap 的校验和不对"
+            return "omap checksum is wrong"
         flags, level, nkeys = struct.unpack_from("<HHI", tree, 32)
         if level != 0:
-            return "omap 树不是单叶，解析器需扩展"
+            return "omap the tree is not a single leaf, the parser needs extending"
         toff, tlen = struct.unpack_from("<HH", tree, 40)
         keystart = 56 + toff + tlen
         valend = BS - (40 if flags & 1 else 0)
@@ -167,13 +167,13 @@ class Apfs:
             if oid not in m or xid > m[oid][0]:
                 m[oid] = (xid, paddr)
         if any(oid and oid not in m for oid in fs_oids):
-            return "omap 里缺卷"
+            return "omap is missing a volume"
         slots = [(idx, m[oid][1]) for idx, oid in enumerate(fs_oids, 1) if oid]
         blocks = self.read_blocks([paddr for _, paddr in slots])
         out = []
         for (idx, paddr), sb in zip(slots, blocks):
             if sb[32:36] != b"APSB" or not self.checksum_ok(sb):
-                return f"s{idx}: 块 {paddr} 不是卷超级块"
+                return f"s{idx}: block {paddr} is not a volume superblock"
             out.append((idx, paddr, sb))
         return out
 
@@ -182,7 +182,7 @@ class Apfs:
         name = sb[NAME_OFF:NAME_OFF + 256].split(b"\0")[0].decode(errors="replace")
         return (f"s{idx}  {name:16s} "
                 f"role=0x{role:x} ({ROLES.get(role, '?')})  {self.enc_state(sb):11s}  "
-                f"已用 {human(self.used_bytes(sb)):>10s}")
+                f"used {human(self.used_bytes(sb)):>10s}")
 
     # ---- 加密状态（与 role 是独立字段）----
     def fs_flags(self, sb):
@@ -212,8 +212,8 @@ class Apfs:
         total = self.capacity(nx)
         vols = self.volumes(nx)
         used_sum = sum(self.used_bytes(sb) for _, _, sb in vols)
-        log.log(f"容器 disk0s1：容量 {human(total)}，各卷已用合计 {human(used_sum)}"
-                f"（APFS 空间共享，单卷无固定上限）")
+        log.log(f"container disk0s1: capacity {human(total)}, total used across volumes {human(used_sum)}"
+                f" (APFS space is shared, a single volume has no fixed cap)")
         for v in vols:
             log.log(self.describe(*v))
         return vols
@@ -230,12 +230,12 @@ class Apfs:
         if index is None:
             index = max(present, default=0) + 1
         elif index in present:
-            log.die(f"s{index} 已被占用，不能建 {name}")
+            log.die(f"s{index} already taken, cannot create {name}")
         elif index < 1:
-            log.die(f"分区号非法: s{index}")
+            log.die(f"invalid partition number: s{index}")
         limit = self.volume_capacity(nx)
         if index > limit:
-            log.die(f"APFS 容器没有 s{index} 槽位（上限 s{limit}）")
+            log.die(f"APFS the container has no s{index} slot (max s{limit})")
         protection = " -P" if encrypted else ""
         # 槽位 0（s1）建出来自动是 System 角色，槽位 1（s2）自动是 Data；容器里已有别的同角色卷（装好的系统）时
         # newfs_apfs 按角色唯一报 EEXIST：先把它们的 role 临时清 0，建完写回（J81 实测）
@@ -244,7 +244,7 @@ class Apfs:
         others = {n: role for n, role in others.items() if role == forced}
         if others:
             self.update_superblocks({n: {"role": 0} for n in others}, write=True)
-        log.log(f"追加 {name} → s{index}")
+        log.log(f"append {name} → s{index}")
         try:
             # newfs_apfs 的 fsindex 为零基索引；显式指定以保留布局中的空洞。
             self.ssh.sh(f"/sbin/newfs_apfs -A{protection} -o fsindex={index - 1} "
@@ -255,9 +255,9 @@ class Apfs:
         volume = next((v for v in self.volumes()
                        if v[2][NAME_OFF:NAME_OFF + 256].split(b"\0")[0].decode() == name), None)
         if volume is None or volume[0] != index:
-            log.die(f"{name} 的实际卷号与追加位置不符")
+            log.die(f"{name} actual volume number does not match the append position")
         if encrypted and (not self.checksum_ok(volume[2]) or self.enc_state(volume[2]) != "encrypted"):
-            log.die(f"s{index} 创建后无法确认 APFS 加密状态，停止后续写入")
+            log.die(f"s{index} after creation, cannot confirm APFS encryption state, stop further writes")
         return volume
 
     # ---- 改 role ----
@@ -272,17 +272,17 @@ class Apfs:
                 if line.startswith("/dev/disk0s1s") and " on " in line:
                     self.ssh.sh(f'/sbin/umount "{line.split(" on ", 1)[1].split(" (", 1)[0]}"')
             if "/dev/disk0s1s" in self.ssh.sh("/sbin/mount").decode(errors="replace"):
-                log.die("容器内仍有卷挂载，无法改卷超级块")
+                log.die("volumes are still mounted in the container, cannot modify the volume superblock")
         vols = {idx: (paddr, sb) for idx, paddr, sb in self.volumes()}
         expected = {}
         os.makedirs(self.backup_dir, exist_ok=True)
         stamp = time.strftime("%Y%m%d-%H%M%S")
         for idx, change in sorted(changes.items()):
             if idx not in vols:
-                log.die(f"s{idx} 不存在")
+                log.die(f"s{idx} does not exist")
             paddr, sb = vols[idx]
             if not self.checksum_ok(sb):
-                log.die(f"s{idx}: 现有校验和无效，拒绝改动")
+                log.die(f"s{idx}: the existing checksum is invalid, refusing to change")
             new = bytearray(sb)
             if "role" in change:
                 struct.pack_into("<H", new, ROLE_OFF, change["role"])
@@ -292,14 +292,14 @@ class Apfs:
             if "next_obj_id" in change:
                 current = struct.unpack_from("<Q", new, NEXT_OBJ_ID_OFF)[0]
                 if current > change["next_obj_id"]:
-                    log.die(f"s{idx}: next_obj_id 已是 {current:#x}，不能往回改")
+                    log.die(f"s{idx}: next_obj_id is already {current:#x}, cannot be moved backward")
                 struct.pack_into("<Q", new, NEXT_OBJ_ID_OFF, change["next_obj_id"])
             if "volume_group" in change:
                 new[VOLGRP_OFF:VOLGRP_OFF + 16] = vols[change["volume_group"]][1][UUID_OFF:UUID_OFF + 16]
             if "name" in change:
                 raw = change["name"].encode()
                 if len(raw) > 255:
-                    log.die(f"s{idx}: 卷名超过 255 字节")
+                    log.die(f"s{idx}: the volume name exceeds 255 bytes")
                 new[NAME_OFF:NAME_OFF + 256] = raw.ljust(256, b"\0")
             new = self.with_checksum(new)
             expected[idx] = bytes(new[0x28:0x400])   # 校验和之外的字段整体核对
@@ -311,10 +311,10 @@ class Apfs:
                 f.write(sb)
             self.write_block(paddr, new)
             if self.read_block(paddr) != new:
-                log.die(f"s{idx}: 读回不一致！用备份恢复: {bak}")
+                log.die(f"s{idx}: read back inconsistent! restore from backup: {bak}")
         if write:
             fresh = {idx: sb for idx, _, sb in self.volumes()}
             for idx, want in expected.items():
                 if fresh.get(idx, b"")[0x28:0x400] != want:
-                    log.die(f"s{idx}: 改完重新枚举读到的超级块与写入的不一致（未生效）")
+                    log.die(f"s{idx}: after the change, the re-enumerated superblock read back differs from what was written (did not take effect)")
                 log.log(self.describe(idx, 0, fresh[idx]))

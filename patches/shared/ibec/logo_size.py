@@ -21,7 +21,7 @@ def _site(data):
             hits += [o for o in range(at - 16, at, 4)
                      if struct.unpack_from("<I", data, o)[0] & 0xFFFFFC1F == 0xF144001F]
     if len(hits) != 1:
-        raise ValueError(f"iBEC 的开机图大小检查应恰好一处，找到 {len(hits)} 处")
+        raise ValueError(f"iBEC boot-logo size check should be exactly one site, found {len(hits)} places")
     return hits[0]
 
 
@@ -29,7 +29,7 @@ class LogoSize(Patch):
     id = "ibec.logo_size"
     layer = "ibec"
     feature = "core"
-    note = "开机图上限放宽到 8 MiB（全屏 Refract 图）"
+    note = "boot-image cap raised to 8 MiB (full screen Refract image)"
 
     def apply(self, ctx, art):
         data = bytearray(open(art, "rb").read())

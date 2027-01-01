@@ -54,21 +54,21 @@ def build(input_path, output_dir, sites):
     work.mkdir(parents=True, exist_ok=True)
     kernel = Kernel(input_path)
     if sites.KERNEL_VERSION not in kernel.data:
-        raise ValueError("宿主内核版本与挂钩点表不符")
+        raise ValueError("the host kernel version does not match the hook-point table")
     for name, s in sites.SITES.items():
         got = tuple(_word(kernel, s["site"] + 4 * i) for i in range(len(s["words"])))
         if got != s["words"]:
-            raise ValueError(f"挂钩点 {name} @ {s['site']:#x} 原指令不符")
+            raise ValueError(f"hook point {name} @ {s['site']:#x} the original instruction does not match")
     for name, (va, old, _) in sites.WORDS.items():
         if _word(kernel, va) != old:
-            raise ValueError(f"{name} @ {va:#x} 原指令不符")
+            raise ValueError(f"{name} @ {va:#x} the original instruction does not match")
     for name, (va, old) in getattr(sites, "QWORDS", {}).items():   # 只核对的数据（如 vtable 槽），不改
         if struct.unpack_from("<Q", kernel.data, kernel.offset(va, 8))[0] != old:
-            raise ValueError(f"{name} @ {va:#x} 原值不符")
+            raise ValueError(f"{name} @ {va:#x} the original value does not match")
     sp = sites.SPAWN
     for key in ("next", "done"):
         if _word(kernel, sp[key]) != sp[f"{key}_word"]:
-            raise ValueError(f"posix_spawn {key} 原指令不符")
+            raise ValueError(f"posix_spawn {key} the original instruction does not match")
 
     symbols = {k.lstrip("_"): v for k, v in kernel.symbols().items()}
     symbols.update(sites.SYMBOLS)
@@ -87,7 +87,7 @@ def build(input_path, output_dir, sites):
     symbols.update(refract_data_start=data_base, refract_data_end=data_base)
     code, data_size, _ = kcc.link(objs, 0xfffffff000000000, data_base, symbols)
     if data_size > room:
-        raise ValueError(f"可写状态 {data_size:#x} 字节放不进 __DATA 段尾（{room:#x}）")
+        raise ValueError(f"writable state {data_size:#x} the bytes do not fit __DATA segment end ({room:#x})")
     symbols["refract_data_end"] = data_base + data_size
     try:
         base = allocate_prelink(kernel, len(code))
@@ -95,7 +95,7 @@ def build(input_path, output_dir, sites):
         base = allocate_section_padding(kernel, len(code))
     code, size_again, labels = kcc.link(objs, base, data_base, symbols)
     if size_again != data_size:
-        raise ValueError("两次链接的可写区大小不一致")
+        raise ValueError("the writable-region size differs between the two links")
     labels = {k.lstrip("_"): v for k, v in labels.items()}
 
     data = bytearray(kernel.data)
@@ -116,13 +116,13 @@ def build(input_path, output_dir, sites):
     table, call = sysent(kernel)
     switch = spawn_port_actions(kernel, call)
     if _word(kernel, sp["restore"]) != sp["restore_word"]:
-        raise ValueError("posix_spawn 出错路径的 x24 恢复指令不符")
+        raise ValueError("posix_spawn of the error path x24 the restore instruction does not match")
     rel = labels["hk_spawn"] - switch["base"]
     struct.pack_into("<i", data, kernel.offset(switch["table"] + 4 * PSPA_AU_SESSION, 4), rel)
     # 第一遍预校验表：type 2 原本落进 default（EINVAL），先于上面的分发表，不改的话 hk_spawn 根本走不到
     pre = lambda i: struct.unpack_from("<i", kernel.data, kernel.offset(sp["precheck_table"] + 4 * i, 4))[0]
     if pre(0) != pre(1) or sp["precheck_base"] + pre(PSPA_AU_SESSION) != sp["done"]:
-        raise ValueError("posix_spawn 端口动作预校验表与预期不符")
+        raise ValueError("posix_spawn the port-action pre-check table does not match expectations")
     struct.pack_into("<i", data, kernel.offset(sp["precheck_table"] + 4 * PSPA_AU_SESSION, 4), pre(0))
     report["spawn"] = dict(table=hex(switch["table"]), stub=hex(labels["hk_spawn"]), precheck=hex(sp["precheck_table"]))
 

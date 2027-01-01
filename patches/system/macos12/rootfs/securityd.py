@@ -21,7 +21,7 @@ def securityd(data):
     word = lambda va: struct.unpack_from("<I", data, va - BASE)[0]
     if word(REG_CHECK) != REG_CHECK_OLD or word(GET_PORT) != isa.bl(GET_PORT, GET_PORT_STUB) \
             or any(data[CAVE - BASE:CAVE - BASE + 0x40]):
-        raise ValueError("securityd 不是 21G115 版本")
+        raise ValueError("securityd is not 21G115 version")
     cave = [
         0xB944B3E9,                                 # ldr w9, [sp, #0x4b0]   调用方的 mKernelPort
         0x34000049,                                 # cbz w9, +8

@@ -42,25 +42,25 @@ def install(ctx, ed):
     word = lambda va: struct.unpack_from("<I", kernel.data, kernel.offset(va, 4))[0]
     for va, w in fingerprints.items():
         if word(va) != w:
-            raise ValueError(f"firmlink 挂钩点 @ {va:#x} 原指令不符")
+            raise ValueError(f"firmlink hook point @ {va:#x} the original instruction does not match")
 
     symbols = {k.lstrip("_"): v for k, v in kernel.symbols().items()}
     missing = [n for n in KPI if n not in symbols]
     if missing:
-        raise ValueError(f"内核缺符号: {', '.join(missing)}")
+        raise ValueError(f"the kernel is missing a symbol: {', '.join(missing)}")
     if (symbols["vnode_setasfirmlink"], symbols["vnode_getfirmlink"]) != (setas, getfl):
-        raise ValueError("vnode_setasfirmlink/getfirmlink 符号与桩地址不符")
+        raise ValueError("vnode_setasfirmlink/getfirmlink symbol and stub address do not match")
     if isa.branch_target(word(vclean), vclean) != symbols["vnode_update_identity"]:
-        raise ValueError("vclean 挂钩点调用的不是 vnode_update_identity")
+        raise ValueError("vclean the hook-point call is not vnode_update_identity")
     lock_pc = cfg["lock_shared_pc"]
     if isa.branch_target(word(lock_pc), lock_pc) != symbols["lck_rw_lock_shared"]:
-        raise ValueError("build_path 取的不是名字缓存读锁")
+        raise ValueError("build_path what is taken is not the name-cache read lock")
     for pc in cfg["namecache_pcs"]:
         if isa.address_target(word(pc), word(pc + 4), pc) != namecache_lock:
-            raise ValueError(f"namecache_rw_lock 地址不符 @ {pc:#x}")
+            raise ValueError(f"namecache_rw_lock the address does not match @ {pc:#x}")
     ref = symbols["vnode_ref"]
     if (word(ref), word(ref + 4)) != (0x52800001, 0x52800002) or isa.branch_target(word(ref + 8), ref + 8) != vnode_ref_ext:
-        raise ValueError("vnode_ref 不是 vnode_ref_ext(vp, 0, 0) 的尾跳")
+        raise ValueError("vnode_ref is not vnode_ref_ext(vp, 0, 0) the tail jump of")
     symbols.update({"vnode_ref_ext": vnode_ref_ext, "namecache_rw_lock": namecache_lock})
 
     work = Path(ctx.wk("firmlinks"))
@@ -71,7 +71,7 @@ def install(ctx, ed):
     xnu = ctx.patch_reports.get("kc.xnu")
     low = int(xnu["data"], 16) + xnu["data_size"] if xnu else slack
     if data_base < low:
-        raise ValueError(f"firmlink 旁路表 {data_size:#x} 字节放不进 __DATA 段尾（{low:#x} 之后）")
+        raise ValueError(f"firmlink bypass table {data_size:#x} the bytes do not fit __DATA segment end ({low:#x} after)")
     base = allocate_prelink(kernel, len(code))
     code, _, labels = kcc.link(objs, base, data_base, symbols)
     code = bytearray(code)
@@ -91,7 +91,7 @@ class Firmlinks(KernelStep):
     id = "kc.firmlinks"
     feature = "macos"
     after = ("kc.xnu",)               # 旁路表与 xnu 补丁共用 __DATA 段尾，要知道它用到哪
-    note = "firmlink：vnode_setasfirmlink/getfirmlink、名字缓存查找跟随、build_path 反查、回收清理"
+    note = "firmlink: vnode_setasfirmlink/getfirmlink, name-cache lookup follow, build_path reverse lookup, reclaim and clean up"
 
     def edit(self, ctx, ed):
         return install(ctx, ed)

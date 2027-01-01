@@ -21,7 +21,7 @@ def tables(kind, table1, mask, table2, *, reg=19, unsupported=(0x10, 0x10), bran
 
 class Motion(motion.Motion):
     id = "rootfs.motion"
-    note = "locationd、CoreLocation、CoreMotion 认本机，补回 M7 的 CLOscar"
+    note = "locationd, CoreLocation, CoreMotion recognize this device, patch back M7 CLOscar"
     defines = ("M7",)
     platform = {
         "locationd": tables(0x3b6280, 0x3b64c4, 0x3b6cd0, 0x3b6ed8),

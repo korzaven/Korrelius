@@ -22,11 +22,11 @@ RETRY_OLD, RETRY_NEW = 0x5280015C, 0x5280003C
 def apfs_boot_util(data):
     at = XART - BASE
     if struct.unpack_from("<I", data, at)[0] != XART_OLD:
-        raise ValueError("apfs_boot_util 不是 21G115 版本")
+        raise ValueError("apfs_boot_util is not 21G115 version")
     struct.pack_into("<I", data, at, XART_NEW)
     for va, old, new in ((WAIT, WAIT_OLD, WAIT_NEW), (RETRY, RETRY_OLD, RETRY_NEW)):
         if struct.unpack_from("<I", data, va - BASE)[0] != old:
-            raise ValueError("apfs_boot_util 不是 21G115 版本")
+            raise ValueError("apfs_boot_util is not 21G115 version")
         struct.pack_into("<I", data, va - BASE, new)
 
 
@@ -36,7 +36,7 @@ ROSP_OLD, ROSP_NEW = 0x35000A40, 0x14000003     # → b 0x10000240c（mov w0, #2
 
 def mount(data):
     if struct.unpack_from("<I", data, ROSP - BASE)[0] != ROSP_OLD:
-        raise ValueError("mount 不是 21G115 版本")
+        raise ValueError("mount is not 21G115 version")
     struct.pack_into("<I", data, ROSP - BASE, ROSP_NEW)
 
 

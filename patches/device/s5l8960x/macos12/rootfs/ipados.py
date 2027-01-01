@@ -113,7 +113,7 @@ WIFI_LOADER = "usr/libexec/wifiFirmwareLoaderLegacy"
 WIFI_LOADER_PLIST = "System/Library/LaunchDaemons/com.apple.wifiFirmwareLoaderLegacy.plist"
 
 WS_SANDBOX = "System/Library/Sandbox/Profiles/com.apple.WindowServer.sb"
-WS_SANDBOX_RULE = ('\n;; refract: iOS 内核的触摸屏驱动\n'
+WS_SANDBOX_RULE = ('\n;; refract: iOS the kernel touchscreen driver\n'
                    '(allow iokit-open (iokit-registry-entry-class "AppleMultitouchSPIUserClient"))\n'
                    '(allow iokit-set-properties (iokit-registry-entry-class "AppleMultitouchN1SPI"))\n'
                    '(allow file-read* (literal "/Library/Preferences/com.refract.touch.plist"))\n')
@@ -152,7 +152,7 @@ def _patch_words(binary, words):
         if cur == new:
             continue
         if cur != old:
-            raise ValueError(f"{binary.name} +{at:#x} 原指令不符：{cur.hex()}")
+            raise ValueError(f"{binary.name} +{at:#x} the original instruction does not match: {cur.hex()}")
         data[at:at + 4] = new
     binary.write_bytes(data)
 
@@ -305,7 +305,7 @@ def build(ctx, root):
         ios_binary.retarget_plist(plist)
 
     # 3. 派生 iPadOS 15.8.8 MTLCompiler 工具链 + 独立可执行文件重目标/重签
-    log.log("搬 J85/iPadOS 用户态部件：AGXMetalA7、AGXCompilerCo12、MTLCompiler、BlueTool、触摸插件…")
+    log.log("move J85/iPadOS userland parts: AGXMetalA7, AGXCompilerCo12, MTLCompiler, BlueTool, touch plugin…")
     with CacheIndex(ios15 / IOS_CACHE) as src15, CacheIndex(mac / MAC_CACHE) as target:
         own15, real = set(IOS15_TOOLCHAIN), set(target.images)
         map15 = {dep: PLACE15.get(dep) or ios_binary.mac_path(dep, real, own15)
@@ -383,7 +383,7 @@ def build(ctx, root):
                 for at, (old_w, sel) in AGX_A7_SELECTORS.items():
                     cur = struct.unpack_from("<I", data, at)[0]
                     if cur != old_w:
-                        raise ValueError(f"AGXMetalA7 +{at:#x} 原指令不符：{cur:#x}")
+                        raise ValueError(f"AGXMetalA7 +{at:#x} the original instruction does not match: {cur:#x}")
                     data[at:at + 4] = _movz_w1(sel + SELECTOR_BIAS)
             for old, new in RENAMES12:
                 data = data.replace(old, new)
@@ -416,5 +416,5 @@ def build(ctx, root):
 
 class Ipados(layer.Layer):
     id = "rootfs.ipados"
-    note = "J85 12.5.8 A7 Metal 驱动/编译器 + iPadOS 15 MTLCompiler/driverkitd/触摸/蓝牙/Wi-Fi 加载程序"
+    note = "J85 12.5.8 A7 Metal drivers/compiler + iPadOS 15 MTLCompiler/driverkitd/touch/Bluetooth/Wi-Fi the loader"
     build = staticmethod(build)

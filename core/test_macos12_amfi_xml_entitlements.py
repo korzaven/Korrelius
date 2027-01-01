@@ -95,7 +95,7 @@ class AmfiXmlEntitlements(unittest.TestCase):
             else:
                 self.assertEqual(word, code)
 
-    @unittest.skipUnless(platform.system() == "Darwin" and platform.machine() == "arm64", "要 Apple Silicon 的 Mac")
+    @unittest.skipUnless(platform.system() == "Darwin" and platform.machine() == "arm64", "needs Apple Silicon Mac")
     def test_every_path(self):
         names = {amfi.TRANSMUTE: "_transmute", amfi.SITE + 4: "_der", amfi.NONE: "_none"}
         code = [f"  {'bl' if w[1] else 'b'} {names[w[0]]}" if isinstance(w, tuple) else f"  .long {w:#x}" for w in amfi.CODE]

@@ -67,9 +67,9 @@ def verify(path):
     if trusted(path):
         return path
     key = _key(path)
-    actual = digest(path) if os.path.isfile(path) else "缺失"
-    raise VendorError(f"{path} 的 SHA-256 与清单不符（实际 {actual}，期望 {MANIFEST.get(key) or '无清单记录'}）："
-                      "可能被替换或损坏，拒绝执行；git checkout 恢复，或用 tools/build_*.py 从源码重建")
+    actual = digest(path) if os.path.isfile(path) else "missing"
+    raise VendorError(f"{path} SHA-256 does not match the manifest (actual {actual}, expected {MANIFEST.get(key) or 'no manifest record'}): "
+                      "may have been replaced or corrupted, refusing to run; git checkout restore, or use tools/build_*.py rebuild from source")
 
 
 def record_local_build(path):

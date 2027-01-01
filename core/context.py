@@ -37,7 +37,7 @@ def load_target(name):
     try:
         return target.load(name)
     except (ModuleNotFoundError, KeyError) as exc:
-        log.die(f"找不到目标 {name}：{exc}")
+        log.die(f"cannot find target {name}: {exc}")
 
 
 class Context:
@@ -97,13 +97,13 @@ class Context:
         """同 src，但不存在直接报错（必需文件）。"""
         p = self.src(rel)
         if not os.path.exists(p):
-            log.die(f"缺少必需文件: {p}")
+            log.die(f"missing a required file: {p}")
         return p
 
     def tool(self, key):
         rel = self.t["tools"].get(key)
         if rel is None:
-            log.die(f"目标清单未声明工具: {key}")
+            log.die(f"the target manifest declares no tool: {key}")
         candidates = rel if isinstance(rel, (list, tuple)) else [rel]
         problems = []
         for candidate in candidates:
@@ -112,14 +112,14 @@ class Context:
             if issue is None:
                 return path
             problems.append(f"{candidate}: {issue}")
-        log.die(f"工具 {key} 不可用：\n" + "\n".join(problems) +
-                "\n请运行 tools/bootstrap.sh 或用 Python 3.10+ 执行 tools/setup.py --host-only")
+        log.die(f"tool {key} unavailable: \n" + "\n".join(problems) +
+                "\nplease run tools/bootstrap.sh or use Python 3.10+ ran tools/setup.py --host-only")
 
     def local(self, rel):
         """仓库内源码或工具路径。"""
         path = os.path.join(REPO, rel)
         if not os.path.exists(path):
-            log.die(f"缺少本地文件: {path}")
+            log.die(f"missing local file: {path}")
         return path
 
     def derived(self, key):
@@ -128,7 +128,7 @@ class Context:
             return str(firmware.iboot(self, key))
         spec = self.t["derived"].get(key)
         if spec is None:
-            log.die(f"目标清单未声明派生输入: {key}")
+            log.die(f"the target manifest declares no derived input: {key}")
         return str(firmware.get(spec))
 
     def native_firmware(self, name):
@@ -140,7 +140,7 @@ class Context:
             return self.derived(key)
         rel = self.t["donors"].get(key)
         if rel is None:
-            log.die(f"目标清单未声明 donor: {key}")
+            log.die(f"the target manifest does not declare donor: {key}")
         return self.req(rel)
 
     def im4m(self):
@@ -150,7 +150,7 @@ class Context:
         """
         local = os.path.join(target.generation_dir(), "IM4M.bin")
         if not os.path.exists(local):
-            log.die(f"缺少 {local}：请先运行 extract-im4m")
+            log.die(f"missing {local}: run first extract-im4m")
         return local
 
     def im4m_is_fresh(self):
@@ -163,7 +163,7 @@ class Context:
     def _ipsw_name(self, kind):
         name = self.t.get("source_profiles", {}).get(kind, {}).get("ipsw")
         if not name:
-            log.die(f"{kind} profile 未声明 ipsw 文件名")
+            log.die(f"{kind} profile does not declare ipsw filename")
         return name
 
     def set_ipsw_input(self, kind, path):
@@ -179,15 +179,15 @@ class Context:
             try:
                 restore = plistlib.loads(archive.read("Restore.plist"))
             except KeyError:
-                log.die(f"{kind} 输入不是有效 IPSW: {path}")
+                log.die(f"{kind} the input is not a valid IPSW: {path}")
         build = restore.get("ProductBuildVersion")
         if build is None:
             build = restore.get("BuildIdentities", [{}])[0].get("Info", {}).get("BuildNumber")
         if expected.get("build") and build != expected["build"]:
-            log.die(f"{kind} IPSW build 为 {build}，当前 profile 需要 {expected['build']}")
+            log.die(f"{kind} IPSW build is {build}, current profile needs {expected['build']}")
         digest = self._record_input_hash(kind + "_ipsw", path)
         if source and digest != source["sha256"]:
-            log.warn(f"{path} 的 sha256 与官方文件不一致，可能没下完整：删掉它再运行会自动重新下载")
+            log.warn(f"{path} sha256 does not match the official file, may not have downloaded fully: delete it and run again to re-download automatically")
         return path
 
     def ensure_ipsws(self):
@@ -227,12 +227,12 @@ class Context:
             with zipfile.ZipFile(self.ipsw_input(kind)) as archive:
                 manifest = plistlib.loads(archive.read("BuildManifest.plist"))
             if manifest["ProductBuildVersion"] != profile["build"]:
-                log.die(f"{kind} 需要 build {profile['build']}，IPSW 是 {manifest['ProductBuildVersion']}")
+                log.die(f"{kind} needs build {profile['build']}, IPSW is {manifest['ProductBuildVersion']}")
             entry = next(item["Manifest"]["OS"]["Info"]["Path"]
                          for item in manifest["BuildIdentities"]
                          if item["Info"]["DeviceClass"].lower() == profile["device_class"])
         if not entry:
-            log.die(f"{kind} profile 未声明 rootfs_entry")
+            log.die(f"{kind} profile does not declare rootfs_entry")
         donor_key = kind + "_rootfs_dmg"
         directory = os.path.join(IPSW_DIR, "cache")
         path = os.path.join(directory, os.path.basename(entry))
@@ -245,8 +245,8 @@ class Context:
             try:
                 info = archive.getinfo(entry)
             except KeyError:
-                log.die(f"{kind} IPSW 中没有 {entry}")
-            log.log(f"从 {kind} IPSW 提取 rootfs DMG…")
+                log.die(f"{kind} IPSW has no {entry}")
+            log.log(f"from {kind} IPSW extract rootfs DMG…")
             partial = path + ".part"
             with archive.open(info) as source, open(partial, "wb") as dest:
                 shutil.copyfileobj(source, dest, 8 * 1024 * 1024)
@@ -264,18 +264,18 @@ class Context:
                 with open(path, "rb") as stream:
                     version = plistlib.load(stream)
             except Exception as exc:
-                log.die(f"无法读取 donor 快照中的版本文件: {exc}")
+                log.die(f"cannot read donor the version file in the snapshot: {exc}")
         else:
             ssh.mount(self.t["mounts"]["native"], "/mnt1", ro=True)
             path = "/mnt1/System/Library/CoreServices/SystemVersion.plist"
             try:
                 version = plistlib.loads(ssh.sh(f'cat "{path}"'))
             except Exception as exc:
-                log.die(f"无法读取 SystemA 版本: {exc}")
+                log.die(f"cannot read SystemA version: {exc}")
         actual = version.get("ProductBuildVersion")
         expected = self.t["native"]["build"]
         if actual != expected and actual not in self.t["native"].get("accept_builds", ()):
-            log.die(f"SystemA build 为 {actual}，原机系统应为 {expected}")
+            log.die(f"SystemA build is {actual}, the stock system should be {expected}")
         self._device_system_verified = True
 
     def mount_userland(self):
@@ -301,7 +301,7 @@ class Context:
             source = dmgs.attach(dmg, mountpoint, verify=True)
         else:
             source = mountpoint
-            log.log(f"复用 {kind} 只读 rootfs：{mountpoint}")
+            log.log(f"reuse {kind} read-only rootfs: {mountpoint}")
 
         def fail(message):
             if owned:
@@ -313,19 +313,19 @@ class Context:
             with open(version_path, "rb") as stream:
                 version = plistlib.load(stream)
         except Exception as exc:
-            fail(f"无法读取 {kind} rootfs 版本文件: {exc}")
+            fail(f"cannot read {kind} rootfs version file: {exc}")
         # rootfs 流写要原样带上 APFS 属主和透明解压后的内容：hdiutil 要 -owners on，
         # apfs-fuse 不能传 uid=/gid=，也不能用 7z 代替。
         st = os.stat(version_path)
         if st.st_uid != 0 or st.st_gid != 0:
-            fail(f"{kind} rootfs 未保留 APFS 属主（{st.st_uid}:{st.st_gid}）")
+            fail(f"{kind} rootfs did not preserve APFS owner ({st.st_uid}:{st.st_gid})")
         launchd = os.path.join(source, "sbin/launchd")
         if os.path.exists(launchd) and os.path.getsize(launchd) == 0:
-            fail(f"{kind} rootfs 的 Apple 压缩文件未解压（{launchd} 为空）")
+            fail(f"{kind} rootfs Apple the compressed files are not extracted ({launchd} is empty)")
         actual = version.get("ProductBuildVersion")
         expected = self.t.get("source_profiles", {}).get(kind, {}).get("build")
         if expected and actual != expected:
-            fail(f"{kind} rootfs build 为 {actual}，当前 profile 需要 {expected}")
+            fail(f"{kind} rootfs build is {actual}, current profile needs {expected}")
         self._source_mounts[kind] = (mountpoint, source)
         if owned:
             self._owned_source_mounts.add(mountpoint)
@@ -350,5 +350,5 @@ class Context:
     @property
     def ssh(self):
         if self._ssh is None:
-            log.die("ramdisk SSH 会话未建立；先执行 ramdisk 阶段")
+            log.die("ramdisk SSH session not established; run first ramdisk stage")
         return self._ssh

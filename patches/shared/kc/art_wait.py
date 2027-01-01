@@ -9,7 +9,7 @@ OLD, NEW = 0x52875301, 0x52a75301  # mov w1, #15000 → movz w1, #0x3a98, lsl #1
 
 
 class ArtWait(KernelStep):
-    note = "ARTStorage 等 SEP 加载不超时"
+    note = "ARTStorage etc. SEP loading does not time out"
     site = None                     # AppleSEPARTStorage::withEndpoint 里的 mov w1, #0x3a98
 
     def edit(self, ctx, ed):

@@ -18,7 +18,7 @@ class BootLogoTests(unittest.TestCase):
         blob = bootlogo.encode(width, height, pixels, x=-1, y=-134)
         self.assertEqual(bootlogo.decode(blob), (width, height, b"argb", -1, -134, pixels))
 
-    @unittest.skipUnless(importlib.util.find_spec("PIL"), "没装 Pillow")
+    @unittest.skipUnless(importlib.util.find_spec("PIL"), "not installed Pillow")
     def test_art_matches_panels(self):
         from PIL import Image
         for theme in ("light", "dark"):

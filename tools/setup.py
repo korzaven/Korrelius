@@ -90,7 +90,7 @@ def ensure_donors(checkra1n=True):
 def setup(checkra1n=True):
     # Install requirements into tools/bin/pydeps first: this is distro-independent
     # (pip --target), so Arch/Debian/Fedora don't need system Python packages.
-    print(refract_deps.ensure_installed() or "Python 依赖已就绪")
+    print(refract_deps.ensure_installed() or "Python dependencies are ready")
     modules = configparser.ConfigParser()
     modules.read(REPO / ".gitmodules")
     for name in ("SSHRD_Script", "gaster"):
@@ -132,20 +132,20 @@ def setup(checkra1n=True):
 
     ensure_donors(checkra1n)
     if platform.system() == "Linux":
-        print("工具已就绪：tools/SSHRD_Script/、tools/dualra1n/binaries/、donors/")
+        print("tools ready: tools/SSHRD_Script/, tools/dualra1n/binaries/, donors/")
     else:
-        print("工具已就绪：tools/SSHRD_Script/Darwin、tools/dualra1n/binaries/Darwin、donors/")
+        print("tools ready: tools/SSHRD_Script/Darwin, tools/dualra1n/binaries/Darwin, donors/")
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--deps-only", action="store_true",
-                        help="只安装并校验当前 OS/Python 的 Python 依赖，不拉取工具/donor")
+                        help="only install and verify the current OS/Python Python dependencies, does not fetch tools/donor")
     parser.add_argument("--host-only", action="store_true",
-                        help="兼容旧调用；完整 setup 本来就只准备宿主工具")
+                        help="compatible with old calls; full setup only ever prepares the host tools")
     args = parser.parse_args(argv)
     if args.deps_only:
-        print(refract_deps.ensure_installed() or "依赖已就绪，无需重装")
+        print(refract_deps.ensure_installed() or "dependencies ready, no reinstall needed")
         return 0
     setup()
     return 0

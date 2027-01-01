@@ -42,11 +42,11 @@ def _move_references(src, data, offset, shift):
                 add = int(words[i + 1])
                 if add & 0xffc00000 == 0x91000000 and add >> 5 & 31 == word & 31 and add >> 10 & 0xfff == old & 0xfff:
                     if (old - shift) >> 12 != old >> 12:
-                        raise ValueError("版本串往前挪会跨页")
+                        raise ValueError("moving the version string forward would cross a page")
                     struct.pack_into("<I", data, s["fo"] + 4 * i + 4, add - (shift << 10))
                     count += 1
     if not count:
-        raise ValueError("没找到版本串的引用")
+        raise ValueError("could not find a reference to the version string")
 
 
 def stamp(src, dst, chip=None, now=None):
@@ -58,7 +58,7 @@ def stamp(src, dst, chip=None, now=None):
     date = time.strftime("%a %b %e %H:%M:%S %Z %Y", when).encode()
     copies = [m for m in VERSION.finditer(bytes(data))]
     if not copies or len(copies) > 2:
-        raise ValueError(f"内核里的版本串有 {len(copies)} 份，只认 1~2 份")
+        raise ValueError(f"the kernel has version strings {len(copies)} copies, only recognizes 1~2 copies")
     live = copies[-1]
     head, root, old_chip = OLD.match(live.group()).groups()
     end = live.end()
@@ -67,10 +67,10 @@ def stamp(src, dst, chip=None, now=None):
     new = head + date + root + b"REFRACT_ARM64_" + name
     shift = max(0, len(new) + 1 - len(live.group()) - room)
     if shift > sum(len(m.group()) for m in copies[:-1]):
-        raise ValueError(f"版本串 {len(new)} 字节放不下：原 {len(live.group())} 字节，后面只有 {room} 个零字节")
+        raise ValueError(f"version string {len(new)} bytes do not fit: original {len(live.group())} bytes, after it, only {room} zero bytes")
     for dead in copies[:-1]:
         if dead.end() + 1 != live.start():
-            raise ValueError("两份版本串不相邻，不能确定哪份是死拷贝")
+            raise ValueError("the two version strings are not adjacent, cannot tell which copy is the dead one")
         data[dead.start():dead.end() + 1] = bytes(dead.end() + 1 - dead.start())
     if shift:
         _move_references(src, data, live.start(), shift)

@@ -143,7 +143,7 @@ def _unmount(paths):
 def delete(body):
     row = next((r for r in _items() if r["id"] == body.get("id")), None)
     if row is None or row["group"] == "keep":
-        raise ValueError("没有这一项，或不能删")
+        raise ValueError("no such item, or cannot be deleted")
     if RUNNER.running():
         return {"ok": False, "reason": "busy"}          # 阶段可能正在读它
     if not _unmount(row["paths"]):

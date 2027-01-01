@@ -85,5 +85,5 @@ def build(ctx, root):
 
 class GasGauge(layer.Layer):
     id = "rootfs.gasgauge"
-    note = "iPadOS 15 的电量计轮询插件（UserEventAgent 加载）；PowerChime 没有 AppleSMC 时不崩"
+    note = "iPadOS 15 the fuel-gauge polling plugin (UserEventAgent load); PowerChime no AppleSMC does not crash when"
     build = staticmethod(build)

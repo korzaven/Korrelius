@@ -36,21 +36,21 @@ class Site(NamedTuple):
 
 def patch_data(source, site, hactivate=False):
     if hashlib.sha256(source).hexdigest() != site.sha256:
-        raise ValueError("mobileactivationd 不是这个版本的原件")
+        raise ValueError("mobileactivationd not the original of this version")
     data = bytearray(source)
     if hactivate:
         # 没有网络、无法向苹果激活的机型（Wi-Fi 坏的 iPod touch 6）用苹果自带的 hactivation：
         # 把判断 hactivation 是否开启的常函数（8 个调用点共用）改成恒真 `mov w0,#1; ret`，
         # 激活状态直接短路成 Activated，不联网、不伪造激活记录；入口 stp/stp 还没压栈，提前 ret 不破坏栈。
         if not site.hactivation:
-            raise ValueError("这个版本的 mobileactivationd 没有填 hactivation 偏移")
+            raise ValueError("of this version mobileactivationd not filled hactivation offset")
         macho_patch.edit(data, ((site.hactivation, 0xa9be4ff4, 0x52800020),        # stp x20,x19 → mov w0,#1
                                 (site.hactivation + 4, 0xa9017bfd, 0xd65f03c0)),    # stp x29,x30 → ret
                          "mobileactivationd")
     for call in site.calls:
         argument = call - site.w0 - BASE
         if (struct.unpack_from("<I", data, argument + 4)[0] & ~(3 << 5)) != 0x52800001:         # mov w1, #1/#2
-            raise ValueError(f"UIK 调用点变化: {call:#x}")
+            raise ValueError(f"UIK the call site changed: {call:#x}")
         macho_patch.edit(data, ((argument, 0x52800040, 0x12800020),                              # mov w0, #2 → #-2
                                 (call - BASE, isa.bl(call, site.operation), isa.bl(call, site.stub))), "mobileactivationd")
     if site.copy_uik:
@@ -63,7 +63,7 @@ def patch_data(source, site, hactivate=False):
 
 class Activation(SourceOverlay):
     feature = "core"
-    note = "激活的 UIK 改用 SEA 引用密钥"
+    note = "the activated one UIK switch to SEA referenced key"
     site = adapter = None           # 各系统填：Site、activation.m
     items = (SourceItem(source="patch:daemon", dest=DAEMON, op="copy", depends_on_signing=True, mode=0o755, uid=0, gid=0),
              SourceItem(source="patch:library", dest=LIBRARY, op="copy", depends_on_signing=True, mode=0o755, uid=0, gid=0))

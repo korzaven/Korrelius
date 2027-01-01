@@ -26,7 +26,7 @@ class Iosurface(KernelStep):
     id = "kc.iosurface"
     feature = "macos"
     after = ("kc.kextport",)
-    note = "服务名、类名按 macOS 改：IOCoreSurfaceRoot → IOSurfaceRoot，IOAcceleratorES → IOAccelerator"
+    note = "service name, class name by macOS change: IOCoreSurfaceRoot → IOSurfaceRoot, IOAcceleratorES → IOAccelerator"
 
     def edit(self, ctx, ed):
         data = ed.data
@@ -39,12 +39,12 @@ class Iosurface(KernelStep):
                 found.append(at)
                 at = data.find(old, at + len(old))
             if not found:
-                raise ValueError(f"没找到 {old!r}")
+                raise ValueError(f"not found {old!r}")
             if expected is not None and len(found) != expected:
-                raise ValueError(f"{old!r} 应有 {expected} 处，找到 {len(found)} 处：{[hex(a) for a in found]}")
+                raise ValueError(f"{old!r} should have {expected} places, found {len(found)} places: {[hex(a) for a in found]}")
             merged = [hex(a) for a in found if old[0] != 0 and a > 0 and data[a - 1] != 0]
             if merged:
-                raise ValueError(f"{old!r} 在 {merged} 不是独立字符串（前一字节非 NUL），不能原地改")
+                raise ValueError(f"{old!r} in {merged} not a standalone string (the preceding byte is not NUL), cannot be changed in place")
             for at in found:
                 data[at:at + len(old)] = new
             hits = [hex(a) for a in found]

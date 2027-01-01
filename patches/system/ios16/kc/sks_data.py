@@ -30,7 +30,7 @@ class SksData(KernelStep):
     id = "kc.sks_data"
     requires = ("kc.base", "kc.legacy_sep")
     controls = CONTROLS
-    note = "APFS 媒体密钥走旧式记录"
+    note = "APFS the media key uses the old-style record"
 
     def edit(self, ctx, ed):
         for address, before, after in self.controls:

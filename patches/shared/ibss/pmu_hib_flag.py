@@ -34,7 +34,7 @@ def _site(data):
         if any((w & 0xFFFFFC1F) == 0x7102001F for w in words[i + 6:i + 22]):
             hits.append((i + 1) * 4)
     if len(hits) != 1:
-        raise ValueError(f"iBSS 休眠标志 DFU 分支应恰好一处，找到 {len(hits)} 处")
+        raise ValueError(f"iBSS hibernate flag DFU the branch should be exactly one place, found {len(hits)} places")
     return hits[0]
 
 
@@ -42,7 +42,7 @@ class PmuHibFlag(Patch):
     id = "ibss.pmu_hib_flag"
     layer = "ibss"
     feature = "core"
-    note = "DFU 启动也清 PMU 休眠标志，补齐被跳过的 PMU/充电初始化"
+    note = "DFU boot also wipes PMU hibernate flag, fill in the skipped ones PMU/charge initialization"
 
     def apply(self, ctx, art):
         data = bytearray(open(art, "rb").read())

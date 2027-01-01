@@ -10,12 +10,12 @@ RET0 = struct.pack("<II", 0x52800000, 0xD65F03C0)               # mov w0, #0; re
 class MountPolicy(KernelStep):
     id = "kc.mount_policy"
     feature = "macos"
-    note = "放行 macOS 的 /System/Volumes 挂载（MAC 挂载检查返回 0）"
+    note = "allowed through macOS /System/Volumes mount (MAC the mount check returns 0)"
 
     def edit(self, ctx, ed):
         kernel, data = ed.kernel, ed.data
         for va, old in _sites.load(ctx, "MOUNT_POLICY"):
             off = kernel.offset(va, len(old))
             if bytes(data[off:off + len(old)]) != old:
-                raise ValueError(f"MAC 挂载检查入口变化 {va:#x}")
+                raise ValueError(f"MAC mount-check entry changed {va:#x}")
             data[off:off + len(RET0)] = RET0

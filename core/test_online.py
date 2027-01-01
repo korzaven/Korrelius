@@ -222,7 +222,7 @@ class NamesTests(unittest.TestCase):
         self.assertTrue(callable(ssh_key) and callable(ssh_host_key))
 
 
-@unittest.skipUnless(platform.system() == "Darwin" and platform.machine() == "arm64", "要 Apple Silicon 的 Mac")
+@unittest.skipUnless(platform.system() == "Darwin" and platform.machine() == "arm64", "needs Apple Silicon Mac")
 class ToolTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

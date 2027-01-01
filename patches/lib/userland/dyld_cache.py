@@ -93,14 +93,14 @@ def _displacement(origin, target, address):
     """address 从 origin 挪到 target 的位移；落在节后空隙里的跟着前一节走。"""
     at = bisect_right(origin.starts, address) - 1
     if at < 0:
-        raise ValueError(f'{address:#x} 不在任何库里，没法换算')
+        raise ValueError(f'{address:#x} not in any library, cannot be converted')
     start, end, path, key = origin.ranges[at]
     other = target.images[path].sections[key]
     if other['size'] != end - start:
-        raise ValueError(f'{path} 的 {key} 在两份缓存里大小不同')
+        raise ValueError(f'{path} {key} size differs between the two caches')
     moved = other['vm'] - start
     if address >= end and moved % 0x1000:
-        raise ValueError(f'{address:#x} 在节后空隙里，位移不是整页，没法换算')
+        raise ValueError(f'{address:#x} in the gap after the section, the displacement is not a whole page, cannot be converted')
     return moved
 
 
@@ -119,7 +119,7 @@ def _retarget(address, moved, before, actual, after, displacement):
             page = (pc & ~0xFFF) + ((delta ^ 1 << 20) - (1 << 20) << 12)
             shift = displacement(page)
             if shift % 0x1000:
-                raise ValueError(f'{pc:#x} 的 adrp 目标位移不是整页')
+                raise ValueError(f'{pc:#x} adrp the target displacement is not a whole page')
             delta = (page + shift >> 12) - (pc + moved >> 12)
             new = new & 0x9F00001F | (delta & 3) << 29 | (delta >> 2 & 0x7FFFF) << 5
         elif new & 0x7C000000 == 0x14000000:                      # b / bl
@@ -147,9 +147,9 @@ def relocate(edits, origin_root, root):
             moved = displacement(address)
             actual = target.read(address + moved, len(before))
             if not _same_code(before, actual):
-                raise ValueError(f'两份缓存里不一样：{address:#x} / {address + moved:#x}')
+                raise ValueError(f'differs between the two caches: {address:#x} / {address + moved:#x}')
             if origin.section_at(address) is None and target.section_at(address + moved + len(before) - 1):
-                raise ValueError(f'{address:#x} 的空隙在目标缓存里被占用')
+                raise ValueError(f'{address:#x} gap is occupied in the target cache')
             code = origin.section_at(address)
             executable = code is not None and code[1][1] == '__text'
             result.append((address + moved, actual,
@@ -265,7 +265,7 @@ def apply_edits(session, mount, plan):
             if current != after:
                 writes.append((target, edit['offset'], after))
             checked += 1
-            log.progress('核对系统缓存', checked, total, unit='处', scale=0)
+            log.progress('verify the system cache', checked, total, unit='places', scale=0)
         # 页 cdhash 是该页代码的确定函数。代码已被上面的 code_edits 逐字节校验并写到 after，
         # 所以 cdhash 无条件写成 after：重部署到上一轮已改过的缓存时，槽里是上一轮的 cdhash
         # （既非本轮 before 也非 after），但代码一致，哈希就必须等于 after。不校验当前值。
@@ -274,12 +274,12 @@ def apply_edits(session, mount, plan):
             if session.read_range(target, edit['offset'], len(after)) != after:
                 writes.append((target, edit['offset'], after))
             checked += 1
-            log.progress('核对系统缓存', checked, total, unit='处', scale=0)
+            log.progress('verify the system cache', checked, total, unit='places', scale=0)
     for done, (target, offset, after) in enumerate(writes, 1):
         session.write_range(target, offset, after)
         if session.read_range(target, offset, len(after)) != after:
             raise ValueError(f'{target}+{offset:#x}: cache edit readback mismatch')
-        log.progress('改写系统缓存', done, len(writes), unit='处', scale=0)
+        log.progress('rewrite the system cache', done, len(writes), unit='places', scale=0)
     return dict(files=len(paths), writes=len(writes), trustcache_entries=plan['trustcache_entries'])
 
 
@@ -303,11 +303,11 @@ def patch_words(paths, sites):
                 if word == new:
                     break
                 if word != old:
-                    raise ValueError(f"{va:#x} 原指令不符（缓存版本不对）")
+                    raise ValueError(f"{va:#x} the original instruction does not match (the cache version is wrong)")
                 f.seek(off)
                 f.write(struct.pack("<I", new))
                 changed.append((path, off))
                 break
         else:
-            raise ValueError(f"{va:#x} 不在缓存映射里")
+            raise ValueError(f"{va:#x} not in the cache mapping")
     return changed
