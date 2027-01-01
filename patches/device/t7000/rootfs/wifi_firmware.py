@@ -5,11 +5,15 @@ from core.overlay import SourceItem, SourceOverlay
 from patches.lib.model import hw
 
 
+NVRAM = ("m__m-3.7", "m__m-5.1", "t__m-3.7", "u__m-3.7")     # N56 / N61 的 12.5.8 各带这四份 NVRAM
+
+
 def b1_files(ctx):
-    """该机型板上的 B1 固件文件名（N56 是 barbera.*，N61 是 tempranillo.*；目录布局两边相同）。"""
+    """该机型板上的 B1 固件文件名（N56 是 barbera.*，N61 是 tempranillo.*，N102 是 bacchus.*；目录布局相同）。
+    NVRAM 份数按机型：iPod touch 6 的 12.5.8 只带 V-u__m-3.7 一份，设备文件里用 wifi_nvram 写明。"""
     prefix = hw(ctx)["wifi_firmware"]
     return (*(f"{prefix}.{ext}" for ext in ("trx", "clmb", "txcb")),
-            *(f"P-{prefix}_M-CORO_V-{variant}.txt" for variant in ("m__m-3.7", "m__m-5.1", "t__m-3.7", "u__m-3.7")))
+            *(f"P-{prefix}_M-CORO_V-{variant}.txt" for variant in hw(ctx).get("wifi_nvram", NVRAM)))
 
 
 class WifiFirmware(SourceOverlay):

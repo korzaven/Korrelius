@@ -116,7 +116,7 @@ def _attached():
         devices_ = plistlib.loads(raw) if raw.strip() else []
     except (OSError, subprocess.SubprocessError, ValueError):
         return None
-    names = ("iphone", "ipad", "mobile device", "dfu", "recovery")
+    names = ("iphone", "ipad", "ipod", "mobile device", "dfu", "recovery")     # iPod touch 正常开机时 USB 名是 "iPod"
     return [d.get("idProduct") for d in devices_ if d.get("idVendor") == 0x05AC and (
         d.get("idProduct") in IBOOT_PIDS or any(n in str(d.get("USB Product Name", "")).lower() for n in names))]
 

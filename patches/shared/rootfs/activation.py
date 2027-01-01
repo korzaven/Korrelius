@@ -15,6 +15,7 @@ from typing import NamedTuple
 from core.iosbuild import build_macho, classic_fixups
 from core.overlay import SourceItem, SourceOverlay
 from patches.lib.epitaxy import isa
+from patches.lib.model import hw
 from patches.lib.userland import macho_patch
 
 DAEMON = "usr/libexec/mobileactivationd"
@@ -30,12 +31,22 @@ class Site(NamedTuple):
     calls: tuple            # bl aks_system_key_operation
     w0: int = 16            # mov w0,#2 在 bl 前多少字节；mov w1 紧跟其后
     copy_uik: tuple = ()    # copy_uik 的 (文件偏移, 原来开头 8 字节)
+    hactivation: int = 0    # hactivation 开关常函数的文件偏移（开头 stp x20,x19 / stp x29,x30）；0 表示这个版本没填
 
 
-def patch_data(source, site):
+def patch_data(source, site, hactivate=False):
     if hashlib.sha256(source).hexdigest() != site.sha256:
         raise ValueError("mobileactivationd 不是这个版本的原件")
     data = bytearray(source)
+    if hactivate:
+        # 没有网络、无法向苹果激活的机型（Wi-Fi 坏的 iPod touch 6）用苹果自带的 hactivation：
+        # 把判断 hactivation 是否开启的常函数（8 个调用点共用）改成恒真 `mov w0,#1; ret`，
+        # 激活状态直接短路成 Activated，不联网、不伪造激活记录；入口 stp/stp 还没压栈，提前 ret 不破坏栈。
+        if not site.hactivation:
+            raise ValueError("这个版本的 mobileactivationd 没有填 hactivation 偏移")
+        macho_patch.edit(data, ((site.hactivation, 0xa9be4ff4, 0x52800020),        # stp x20,x19 → mov w0,#1
+                                (site.hactivation + 4, 0xa9017bfd, 0xd65f03c0)),    # stp x29,x30 → ret
+                         "mobileactivationd")
     for call in site.calls:
         argument = call - site.w0 - BASE
         if (struct.unpack_from("<I", data, argument + 4)[0] & ~(3 << 5)) != 0x52800001:         # mov w1, #1/#2
@@ -65,6 +76,7 @@ class Activation(SourceOverlay):
                         cflags=("-fobjc-arc", "-Wl,-not_for_dyld_shared_cache", "-Wl,-undefined,dynamic_lookup", *classic_fixups(),
                                 "-include", str(Path(__file__).with_name("activation.h"))))
         else:
-            output.write_bytes(patch_data((Path(ctx.mount_userland()) / DAEMON).read_bytes(), self.site))
+            output.write_bytes(patch_data((Path(ctx.mount_userland()) / DAEMON).read_bytes(), self.site,
+                                          hactivate=bool(hw(ctx).get("hactivation"))))
         macho_patch.sign(output, macho_patch.PRESERVE, *macho_patch.PAGE_4K, verify=True)
         return str(output)

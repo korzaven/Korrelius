@@ -6,6 +6,7 @@ from patches.lib.model import device_model
 from patches.shared.rootfs import blur_quality
 
 PARTS = {"N61": {"ios15": ("animated",), "ios16": ("animated",)},
+         "N102": {"ios15": ("animated",)},       # iPod touch 6：同 GPU、同 1 GB、非 Plus，照 N61（12.5.8 名单里本机这一项没有逐条核对）
          "N56": {"ios13": ("home",), "ios14": ("home",), "ios15": ("animated", "feather"), "ios16": ("animated", "feather")}}
 
 

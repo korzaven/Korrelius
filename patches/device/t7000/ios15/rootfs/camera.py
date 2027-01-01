@@ -21,4 +21,9 @@ class Camera(camera.Camera):
     id = "rootfs.camera"
 
     def cache_edits(self, ctx, cache):
-        return ((0x1a3888b19, b"N66-N66m", f"{device_model(ctx)}-N66m".encode()), *AVGESTALT)       # _devices 名字
+        # _devices 名字只有 8 字节。N56 / N61 写成 "N56-N66m"；N102 多一位，"N102-N66m" 放不下（apply 会按原长截断），
+        # 改写成本机名本身、后面补 \0
+        name = f"{device_model(ctx)}-N66m".encode()
+        if len(name) > len(b"N66-N66m"):
+            name = device_model(ctx).encode().ljust(len(b"N66-N66m"), b"\0")
+        return ((0x1a3888b19, b"N66-N66m", name), *AVGESTALT)       # _devices 名字

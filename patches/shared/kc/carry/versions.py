@@ -11,7 +11,8 @@ from patches.shared.kc.carry import kernels as C
 from patches.lib.epitaxy.classes import pool, siblings, steps
 
 FB, DP = C.FB, C.DP
-SOURCES12 = {"ipad4": (0xfffffff007bdcaac, 0xfffffff007c0740c), "iphone7": (0xfffffff007cb0d60, 0xfffffff007cdb6c0)}     # 12.5.8：J72；N56、N61 是同一份
+SOURCES12 = {"ipad4": (0xfffffff007bdcaac, 0xfffffff007c0740c), "iphone7": (0xfffffff007cb0d60, 0xfffffff007cdb6c0),     # 12.5.8：J72；N56、N61 是同一份
+             "n102": (0xfffffff007c8cd60, 0xfffffff007cb76c0)}     # iPod touch 6 的 kernelcache.release.n102：同一版 XNU，整体前移 0x24000
 
 # 12 → 13：OSMetaClassBase 在槽 12 插了一个虚函数，之后的都 +1；再有增减的列在这里 {类: ((12 的槽, 位移), …)}，从那一槽起；None 是 13 删掉的一段
 SLOTS13 = {

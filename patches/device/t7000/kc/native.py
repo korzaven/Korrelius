@@ -1,6 +1,9 @@
 """N56、N61 原机 12.5.8 驱动 → iOS 13～15（J96 内核）、16（tvOS 16.6 J42d 内核）的移植配置（REFRACT_PORT），引擎在 patches/lib/epitaxy/classes，各表用法见 port.EMPTY。
 
 两台的 12.5.8 是同一份内核（kernelcache.release.iphone7），地址通用。环境变量 REFRACT_NATIVE 选机型和版本，如 n56-14；后面再跟驱动名就只搬那一个，如 n56-15-AppleCS42L67Audio。由 native_build.py 调用。
+N102（iPod touch 6）的 12.5.8 是 kernelcache.release.n102：XNU 与驱动版本相同、排布不同。下面写死的 12.5.8 地址都按 iphone7 写，
+N102 经 k12() 换成自己的（N102_MOVE，取证见 docs/n102/README.md）。N102 只搬 PMU、面板、显示供电：没有震动、SN2400，
+音频 CS42L81 / CS35L19 J96 的 15 自带。
 16 的 PMU 用 tvOS 内核自带的，音频跟着 15.8.8 的音频栈一起搬（ios16/kc/carry.py，施主就是单搬音频的 15）。
 """
 import os
@@ -16,7 +19,42 @@ VERSION = int(_version)
 NAME = "-".join((BOARD, f"ios{VERSION}", *_only))
 K12_PATH = firmware.get(f"{BOARD}-16H88/kernel.raw")
 K13_PATH = firmware.get({13: "j96-17H35", 14: "j96-18H17", 15: "j96-19H422", 16: "j42d-20M73"}[VERSION] + "/kernel.raw")
-CTOR12, PURE12 = 0xfffffff007cb0d60, 0xfffffff007cdb6c0
+KERNEL12 = "n102" if BOARD == "n102" else "iphone7"            # versions.SOURCES12 的键
+# iphone7 地址 → kernelcache.release.n102 里的同一处。逐个按“屏蔽了跳转、页地址和 imm12 的指令序列”在两份内核里核对，
+# 前后各对 32、8 条：XNU 整体 −0x24000，AppleD2186PMU +0x67d8，__DATA −0x90000（看门狗命令表 0x895fda0 → 0x88cfda0），
+# sysctl 根 −0x91000（165 / 38 个 sysctl_oid 的 oid_parent 里 160 / 33 个一致）。AppleARMFunctionCharger 的第 4 个小函数
+# （w2 = 8）在 N102 内核里被裁掉了（原位是 udf 填充），没有对应，用不到。
+N102_MOVE = {
+    0xfffffff007cb0d60: 0xfffffff007c8cd60, 0xfffffff007cdb6c0: 0xfffffff007cb76c0,           # CTOR12、PURE12
+    0xfffffff007e7f198: 0xfffffff007e5b198, 0xfffffff007e805d0: 0xfffffff007e5c5d0,           # 看门狗段
+    0xfffffff007ffcea0: 0xfffffff008003678, 0xfffffff007ffcee4: 0xfffffff0080036bc, 0xfffffff007ffcfbc: 0xfffffff008003794,
+    0xfffffff007e7fb98: 0xfffffff007e5bb98, 0xfffffff007ffc16c: 0xfffffff008002944,
+    0xfffffff007cb4b54: 0xfffffff007c90b54, 0xfffffff007cb4a64: 0xfffffff007c90a64, 0xfffffff007cdbf10: 0xfffffff007cb7f10,
+    0xfffffff007cdbf84: 0xfffffff007cb7f84, 0xfffffff0076bbad0: 0xfffffff007697ad0, 0xfffffff0076bbe78: 0xfffffff007697e78,
+    0xfffffff0076db40c: 0xfffffff0076b740c, 0xfffffff0076db678: 0xfffffff0076b7678, 0xfffffff0076dbc58: 0xfffffff0076b7c58,
+    0xfffffff0076df500: 0xfffffff0076bb500, 0xfffffff0076dfc94: 0xfffffff0076bbc94, 0xfffffff0076e4290: 0xfffffff0076c0290,
+    0xfffffff007715108: 0xfffffff0076f1108, 0xfffffff007823bac: 0xfffffff0077ffbac, 0xfffffff007824160: 0xfffffff007800160,
+    0xfffffff007824628: 0xfffffff007800628, 0xfffffff0078247e4: 0xfffffff0078007e4, 0xfffffff007baa12c: 0xfffffff007b8612c,
+    0xfffffff007baa2ac: 0xfffffff007b862ac, 0xfffffff007cb00f0: 0xfffffff007c8c0f0, 0xfffffff007cb014c: 0xfffffff007c8c14c,
+    0xfffffff007d9854c: 0xfffffff007d7454c, 0xfffffff007dc15bc: 0xfffffff007d9d5bc, 0xfffffff007d9dcdc: 0xfffffff007d79cdc,
+    0xfffffff007d9dcf8: 0xfffffff007d79cf8,
+    0xfffffff008a58ab0: 0xfffffff0089c7ab0, 0xfffffff008a58ad0: 0xfffffff0089c7ad0,           # _sysctl__kern/debug_children
+    0xfffffff007f503f4: 0xfffffff007ff6034, 0xfffffff007f5041c: 0xfffffff007ff605c, 0xfffffff007f5044c: 0xfffffff007ff608c,
+    0xfffffff007f50484: 0xfffffff007ff60ac,                                                       # 充电小函数 1、2、3、5
+    0xfffffff007e6f5e0: 0xfffffff007e4b5e0, 0xfffffff007e7b300: 0xfffffff007e57300,           # 15：IIS 工厂、年月日→秒
+}
+
+
+def k12(va):
+    """iphone7 的 12.5.8 地址换成本机内核里的同一处；N102 没核对过的地址直接报错，不猜。"""
+    if KERNEL12 == "iphone7":
+        return va
+    if va not in N102_MOVE:
+        raise KeyError(f"{va:#x} 在 kernelcache.release.n102 里的位置没有核对过")
+    return N102_MOVE[va]
+
+
+CTOR12, PURE12 = k12(0xfffffff007cb0d60), k12(0xfffffff007cdb6c0)
 CTOR13 = {13: 0xfffffff0075b846c, 14: (0xfffffff007636bb0, 0xfffffff0076373ec), 15: (0xfffffff007687bb8, 0xfffffff0076882d4),
           16: (0xfffffff0076a2d88, 0xfffffff0076a3748)}[VERSION]
 IOSERVICE_N12, SLOT_SHIFT, DEEP_NEW = 167, 1, VERSION > 13
@@ -24,7 +62,9 @@ PERSONALITIES, STRICT_FIELDS = False, True
 VIBRATOR, CHARGER, CODEC, PMU, WATCHDOG = (f"com.apple.driver.{name}" for name in (
     "AppleDRV2604Vibrator", "AppleSN2400Charger", "AppleCS42L67Audio", "AppleD2186PMU", "AppleARMWatchDogTimer"))
 ORDER = [PMU, VIBRATOR, CHARGER, "com.apple.driver.ApplePinotLCD", "com.apple.driver.AppleChestnutDisplayPMU"]
-if VERSION == 16:
+if BOARD == "n102":                                             # 没有震动和 SN2400；音频用 J96 15 自带的 CS42L81
+    ORDER = [PMU, "com.apple.driver.ApplePinotLCD", "com.apple.driver.AppleChestnutDisplayPMU"]
+elif VERSION == 16:
     ORDER.remove(PMU)
 elif BOARD == "n56" or VERSION == 15:                           # N61 的 13、14 还没做音频
     ORDER.append(CODEC)
@@ -33,9 +73,9 @@ if _only:
 
 if PMU in ORDER:
     # 看门狗的基类 AppleARMWatchDogTimer 新内核里没有：把它在 12 的 AppleARMPlatform 里那一段当成单独的 kext 一起搬（J72 的 PMU 同样做法）
-    VIRTUAL = {WATCHDOG: dict(parent="com.apple.driver.AppleARMPlatform", lo=0xfffffff007e7f198, hi=0xfffffff007e805d0)}
+    VIRTUAL = {WATCHDOG: dict(parent="com.apple.driver.AppleARMPlatform", lo=k12(0xfffffff007e7f198), hi=k12(0xfffffff007e805d0))}
 matching.ahead(K12_PATH=K12_PATH, K13_PATH=K13_PATH, VIRTUAL=globals().get("VIRTUAL", {}))        # 等差异表的工夫先把函数配起来
-_table = versions.table("iphone7", K12_PATH, VERSION)
+_table = versions.table(KERNEL12, K12_PATH, VERSION)
 LATER = ("STEPS",), lambda: dict(STEPS=steps.load(_table()))
 
 if CODEC in ORDER:
@@ -67,14 +107,17 @@ if VERSION == 16:
 if PMU in ORDER:
     FAMILIES = {PMU: dict(members=[WATCHDOG, PMU], rename_classes=[], rename_bundles={}, depends={PMU: [WATCHDOG]}, suffix="A8")}
     FACTS = {"AppleARMRTC": [(0xdc, 0xe4, 4)]}                # 和 J72 的 D2089 同一个函数对照
+    # watchdogd 靠 IOPMUPrimary 找主电源芯片，找不到就 SIGTRAP 崩、被 launchd 每 10 秒拉起再崩。
+    # iphone7 和 n102 的 12.5.8 里 AppleD2186PMU 都没这属性（整份内核里都没有 IOPMUPrimary），补上（和 J72 的 D2089 同理）。
+    ADDED_PROPERTIES = {PMU: {"PMU": {"IOPMUPrimary": 1}}}
     # kern.monotonicclock* 的 sysctl 处理函数：arg1 是注册时的 this
-    RECEIVER_SEEDS = {**globals().get("RECEIVER_SEEDS", {}), PMU: {0xfffffff007ffcea0: {1: "AppleD2186PMURTC"}, 0xfffffff007ffcee4: {1: "AppleD2186PMURTC"},
-                                                                  0xfffffff007ffcfbc: {1: "AppleD2186PMURTC"}}}
-    SETTLED_CALLS = {0xfffffff007e7fb98: "看门狗命令表 0x895fda0 里的成员函数指针全是非虚函数（第二个字为 0）"}
-    LOAD_SEEDS = {0xfffffff007ffc16c: "AppleD2186PMU"}   # ADC 的中断回调：[this+0x40]，前面 0x7ffc144 同一个字段
+    RECEIVER_SEEDS = {**globals().get("RECEIVER_SEEDS", {}), PMU: {k12(0xfffffff007ffcea0): {1: "AppleD2186PMURTC"}, k12(0xfffffff007ffcee4): {1: "AppleD2186PMURTC"},
+                                                                  k12(0xfffffff007ffcfbc): {1: "AppleD2186PMURTC"}}}
+    SETTLED_CALLS = {k12(0xfffffff007e7fb98): "看门狗命令表 0x895fda0 里的成员函数指针全是非虚函数（第二个字为 0）"}
+    LOAD_SEEDS = {k12(0xfffffff007ffc16c): "AppleD2186PMU"}   # ADC 的中断回调：[this+0x40]，前面 0x7ffc144 同一个字段
     ABSENT[PMU] = {"AppleARMIO", "AppleARMSPMIDevice", "AppleARMPMUAccessoryPS"}
 # 按名字在新内核里取：15 起有带类型的分配函数，长得像、参数不同，按内容会配错；看门狗和 sysctl 用到的内核函数太小，按内容认不出
-SYMBOLS = {0xfffffff000000000 | a: name for a, name in {
+SYMBOLS = {k12(0xfffffff000000000 | a): name for a, name in {
     0x7cb4b54: "__ZN8OSObjectnwEm", 0x7cb4a64: "__ZN8OSObjectdlEPvm", 0x7cdbf10: "__Znwm", 0x7cdbf84: "__ZdlPv",
     0x76bbad0: "_Debugger", 0x76bbe78: "_kdp_register_callout", 0x76db40c: "_processor_info", 0x76db678: "_processor_start", 0x76dbc58: "_processor_exit",
     0x76df500: "_assert_wait", 0x76dfc94: "_assert_wait_deadline", 0x76e4290: "_thread_block", 0x7715108: "_thread_policy_set", 0x7823bac: "_cpu_broadcast_xcall", 0x7824160: "_cpu_xcall",
@@ -85,12 +128,13 @@ SYMBOLS = {0xfffffff000000000 | a: name for a, name in {
 _names = Kernel(K13_PATH).symbols()
 MANUAL = {a: _names[name] for a, name in SYMBOLS.items() if name in _names}
 # AppleARMPMU 里父类 AppleARMFunctionCharger 的五个小函数，各版代码逐条相同（14、15 另和 6s Plus 充电驱动的外部引用对过）
-MANUAL |= {0xfffffff007f50000 | a: 0xfffffff000000000 | b for a, b in zip((0x3f4, 0x41c, 0x44c, 0x468, 0x484), {
+_CHARGER = {0xfffffff007f50000 | a: 0xfffffff000000000 | b for a, b in zip((0x3f4, 0x41c, 0x44c, 0x468, 0x484), {
     13: (0x650a3c4, 0x650a3ec, 0x650a434, 0x650a450, 0x650a46c), 14: (0x5fb43e4, 0x5fb440c, 0x5fb4454, 0x5fb4470, 0x5fb448c),
     15: (0x5e104a4, 0x5e104c8, 0x5e10510, 0x5e1052c, 0x5e10548), 16: (0x5fa14cc, 0x5fa14f0, 0x5fa1538, 0x5fa1554, 0x5fa1570)}[VERSION])}
+MANUAL |= {k12(a): b for a, b in _CHARGER.items() if KERNEL12 == "iphone7" or a in N102_MOVE}     # N102 没有第 4 个
 if VERSION == 13:
-    MANUAL[0xfffffff007ff33b0] = 0xfffffff006d992dc           # AppleDialogPMU 的析构：虚表第 0 项前一条
+    MANUAL[k12(0xfffffff007ff33b0)] = 0xfffffff006d992dc           # AppleDialogPMU 的析构：虚表第 0 项前一条
 if VERSION == 15:
     KEPT_IN = {"AppleARMIISDevice": "com.apple.driver.AppleIISController"}           # 这个类换了 kext
-    MANUAL |= {0xfffffff007e6f5e0: 0xfffffff005c8510c,        # 它的工厂函数（15 自带音频驱动引用的同一个）
-               0xfffffff007e7b300: 0xfffffff005b22978}        # 年月日时分秒 → 秒数
+    MANUAL |= {k12(0xfffffff007e6f5e0): 0xfffffff005c8510c,        # 它的工厂函数（15 自带音频驱动引用的同一个）
+               k12(0xfffffff007e7b300): 0xfffffff005b22978}        # 年月日时分秒 → 秒数

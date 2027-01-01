@@ -14,6 +14,8 @@ class Compatible(DeviceTreeStep):
         set_compatible(touch, *names)
 
         stockholm = find_node_by_path(tree, ["arm-io", "uart3", "stockholm"])
+        if stockholm is None:                           # 没有 NFC 的机型（iPod touch 6）
+            return
         enable = next((p for p in stockholm if isinstance(p, dict) and p["name"] == "function-enable"), None)
         if enable:
             add_prop(stockholm, "function-enable-gpio", enable["value"], enable["length"])

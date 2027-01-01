@@ -1,6 +1,6 @@
 """清单里 source_profiles 用的施主镜像。
 
-机型：j96 / j97 = iPad mini 4（Wi-Fi 版 / 蜂窝版），n66 = iPhone 6s Plus，n71 = iPhone 6s，j42d = Apple TV HD，d21 = iPhone 8 Plus，
+机型：j96 / j97 = iPad mini 4（Wi-Fi 版 / 蜂窝版），n66 = iPhone 6s Plus，n71 = iPhone 6s，n69 = iPhone SE，j42d = Apple TV HD，d21 = iPhone 8 Plus，
 j71s = iPad 5。
 IPSW 文件名按机型和版本从 ipsw_sources.py 查；系统镜像在 IPSW 里的文件名写在这里，没核对过的写 device_class，用时从清单文件里找。
 """
@@ -16,6 +16,7 @@ ROOTFS = {
     ("n71", "17H35"): {"rootfs_entry": "038-69187-036.dmg"},
     ("n71", "18H17"): {"device_class": "n71ap"},
     ("n71", "19H422"): {"device_class": "n71ap"},
+    ("n69", "19H422"): {"rootfs_entry": "098-68807-067.dmg"},         # iPhone SE（N102 的用户态），IPSW 里最大的 dmg
     ("j42d", "20M73"): {"rootfs_entry": "096-56462-077.dmg"},
     ("j71s", "20H392"): {"images": {"os": "087-86634-044.dmg", "cryptex_os": "087-86624-047.dmg", "cryptex_app": "087-86715-047.dmg"}},
     ("d21", "20H392"): {"images": {"os": "087-86694-044.dmg", "cryptex_os": "087-86588-047.dmg", "cryptex_app": "087-86715-047.dmg"}},
