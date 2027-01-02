@@ -49,8 +49,9 @@ async function watchDevice() {
   try {
     const d = await api('/api/device');
     $('notool').hidden = !!d.device || d.irecovery !== false;
-    if (d.device !== S.device || (d.unsupported ?? '') !== S.unsupported) {
-      Object.assign(S, { device: d.device, deviceName: d.name, unsupported: d.unsupported ?? '', vs: null, sys: '' });
+    const sel = d.selected ?? false;
+    if (d.device !== S.device || (d.unsupported ?? '') !== S.unsupported || sel !== S.selected_device) {
+      Object.assign(S, { device: d.device, deviceName: d.name, unsupported: d.unsupported ?? '', selected_device: sel, vs: null, sys: '' });
       $('demo').hidden = !d.demo;
       if (d.device) await loadSystems();
       render();
@@ -64,6 +65,7 @@ async function watchLog() {
 }
 
 applyStatic();
+S.devices = await api('/api/devices').catch(() => []);     // supported models for the device picker
 showChoices();
 render();
 // 第一屏的内容齐了再露面，不闪半成品；最多等 0.8 秒

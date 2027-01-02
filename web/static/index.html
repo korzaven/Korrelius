@@ -44,7 +44,10 @@ document.documentElement.dataset.theme=m==='light'||m==='dark'?m:matchMedia('(pr
  <div class="work">
   <!-- 操作哪个系统 -->
   <section class="sys">
-   <p class="eyebrow" id="devname"></p>
+   <label class="devpick" id="devpick">
+    <span class="eyebrow" id="devname"></span><svg class="ic"><use href="#i-chevron"/></svg>
+    <select id="device" autocomplete="off" data-t-attr="aria-label:devicePick"></select>
+   </label>
    <label class="syspick" id="syspick">
     <h1 id="sysname"></h1><svg class="ic"><use href="#i-chevron"/></svg>
     <select id="system" autocomplete="off" data-t-attr="aria-label:target"></select>

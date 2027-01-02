@@ -1,4 +1,5 @@
 // 左栏：当前系统、选中的步骤（现在做什么）、步骤列表
+import { api } from './api.js';
 import { $, btn, calm, h, icon, join, narrow, save, saved, setText } from './dom.js';
 import { lang, memo, spaced, t } from './i18n.js';
 import { openOptions } from './options.js';
@@ -6,6 +7,26 @@ import { KEEP_STAGES, blocked, bootsAlone, canRun, deviceAction, looking, needsA
 import { FEATURE_STAGES, FLOW, SYSTEM_STAGES, info, label, meta, sequence, title } from './stages.js';
 import { S, isBusy, notice, onRender, render } from './state.js';
 import * as sys from './systems.js';
+
+/* ---------- 设备选择 ---------- */
+// 支持的机型列表填进选择器；没有设备在 DFU 时用户可以先选一台准备
+const drawDevices = memo((devices, _lang) => {
+  $('device').replaceChildren(
+    h('option', { value: '', disabled: true, hidden: true }, t('device.choose')),
+    ...devices.map(d => h('option', { value: d.name }, d.label)));
+});
+
+async function selectDevice(name) {
+  if (!name) return;
+  try {
+    const d = await api('/api/device/select', { name });
+    Object.assign(S, { device: d.device, deviceName: d.name, unsupported: d.unsupported ?? '',
+      selected_device: d.selected ?? false, vs: null, sys: '' });
+    if (d.device) await sys.loadSystems();
+    render();
+  } catch (e) { notice('notice.req', { msg: e.message }); }
+}
+$('device').addEventListener('change', e => selectDevice(e.target.value));
 
 /* ---------- 当前系统 ---------- */
 const drawSystems = memo(vs => {
@@ -20,12 +41,16 @@ const drawSystems = memo(vs => {
 function renderSystem() {
   const r = sys.record(), i = sys.versionInfo(), here = !!S.device && !!S.vs;
   document.body.classList.toggle('nodev', S.device === null);
-  setText('devname', S.unsupported ? t('device.unsupported') : S.deviceName);
+  drawDevices(S.devices, lang);
+  $('device').value = S.device || '';
+  $('devpick').classList.toggle('empty', !S.devices.length);
+  setText('devname', S.unsupported ? t('device.unsupported') : S.device ? S.deviceName : t('device.choose'));
   $('syspick').classList.toggle('empty', !here);
   $('syslinks').hidden = !here;
   if (!here) {
     setText('sysname', S.unsupported || (S.device === null ? t('device.none') : 'Refract'));
-    return setText('sysmeta', S.device !== null ? '' : t(S.unsupported ? 'device.unsupportedNote' : 'device.noneNote'));
+    return setText('sysmeta', S.selected_device ? t('device.selectedNote')
+      : S.device !== null ? '' : t(S.unsupported ? 'device.unsupportedNote' : 'device.noneNote'));
   }
   drawSystems(S.vs);
   $('system').value = S.sys;

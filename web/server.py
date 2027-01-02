@@ -78,6 +78,7 @@ def api_targets(_query):
 
 GET = {
     "/api/device": lambda q: devices.current(),
+    "/api/devices": lambda q: devices.supported(),
     "/api/targets": api_targets,
     "/api/features": lambda q: systems.features(q.get("target", "n56-ios13")),
     "/api/log": api_log,
@@ -87,6 +88,7 @@ GET = {
     "/api/cache": cache.listing,
 }
 POST = {
+    "/api/device/select": lambda body: devices.select(body.get("name")),
     "/api/run": commands.run_stage,             # 跑一个阶段
     "/api/slots/run": commands.run_action,      # 系统与分区、LLB 的设备操作
     "/api/stop": api_stop,

@@ -6,6 +6,8 @@ export const S = {
   device: undefined,      // undefined = 还没问到，null = 没连设备
   deviceName: '',
   unsupported: '',       // 连着但不支持的机型
+  selected_device: false, // device shown is the user's pick, not one detected over USB yet
+  devices: [],            // supported models for the picker: [{name, label}]
   vs: null,               // /api/slots：系统、分区、版本
   sys: '',                // 当前系统编号，或 new:<版本>（还没建的新系统）
   bootNative: false,      // 启动那一步选了原机系统

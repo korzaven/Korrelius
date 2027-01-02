@@ -1,4 +1,4 @@
-"""现在操作哪台设备：跟着 USB 上连的走，换了就在进程内切换。"""
+"""Which device we operate on: follow whatever is connected over USB, or the one the user picked in the UI; switch in-process when it changes."""
 import os
 import sys
 import threading
@@ -7,40 +7,75 @@ from core import target
 from web.paths import REPO
 from web.runner import RUNNER
 
-pinned = False              # 启动时给了 --device：不随连接的设备变
-_unsupported = None         # 连着的是不支持的机型：拔掉或换一台之前不沿用上次的设备
-_seen = None                # 最近认出型号的设备：正常开机或 ramdisk 里 irecovery 认不出，靠它沿用
+pinned = False              # --device was given at startup: stays on that device, ignores what is connected
+_unsupported = None         # an unsupported model is attached: do not reuse the last device until it is unplugged or swapped
+_seen = None                # last model recognised: irecovery cannot read a device in normal boot or the ramdisk, so fall back to this
+_selected = None            # device the user picked in the UI while nothing is in DFU/recovery yet
 _switch_lock = threading.Lock()
 
 
 def init(argv):
-    """取走 --device；没给就看连的是哪台，否则沿用上次选的。定不下来时报清楚原因退出。"""
+    """Take --device. If pinned, lock to it (and confirm it resolves). Otherwise start device-free:
+    the page detects a connected device, or the user picks one from the list."""
     global pinned
     pinned = any(a == "--device" or a.startswith("--device=") for a in argv)
     target.take_device_arg(argv)
-    if not pinned:
-        connected = target.connected()
-        if connected:
-            target.use(connected)
-    target.require()
+    if pinned:
+        target.require()
+        return
+    connected = target.connected()
+    if connected:
+        target.use(connected)
+
+
+def supported():
+    """Every model the installer can build for, for the device picker: [{"name", "label"}]."""
+    return [{"name": name, "label": target.label(name)} for name in target.devices()]
+
+
+def select(name):
+    """The user picked a device in the UI (used when nothing is in DFU/recovery yet).
+    A device physically in iBoot mode still takes precedence over this."""
+    global _selected
+    if not pinned and name in target.devices():
+        _selected = name
+        _switch(name)
+    return current()
+
+
+def _last_known():
+    """The device target would resolve to, or None instead of raising when it cannot decide."""
+    try:
+        return target.current()
+    except KeyError:
+        return None
+
+
+def _has_irecovery():
+    tool = target.TOOLS["irecovery"]
+    return any(os.path.exists(os.path.join(REPO, rel)) for rel in ([tool] if isinstance(tool, str) else tool))
 
 
 def _detect():
     global _seen, _unsupported
     if not target.present():
         _seen = _unsupported = None
-        return None
+        return _selected                      # nothing attached: honour the user's pick, if any
     name, other = target.probe()
     if name or other:
         _seen, _unsupported = name, other
-    return None if _unsupported else _seen or target.current()
+    if _unsupported:
+        return None
+    if _seen:
+        return _seen
+    return _selected or _last_known()         # attached but in normal mode: the pick, or the last device
 
 
 def _switch(name):
-    """core 里有几处在导入时按当前设备求值（状态目录、版本表…），清掉这些模块，下次用到时重新导入。
-    所以 web/ 里除 core.target 外都在函数内导入 core。"""
+    """Several core modules evaluate the current device at import time (state dir, version tables…); drop those
+    modules so they re-import against the new device. That is why web/ imports core inside functions, except core.target."""
     with _switch_lock:
-        if name == target.current():
+        if name == _last_known():
             return
         target.use(name)
         for mod in list(sys.modules):
@@ -49,13 +84,13 @@ def _switch(name):
 
 
 def current():
-    """连着的设备 {"device", "name"}；没有或不支持时 device 为 None，不支持的机型在 unsupported 里。阶段在跑或固定了设备时不重新检测。"""
-    name = target.current() if pinned or RUNNER.running() else _detect()
+    """The active device {"device", "name"}; device is None when none is usable, with unsupported set for an
+    unrecognised model. Does not re-detect while a stage is running or when the device is pinned.
+    selected=True means the shown device is the user's pick, not one detected over USB yet."""
+    name = target.current() if pinned else (_last_known() if RUNNER.running() else _detect())
     if not name and _unsupported:
         return {"device": None, "name": "", "unsupported": _unsupported}
     if not name:
-        tool = target.TOOLS["irecovery"]      # 缺它认不出 DFU 里的设备，页面上提示
-        return {"device": None, "name": "", "irecovery": any(
-            os.path.exists(os.path.join(REPO, rel)) for rel in ([tool] if isinstance(tool, str) else tool))}
+        return {"device": None, "name": "", "irecovery": _has_irecovery()}
     _switch(name)
-    return {"device": name, "name": target.label(name)}
+    return {"device": name, "name": target.label(name), "selected": not pinned and name == _selected and not _seen}

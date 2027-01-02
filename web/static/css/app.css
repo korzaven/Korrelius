@@ -53,6 +53,13 @@ main { display: grid; grid-template-columns: minmax(420px, 5fr) minmax(0, 7fr); 
 /* ---------- 当前系统 ---------- */
 .sys { padding-bottom: 20px; }
 .eyebrow { min-height: 1.6em; color: var(--ink-3); font-size: 13px; }
+.devpick { position: relative; display: inline-flex; align-items: center; gap: 5px; max-width: 100%; border-radius: 8px; }
+.devpick .ic { width: 15px; height: 15px; color: var(--ink-3); transition: transform .3s var(--ease), color .2s; }
+.devpick:hover .ic { color: var(--rose); transform: translateY(2px); }
+.devpick select { position: absolute; inset: 0; height: 100%; opacity: 0; cursor: pointer; }
+.devpick:has(select:focus-visible) { outline: 2px solid var(--rose); outline-offset: 3px; }
+.devpick.empty { pointer-events: none; }
+.devpick.empty :is(.ic, select) { display: none; }
 .syspick { position: relative; display: inline-flex; align-items: center; gap: 8px; max-width: 100%; border-radius: 8px; }
 .syspick h1 { font-size: 32px; letter-spacing: .01em; }
 .syspick .ic { width: 20px; height: 20px; color: var(--ink-3); transition: transform .3s var(--ease), color .2s; }
